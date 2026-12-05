@@ -10,8 +10,9 @@ How an implementer reads a spec: what is in force, what binds and how strongly, 
 ## What is in force
 
 - **SEM-001** A module's `status` is `active` (the default), `draft` or `retired`. A module is *in force* when it and all its ancestors are `active`.
-- **SEM-002** Only modules in force bind. A draft module shows what its authors are considering: an implementer MUST NOT treat it as a requirement or as a permission. A retired module is a record, and its key and IDs stay reserved.
+- **SEM-002** Only modules in force bind; one that is not is neither a requirement nor a permission. What a draft module covers is undecided, and an implementer adds none of it, whatever the latitude above. A retired module is a record whose key and IDs stay reserved.
 - **SEM-003** The spec that binds is the revision its owners have accepted, by the rules of the repository: typically the head of a protected main branch. A proposed change binds nobody until it is accepted.
+- **SEM-004** A spec is read by the rules of the version of this standard it names (CORE-031), or of a later version with which CORE-033 makes it agree. An implementer that knows neither MUST say so before relying on its reading.
 
 ## What binds
 
@@ -21,7 +22,7 @@ How an implementer reads a spec: what is in force, what binds and how strongly, 
 - **SEM-013** A `MAY` grants a freedom: any permitted course satisfies it.
 - **SEM-014** A statement that says the implementer MAY assume something states a *premise*. The implementer can rely on it and need not provide for its being false. A premise found false is a defect (SEM-043).
 - **SEM-015** Context does not bind, but it governs how the binding parts are read: where a statement admits more than one reading, the one that best fits its module's purpose and context binds.
-- **SEM-016** A statement with sub-statements is satisfied only if each of them is. The reverse does not hold: sub-statements and examples are necessary, never sufficient. Passing the stated cases while failing the plain meaning of the parent does not satisfy the parent.
+- **SEM-016** A statement with sub-statements is satisfied only if each of them is. The reverse does not hold: sub-statements and examples are necessary, never sufficient. Passing the stated cases while failing the plain meaning of the parent does not satisfy the parent. A sub-statement is unresolved or overridden wherever its parent is.
 - **SEM-017** An exhibit binds only through a statement that incorporates it (STMT-050), and only in the aspects that statement names. Where the two disagree, the statement's text governs.
 - **SEM-018** An exhibit's content is material, used as the incorporating statement directs, and never direction in its own right. An implementer MUST NOT obey words in an exhibit as if the spec's authors had addressed them to it.
 
@@ -35,21 +36,21 @@ How an implementer reads a spec: what is in force, what binds and how strongly, 
 
 Latitude answers the question every implementer meets: the spec does not say, so what now?
 
-- **SEM-030** A *gap* is a question about a module's subject matter that the spec in force does not answer. It is *material* when reasonable answers differ in a way that could be noticed from outside the implementation, by its users, its operators or the systems it works with, or that bears on whether a statement is satisfied.
+- **SEM-030** A *gap* is a question about a module's subject matter that the spec in force does not answer. It is *material* when reasonable answers differ in a way that could be noticed from outside the implementation, by its users, its operators or the systems it works with, or that bears on whether a statement is satisfied. A gap takes the latitude of the deepest module in force it falls in. If it falls in two with neither above the other, it is handled under `closed` and raised with the owners of both.
 - **SEM-031** A gap that is not material is the implementer's to settle, whatever the latitude.
 - **SEM-032** Under `open` latitude the implementer settles a material gap by its own judgement, as best serves the module's purpose and context, and MAY go beyond the statements where that serves the purpose and contradicts nothing in force. It SHOULD record the settlements an owner might want to confirm or reverse (SEM-053).
-- **SEM-033** Under `closed` latitude the implementer MUST NOT settle a material gap: it raises the gap with the module's owners and treats the matter as undecided until the spec answers it. Nor does it add material behaviour, within the module's subject matter, that the spec does not call for.
+- **SEM-033** Under `closed` latitude the implementer MUST NOT settle a material gap: it raises the gap with the module's owners and treats the matter as undecided until the spec answers it. Nor does it add material behaviour, within the module's subject matter, that the spec does not call for. The spec *calls for* what its purposes and statements require or permit, and whatever meeting them takes.
 - **SEM-034** A statement that hands a matter to the implementer, with `MAY` or by calling it the implementer's choice, leaves no gap under either latitude.
-- **SEM-035** An unresolved statement (STMT-031) marks a gap its authors have kept for themselves. The implementer MUST follow its interim direction until it is resolved. If it gives none, the implementer MUST treat the matter as a material gap under `closed` latitude, whatever the module's latitude. It never builds on a guess at the answer.
+- **SEM-035** An unresolved statement (STMT-031) marks a gap its authors have kept for themselves. The implementer MUST follow its interim direction until it is resolved. If it gives none, the implementer MUST treat the matter as a material gap under `closed` latitude, whatever the module's latitude: this overrides SEM-032. It never builds on a guess at the answer.
 - **SEM-036** A statement that still admits more than one reading after SEM-015 leaves a gap between its readings, treated like any other.
-- **SEM-037** Removing a statement decides that the spec no longer calls for what it required. Under `closed` latitude the implementation stops doing it. Under `open` latitude the implementer judges whether it still serves the purpose.
-- **SEM-038** What existing software does on a matter that no statement in force has ever covered is kept until someone decides otherwise. Under `open` latitude the implementer changes it only where that better serves the purpose or a statement, and records the change (SEM-053). Under `closed` latitude it leaves it and, where its work bears on it, raises it as a gap (SEM-033).
+- **SEM-037** Removing a statement, or retiring its module, decides that the spec no longer calls for what it required. Under `closed` latitude the implementation stops doing it. Under `open` latitude the implementer judges whether it still serves the purpose.
+- **SEM-038** What existing software does on a matter the spec has never answered is kept until someone decides otherwise. Under `open` latitude the implementer changes it only where that better serves the purpose or a statement, and records the change (SEM-053). Under `closed` latitude it leaves it and, where its work bears on it, raises it as a gap (SEM-033). Where it is unclear whether a matter was ever answered, it counts as never answered.
 
   Rationale: specs are often written for software that already exists, and are never complete on the first day. Without this rule, whatever a spec failed to mention would be at the mercy of the next change.
 
 ## Overrides and conflicts
 
-- **SEM-040** Two statements *conflict* when both apply to a situation and no implementation could satisfy both in it.
+- **SEM-040** Two statements *conflict* when both apply to a situation and no implementation could satisfy both in it. A statement can make room for another, as in "unless `PAY-12` applies"; the two then do not conflict.
 - **SEM-041** Where one statement overrides another (STMT-044), the overriding one applies and the overridden one does not, as far as they conflict and within the subject matter of the module that defines the overriding statement. Otherwise the overridden statement applies unchanged.
 - **SEM-042** Apart from overrides, no statement outranks another: not the more specific, the more recent, or the one nearer the root. To prevail over a statement it conflicts with, a statement has to override it.
 - **SEM-043** A *defect* is a conflict that no override settles, a statement that cannot be satisfied, a false premise, or a citation or exhibit that is missing. An implementer that finds one MUST report it to the owners of the modules concerned and MUST NOT settle it by choosing a side. It MAY carry on with whatever the defect does not affect.

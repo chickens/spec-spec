@@ -9,7 +9,7 @@ How members create links and look after them. There are two ways in — an [API]
 
 ## Who may do what
 
-- **MNG-001** Every management operation requires a member. Members sign in through the company's OpenID Connect provider, which is set when Hop is deployed. Hop keeps no passwords.
+- **MNG-001** Every management operation requires a member. Members sign in through the company's identity provider, which follows OpenID Connect Core 1.0 and is set when Hop is deployed. Hop keeps no passwords.
 - **MNG-002** Any member can see every link. Only the owner of a link, or an admin, can change it.
 - **MNG-003** TBD: whether scripts need long-lived access tokens of their own. Until this is decided, the only credentials Hop accepts are those issued by the identity provider.
 
@@ -28,4 +28,5 @@ These are the management operations. Each is available both through the API and 
 | **MNG-010.5** | Set or clear expiry | Its owner, or an admin | Sets `expires_at` to a time in the future, or removes it. |
 
 - **MNG-011** An operation that would break a rule of [Links](../links/SPEC.md) is refused, and the refusal says which rule was broken in words that a member can act on.
-- **MNG-012** Every change made through a management operation is recorded with the member who made it, the time, and each field changed with its old and new value. These records are kept for at least one year, and admins can read them.
+- **MNG-012** Every change made through a management operation is recorded with the member who made it, the time, and each field changed with its old and new value. These records are kept for at least one year.
+- **MNG-013** TBD: how admins read these records. Until this is decided, the records are kept and nothing shows them.

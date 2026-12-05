@@ -19,7 +19,7 @@ Tells members how much their links are used, and nothing about who used them. Th
 
 ## Reading the counts
 
-- **STAT-010** Counts are read through the `getLinkStats` operation of the API (API-001) and are shown in the dashboard (DASH-007). The answer has one entry for each day of the range asked for, including the days with no visits. When no range is given, the range is the 30 days that end with the current day.
+- **STAT-010** Counts are read through the `getLinkStats` operation of the API (API-001) and are shown in the dashboard (DASH-007). The answer has one entry for each day of the range asked for, including the days with no visits. Unless both its first and its last day are given, the range is the 30 days that end with the current day.
 
 ## Not decided
 

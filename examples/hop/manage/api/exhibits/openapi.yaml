@@ -39,6 +39,8 @@ paths:
           $ref: '#/components/responses/Problem'
         '429':
           $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
     get:
       operationId: listLinks
       summary: Find links, newest first.
@@ -75,6 +77,8 @@ paths:
           $ref: '#/components/responses/Problem'
         '429':
           $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/Problem'
   /links/{slug}:
     parameters:
       - $ref: '#/components/parameters/Slug'
@@ -88,11 +92,15 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Link'
+        '400':
+          $ref: '#/components/responses/Problem'
         '401':
           $ref: '#/components/responses/Problem'
         '404':
           $ref: '#/components/responses/Problem'
         '429':
+          $ref: '#/components/responses/Problem'
+        '503':
           $ref: '#/components/responses/Problem'
     patch:
       operationId: updateLink
@@ -121,6 +129,8 @@ paths:
         '422':
           $ref: '#/components/responses/Problem'
         '429':
+          $ref: '#/components/responses/Problem'
+        '503':
           $ref: '#/components/responses/Problem'
   /links/{slug}/stats:
     parameters:
@@ -155,6 +165,8 @@ paths:
         '404':
           $ref: '#/components/responses/Problem'
         '429':
+          $ref: '#/components/responses/Problem'
+        '503':
           $ref: '#/components/responses/Problem'
 components:
   securitySchemes:
@@ -327,3 +339,4 @@ components:
             - invalid-target
             - invalid-expiry
             - rate-limited
+            - unavailable

@@ -13,7 +13,7 @@ How binding content is written: what a statement is, how it is identified, the f
 - **STMT-002** An ID is the key of the module that defines the statement, a hyphen, and a number of one or more digits, as in `PAY-12`. A sub-statement's ID (STMT-020) adds a full stop and a number for each level, as in `PAY-12.3`.
 - **STMT-003** An ID MUST be defined exactly once in a spec. IDs are compared character by character, and a module MUST NOT define two that differ only in leading zeros.
 - **STMT-004** An ID is for life. It survives rewording and a move within its module, and MUST NOT be given to another statement, even after its own is removed. A statement moved to another module takes a new ID.
-- **STMT-005** The ID of a removed statement SHOULD be listed in its module's `retired` field. An ID listed there MUST belong to that module and MUST NOT be defined or cited.
+- **STMT-005** The ID of a removed statement MUST be listed in its module's `retired` field. An ID listed there MUST belong to that module and MUST NOT be defined or cited.
 - **STMT-006** Numbers carry no meaning and need not be consecutive or in order, so authors working in parallel MAY take them from separate ranges.
 
 ## Forms
@@ -21,8 +21,8 @@ How binding content is written: what a statement is, how it is identified, the f
 A statement takes one of three forms. Each puts the ID where a reader, or a search, finds it at once.
 
 - **STMT-010** *Heading form.* A heading of level 2 to 6 that begins with the ID, alone or followed by a space and the statement's *title*. The statement runs to the next heading of the same or a shallower level, the next statement that is not one of its sub-statements or theirs, or the end of the document, whichever comes first.
-- **STMT-011** *Block form.* A paragraph or list item that begins with the ID in bold, written between pairs of asterisks. The statement runs to the end of that paragraph or list item, including anything nested in it.
-- **STMT-012** *Row form.* A table row whose first cell holds only the ID in bold. The statement is that row, read under the table's header.
+- **STMT-011** *Block form.* A line that begins with the ID in bold, between pairs of asterisks, after at most indentation and a list marker. The statement runs to the end of the paragraph or list item that line is in, including anything nested in it.
+- **STMT-012** *Row form.* A table row, written with its leading `|`, whose first cell holds only the ID in bold. The statement is that row, read under the table's header.
 
 ```markdown
 ### PAY-12 Refund window
@@ -58,7 +58,7 @@ A customer can ask for a refund within 30 days of payment.
 
 ## References
 
-- **STMT-040** A *citation* is any occurrence of a statement's ID other than the one that defines it. Text shaped like an ID that does not begin with a module's key, such as `UTF-8`, is not a citation. A range such as `PAY-10` to `PAY-16` cites only the two IDs it names.
+- **STMT-040** A *citation* is text shaped like an ID and beginning with a module's key, outside front matter and code (STMT-013), that does not define a statement there. `UTF-8`, for one, is not a citation. IDs have no order (STMT-006), so a range such as `PAY-10` to `PAY-16` cites only its two ends.
 - **STMT-041** A citation MUST name a statement defined in the spec. A module in force SHOULD NOT cite a statement of a module that is not (SEM-001).
 - **STMT-042** The modules *in scope* for a module are itself, its ancestors, its descendants, and every module named in `uses` by it or by an ancestor. A module's documents MUST cite only statements of modules in scope.
 
@@ -73,7 +73,7 @@ A customer can ask for a refund within 30 days of payment.
 - **STMT-052** A statement that incorporates an exhibit MUST say what the exhibit is and which aspects of it bind: for a picture of a screen, whether the arrangement, the wording, the colours or the dimensions.
 - **STMT-053** An exhibit that cannot be read as text MUST be described where it is linked (for an image, in the alternative text), well enough that a reader who cannot open it knows what it shows.
 - **STMT-054** An exhibit linked only from context illustrates and does not bind. An exhibit that nothing links to SHOULD be removed.
-- **STMT-055** A spec MAY rely on outside material only by naming a published document precisely enough to identify one exact text: its title or number with its version, edition or date. Anything else it depends on MUST be in the spec, as text or as an exhibit. Other links to outside material are context.
+- **STMT-055** A spec relies on an outside document only by naming it precisely enough to identify one exact text: its title or number with its version, edition or date. An outside product or service is named with the versions accepted. Anything else a spec depends on MUST be in the spec, as text or as an exhibit. Other links to outside material are context.
 
 ## Writing statements
 

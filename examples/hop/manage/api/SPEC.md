@@ -11,7 +11,7 @@ The HTTP interface through which scripts and other systems carry out the managem
 
 ## Contract
 
-- **API-001** The API is exactly what [openapi.yaml](exhibits/openapi.yaml) describes. That file is an OpenAPI 3.1 document, and it binds in every path, method, parameter, schema and status code. Its `summary` and `description` texts explain and do not bind. Hop serves nothing under `/api/` that the document does not describe.
+- **API-001** The API is exactly what [openapi.yaml](exhibits/openapi.yaml) describes, together with the response headers that API-020 calls for. That file is an OpenAPI 3.1 document, and it binds in every path, method, parameter, schema and status code. Its `summary` and `description` texts explain and do not bind. Hop serves nothing under `/api/` that the document does not describe.
 
 ### API-002 Operations
 
@@ -38,18 +38,19 @@ Every response with a status of 400 or above has the media type `application/pro
 | **API-010.1** | `malformed` | `400` | The request does not have the shape the contract gives for the operation: its body is not JSON, or a parameter or member is missing, unknown or of the wrong type. |
 | **API-010.2** | `unauthenticated` | `401` | There is no valid access token (API-003). |
 | **API-010.3** | `forbidden` | `403` | The member may not change this link (MNG-002). |
-| **API-010.4** | `not-found` | `404` | No link has the slug in the path. |
+| **API-010.4** | `not-found` | `404` | No link has the slug in the path, or the contract describes no such path or method. |
 | **API-010.5** | `slug-taken` | `409` | The slug already belongs to a link (LINK-003). |
 | **API-010.6** | `invalid-slug` | `422` | The slug breaks LINK-010. |
 | **API-010.7** | `reserved-slug` | `422` | The slug is reserved (LINK-013). |
 | **API-010.8** | `invalid-target` | `422` | The target breaks LINK-020, LINK-022 or LINK-023. |
 | **API-010.9** | `invalid-expiry` | `422` | `expires_at` is not a time in the future. |
-| **API-010.10** | `rate-limited` | `429` | The member has made too many requests (API-020). |
+| **API-010.10** | `rate-limited` | `429` | The client has made too many requests (API-020). |
+| **API-010.11** | `unavailable` | `503` | Hop cannot reach its database. |
 
 ## Behaviour
 
-- **API-020** Requests to the API are rate limited as RL-010 to RL-016 specify. The client (RL-003) is the member whom the access token belongs to. `limit` (RL-001) is 600, and `window` (RL-002) is 60.
-- **API-021** `listLinks` returns at most `limit` links, newest first, and a `next_cursor` whenever more remain. Sending that value as `cursor` returns the page that follows. A cursor stays valid for at least one hour, and a link created while a client is paging never causes another link to be skipped or repeated.
+- **API-020** Requests to the API are rate limited as [Rate limiting](../../rate-limit/SPEC.md) specifies. The client (RL-003) is the member whom the access token belongs to or, without a valid token, the address of the original client (HOP-023). `limit` (RL-001) is 600, and `window` (RL-002) is 60.
+- **API-021** `listLinks` returns at most as many links as its `limit` parameter asks for, newest first, and a `next_cursor` whenever more remain. Sending that value as `cursor` returns the page that follows. A cursor stays valid for at least one hour, and a link created while a client is paging never causes another link to be skipped or repeated.
 - **API-022** The path prefix `/api/v1` is permanent. A change that could break a client which follows this contract is made under a new prefix, and `/api/v1` goes on working.
 
 ### API-030 Creating a link

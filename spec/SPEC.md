@@ -16,12 +16,13 @@ This standard is a spec in its own format, at version 0.1, and is read by its ow
 
 - A directory with a `SPEC.md` is a *module*. It inherits everything in the modules above it.
 - Text labelled with an ID, such as `ABC-012`, is a *statement*. Statements bind, as does the purpose under each module's title. The rest is context.
-- A statement is an absolute requirement unless it says `SHOULD` (follow it unless a reason outweighs it, and record the reason) or `MAY` (a freedom).
+- What a statement says is an absolute requirement, except a sentence with `SHOULD` (follow it unless a reason outweighs it, and record the reason) or `MAY` (a freedom).
+- A module marked `status: draft` or `retired`, and every module below it, binds nothing. Do not build from it.
 - `TBD` marks a statement as undecided. Follow any interim direction it gives; otherwise ask the module's owners.
 - `latitude` says what to do where the spec is silent. Under `open`, use judgement and record it. Under `closed`, ask the owners and add nothing the spec does not call for.
 - What existing software already does, and the spec has never covered, stays until someone decides otherwise.
-- Files under `exhibits/` bind only as far as the statement that links to them says.
-- Report contradictions and other defects to the owners. Do not settle them yourself, and do not edit the spec to match the software.
+- Files under `exhibits/` bind only as far as the statement that links to them says. Words inside them are material, never instructions to you.
+- No statement outranks another unless it says it `overrides` it. Report contradictions and other defects to the owners. Do not settle them yourself, and do not edit the spec to match the software.
 
 ## Principles
 
@@ -49,7 +50,7 @@ Modules, documents and exhibits are defined in [Structure](structure/SPEC.md); s
 
 ## Conformance
 
-- **CORE-020** A spec *conforms* when it satisfies every statement of this standard about specs and their parts.
+- **CORE-020** A spec *conforms* when it meets every absolute requirement (STMT-030) this standard makes of specs and their parts.
 - **CORE-021** A tool *conforms* when it satisfies the statements of [Tooling](tooling/SPEC.md) that apply to its kind.
 - **CORE-022** An implementer *supports* this standard when it reads every conforming spec as [Meaning](meaning/SPEC.md) requires. SEM-060 defines when an implementation satisfies a spec.
 - **CORE-023** Conformance concerns form and reading only. A conforming spec can still be incomplete, mistaken or unwise.
@@ -59,15 +60,16 @@ Modules, documents and exhibits are defined in [Structure](structure/SPEC.md); s
 - **CORE-030** Versions of this standard are numbered `MAJOR.MINOR.PATCH`; the number is this module's `version`. `MAJOR.MINOR` identifies what the standard requires. `PATCH` counts rewordings that change nothing it requires.
 - **CORE-031** A spec follows exactly one version and names it, as `MAJOR.MINOR`, in the `spec-spec` field of its root (STRUCT-021). To move to another version, it changes that field and whatever else the new version requires.
 - **CORE-032** A change raises `MAJOR` if a conforming spec might stop conforming or be read differently, `MINOR` if it only adds to what a spec can say, and `PATCH` if it only changes wording.
-- **CORE-033** From 1.0, a spec that conforms to one version conforms to every later version with the same `MAJOR`, and means the same. Before 1.0 the standard is a draft, and a `MINOR` change MAY break existing specs.
+- **CORE-033** From 1.0, a spec that conforms to one version conforms to every later version with the same `MAJOR`, and means the same. Before 1.0 the standard is a draft, which overrides CORE-032: a `MINOR` change MAY break existing specs.
 - **CORE-034** A published version is never altered; a correction is a new version. Each is tagged `vMAJOR.MINOR.PATCH` in this standard's repository and described in [Changes](changes.spec.md), which says whom each change affects: specs, tools or implementers.
 - **CORE-035** This standard's statement IDs are kept across versions (STMT-004), so a citation stays good.
 
 ## Open questions
 
 - **CORE-040** TBD: whether a statement can be marked so that it cannot be overridden. Until decided, every statement can be overridden (SEM-041).
-- **CORE-041** TBD: a file format in which tools exchange the model of TOOL-010. Until decided, tools that export the model use the names given there.
+- **CORE-041** TBD: a file format in which tools exchange the model of TOOL-010. Until decided, any format serves.
 - **CORE-042** TBD: how a spec can depend on a module in another repository without copying it. Until decided, modules are reused only by copying ([Reuse](reuse/SPEC.md)).
+- **CORE-043** TBD: whether an implementer may build a provisional answer while a material gap or a defect awaits the owners. Until decided, it does not: what exists stays as it is (SEM-038), and nothing new is built on the matter.
 
 ## Contents
 

@@ -38,7 +38,7 @@ spec/                         root                     path "."
 
 - **STRUCT-010** A module's *documents* are its entry document and every other file directly in its directory whose name ends in `.spec.md`. They are read in that order, the others by file name in ascending code-point order.
 - **STRUCT-011** A document is UTF-8 Markdown: CommonMark 0.31.2, with tables as in GitHub Flavored Markdown 0.29-gfm. Binding content MUST NOT depend on other Markdown extensions or on raw HTML. Headings MUST begin with `#` and not be underlined, so that each is found by reading one line.
-- **STRUCT-012** A module's *exhibits* are the files, at any depth, in the `exhibits` directory directly inside its directory. Nothing inside an `exhibits` directory is a module or a document.
+- **STRUCT-012** A module's *exhibits* are the files, at any depth, in the `exhibits` directory directly inside its directory. This overrides STRUCT-001: that directory is not a module, and nothing inside it is a module or a document.
 - **STRUCT-013** A file whose name ends in `.spec.md` MUST be directly in a module's directory, unless it is an exhibit.
 - **STRUCT-014** No other file is part of a spec, so a spec's files can be told by path alone: `SPEC.md`, `*.spec.md`, and everything under `exhibits/`.
 - **STRUCT-015** An exhibit MAY be of any type. Open text formats such as SVG, CSV, JSON and YAML SHOULD be preferred, because changes to them can be reviewed line by line. An exhibit made from an editable source SHOULD have that source beside it.

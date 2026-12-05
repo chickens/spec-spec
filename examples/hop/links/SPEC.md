@@ -32,7 +32,9 @@ A link has exactly these fields.
 stateDiagram-v2
     [*] --> active : created
     active --> disabled : a member disables it
+    expired --> disabled : a member disables it
     disabled --> active : a member enables it
+    disabled --> expired : enabled after expires_at has passed
     active --> expired : expires_at passes
     expired --> active : expiry moved or cleared
 ```
@@ -49,11 +51,11 @@ stateDiagram-v2
 
 ## Targets
 
-- **LINK-020** A target is an absolute URL, as RFC 3986 defines one, with the scheme `http` or `https`, and is at most 2,048 characters long.
+- **LINK-020** A target is a URI, as RFC 3986 defines one, with the scheme `http` or `https` and a host, and is at most 2,048 characters long.
 - **LINK-021** A target is stored, and later served, exactly as the member supplied it, apart from the removal of white space around it.
 - **LINK-022** A target whose host is the host of the base URL, compared without regard to case, is refused: it could only make a loop.
-- **LINK-023** A target whose host is `localhost`, or is a literal IP address in a loopback, private or link-local range (`127.0.0.0/8`, `::1`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, `fe80::/10`), is refused.
-- **LINK-024** The outcomes in [target-cases.csv](exhibits/target-cases.csv) hold. For each row, a target equal to the `input` column is accepted or refused as the `outcome` column says, and when accepted is stored as the `stored` column gives it. The base URL in these cases is `https://go.example.com`. The `rule` column names the statement each row illustrates and does not bind; the rows are instances of LINK-020 to LINK-023 and do not replace them.
+- **LINK-023** A target is refused if its host is `localhost`, in any mix of case, or a literal IP address in one of exactly these ranges: `127.0.0.0/8`, `::1`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, `fc00::/7`, `fe80::/10`.
+- **LINK-024** The outcomes in [target-cases.csv](exhibits/target-cases.csv) hold. For each row, a target equal to the `input` column is accepted or refused as the `outcome` column says, and when accepted is stored as the `stored` column gives it. The base URL in these cases is `https://go.example.com`. The `rule` column names the statement each row illustrates and does not bind; the rows are instances of LINK-020, LINK-021, LINK-022 and LINK-023, and do not replace them.
 
 ## Not decided
 

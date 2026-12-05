@@ -13,7 +13,7 @@ What software that reads specs (checkers, viewers, review tools, the part of a f
 - **TOOL-002** A tool MUST NOT fail on what it does not understand: front matter fields it does not know, Markdown it cannot interpret and exhibits it cannot open are carried along untouched.
 - **TOOL-003** A tool MUST NOT change a spec unless its user asks, and then changes only what was asked.
 - **TOOL-004** A tool working in a checkout SHOULD disregard files that version control ignores.
-- **TOOL-006** A tool states which versions of this standard it supports. From 1.0, a tool that supports a version MUST accept every spec that names an earlier version with the same `MAJOR` (CORE-033).
+- **TOOL-006** A tool states which versions of this standard it supports. From 1.0, a tool that supports a version supports every earlier version with the same `MAJOR` (CORE-033).
 - **TOOL-007** Given a spec that names a version it does not support, a tool MUST say so. It MAY read on if that version has the same `MAJOR`, of 1 or more, as one it supports. Otherwise it MUST stop: it would be reading by the wrong rules.
 
 ### TOOL-005 Finding statements line by line
@@ -54,11 +54,11 @@ Tools see a spec as the *model* below. A tool that exports it, in any format, SH
 
 ## Checkers
 
-- **TOOL-020** A *checker* reports where a spec fails to conform (CORE-020): a violation of a `MUST` as an *error*, and of a `SHOULD` as a *warning*.
+- **TOOL-020** A *checker* reports where a spec departs from this standard: from an absolute requirement as an *error*, which means the spec does not conform (CORE-020), and from a `SHOULD` as a *warning*.
 - **TOOL-021** Each report MUST name the file and line concerned and cite the statement of this standard that is violated.
 - **TOOL-022** A checker MUST show whether it found an error without its reports being read. A command-line checker does so with a non-zero exit status.
 - **TOOL-023** Some statements call for judgement, such as whether a purpose stands on its own (STRUCT-031) or an incorporating statement says what binds (STMT-052). A checker need not decide these, and MUST NOT report them as satisfied.
-- **TOOL-024** A checker MUST detect violations of at least these statements: STRUCT-013, STRUCT-018, STRUCT-020, STRUCT-021, STRUCT-022, STRUCT-030, STMT-002, STMT-003, STMT-005, STMT-020, STMT-041, STMT-042, STMT-043, STMT-051, STMT-053 as far as it requires alternative text, REUSE-002, REUSE-003 and REUSE-004.
+- **TOOL-024** A checker MUST detect violations of at least these statements: STRUCT-013, STRUCT-018, STRUCT-020, STRUCT-021, STRUCT-022, STRUCT-030, STMT-002, STMT-003, STMT-005 for the IDs listed in `retired`, STMT-020, STMT-041, STMT-042, STMT-043, STMT-051, STMT-053 as far as it requires alternative text, REUSE-002, REUSE-003 and REUSE-004.
 
 ## Closure
 

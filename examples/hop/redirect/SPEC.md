@@ -13,7 +13,7 @@ What a visitor gets when they follow a short URL. This is the part of Hop that t
 
 ### RDR-001 Outcomes
 
-A request for a path of exactly one segment that is not a reserved slug (LINK-013) is answered according to this table. "The link" is the link whose slug equals the segment once LINK-011 has been applied. A `HEAD` request is answered as the same `GET` request would be, without the body.
+A request for a path of exactly one segment that is not a reserved slug (LINK-013) is answered according to this table, unless RDR-013 or RL-011 applies. "The link" is the link whose slug equals the segment once LINK-011 has been applied. A `HEAD` request is answered as the same `GET` request would be, without the body.
 
 | ID | Method | The link | Status | Headers | Body |
 | --- | --- | --- | --- | --- | --- |
@@ -32,11 +32,12 @@ Rationale: a temporary, uncached redirect means that every visit reaches Hop, wh
 - **RDR-010** A redirect is fast. Measured at the server, with Hop given 2 CPU cores and 1 GB of memory, under 200 requests a second sustained for five minutes across 10,000 different links, 99% of the responses under RDR-001.1 are sent within 25 milliseconds of the request arriving.
 - **RDR-011** A change to a link — being disabled, being enabled, reaching its expiry — shows in the responses under RDR-001 within 5 seconds.
 - **RDR-012** Counting a visit (STAT-002) never delays or prevents a redirect. If visits cannot be recorded, redirects continue and the failure is logged.
-- **RDR-013** When Hop cannot learn the state of a link because its database cannot be reached, it answers `503` with `Retry-After: 5`, and does not redirect on information older than RDR-011 allows.
+- **RDR-013** When Hop cannot learn the state of a link because its database cannot be reached, it answers `503` with `Retry-After: 5` and no body, and does not redirect on information older than RDR-011 allows.
 
 ## Limits
 
 - **RDR-020** Requests under RDR-001 are rate limited as [Rate limiting](../rate-limit/SPEC.md) specifies. The client (RL-003) is the address of the original client, as the reverse proxy reports it (HOP-023). `limit` (RL-001) is 120, and `window` (RL-002) is 60.
-- **RDR-021** This statement overrides RL-012: responses under RDR-001 carry neither `RateLimit-Remaining` nor `RateLimit-Reset`.
+- **RDR-021** This statement overrides RL-012: no response to a request under RDR-001, refused or not, carries `RateLimit-Remaining` or `RateLimit-Reset`.
 
   Rationale: a visitor's browser has no use for these headers, and a redirect should say nothing that it does not need to say.
+- **RDR-022** A request under RDR-001 that RL-011 refuses is answered with `Cache-Control: no-store` and no body.
