@@ -56,7 +56,7 @@ The example shows the three ways to write a statement: a heading that begins wit
 | Field | Value |
 | --- | --- |
 | `spec-spec` | Root only: the version of the standard, in quotes, as in `"0.1"`. |
-| `key` | Required. Two to ten capital letters and digits, the first a letter, unique in the spec. It begins every ID the module defines. |
+| `key` | Required. Two to ten capital letters and digits, the first a letter, unique in the spec. It begins every ID the module defines. Avoid one that reads as a well-known identifier, such as `HTTP` or `UTF`. |
 | `status` | `active` (the default), `draft` (not yet in force) or `retired` (kept as a record). |
 | `latitude` | `open` (the default) or `closed`. Inherited by the modules below. |
 | `owners` | Who accepts changes to the module and answers questions about it. Inherited. |
@@ -64,11 +64,12 @@ The example shows the three ways to write a statement: a heading that begins wit
 | `version`, `portable`, `origin` | For a module written to be copied into other specs. |
 | `retired` | The IDs of statements removed from the module, which are never used again. |
 
-Four more rules for writers.
+Five more rules for writers.
 
 - **Citing.** A statement is cited by writing its ID in running text. A module cites only its own statements, those of the modules above and below it, and those of the modules named in `uses` by it or by a module above it. A range of IDs cites only its two ends, so name each ID, or the module. (STMT-040, STMT-042)
 - **Exceptions.** A rule can name its own exceptions ("unless `REFUND-009` applies"), or the exception can say `overrides` followed by the rule's ID. Nothing else gives one statement precedence over another, however specific or recent it is. (SEM-040, SEM-042, STMT-044)
 - **Exhibits.** A statement that links to an exhibit says what it is and which aspects of it bind. An image has alternative text that describes it. A document links only to its own module's exhibits. (STMT-051, STMT-052, STMT-053)
+- **Links.** A `SPEC.md` links to the `SPEC.md` of each module directly below it, and to each further document of its own, so that the tree can be walked from the root. (STRUCT-042)
 - **Code.** An ID or a keyword in a code span or a fenced code block counts for nothing. (STMT-013)
 
 ## Building from a spec

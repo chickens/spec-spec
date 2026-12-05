@@ -1,6 +1,6 @@
 # Changes
 
-What changed in each published version of this standard, newest first, and whom each change affects. CORE-030 to CORE-034 explain the version numbers. This document defines no statements.
+What changed in each published version of this standard, newest first, and whom each change affects. The version numbers are explained in [the root](SPEC.md), under "Versions of this standard". This document defines no statements.
 
 ## 0.1.0
 

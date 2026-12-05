@@ -30,7 +30,7 @@ How an implementer reads a spec: what is in force, what binds and how strongly, 
 
 - **SEM-020** A module's statements apply to the whole of its subject matter, and so to every descendant: a module *inherits* the statements of its ancestors. The root's statements apply to all of the software.
 - **SEM-021** `latitude` and `owners` are inherited too: a module that does not set one takes it from its nearest ancestor that does. If none does, latitude is `open` and authority rests with whoever governs the repository.
-- **SEM-022** Naming a module in `uses` makes its statements available to cite. It does not make them apply: they apply to another module's subject matter only where a statement of that module, or of one of its ancestors, says so.
+- **SEM-022** Naming a module in `uses` makes its statements available to cite. It does not make them apply: they apply to another module's subject matter only where a statement of the module they are applied to, or of one of its ancestors, says so.
 
 ## Latitude
 

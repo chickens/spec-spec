@@ -9,7 +9,7 @@ How binding content is written: what a statement is, how it is identified, the f
 
 ## Identity
 
-- **STMT-001** A *statement* is a passage of a document given an *ID* by one of the forms STMT-010, STMT-011 or STMT-012. Everything else in a document is *context*.
+- **STMT-001** A *statement* is a passage of a document given an *ID* by one of the forms STMT-010, STMT-011 or STMT-012. Everything else in a document, apart from a module's purpose (STRUCT-030), is *context*.
 - **STMT-002** An ID is the key of the module that defines the statement, a hyphen, and a number of one or more digits, as in `PAY-12`. A sub-statement's ID (STMT-020) adds a full stop and a number for each level, as in `PAY-12.3`.
 - **STMT-003** An ID MUST be defined exactly once in a spec. IDs are compared character by character, and a module MUST NOT define two that differ only in leading zeros.
 - **STMT-004** An ID is for life. It survives rewording and a move within its module, and MUST NOT be given to another statement, even after its own is removed. A statement moved to another module takes a new ID.
@@ -42,7 +42,7 @@ A customer can ask for a refund within 30 days of payment.
 ```
 
 - **STMT-013** Text in a fenced code block or a code span neither defines nor cites a statement, and a keyword there is not a keyword.
-- **STMT-014** A statement's *text* is its extent, less any statement defined inside it and less its asides (STMT-032).
+- **STMT-014** A statement's *extent* runs from the line that defines it to where its form says it ends. Its *text* is its extent, less any statement defined inside it and less its asides (STMT-032).
 
 ## Sub-statements
 
@@ -58,7 +58,7 @@ A customer can ask for a refund within 30 days of payment.
 
 ## References
 
-- **STMT-040** A *citation* is text shaped like an ID and beginning with a module's key, outside front matter and code (STMT-013), that does not define a statement there. `UTF-8`, for one, is not a citation. IDs have no order (STMT-006), so a range such as `PAY-10` to `PAY-16` cites only its two ends.
+- **STMT-040** A *citation* is text shaped like an ID and beginning with a module's key, outside front matter and code (STMT-013), that does not define a statement there. `UTF-8`, for one, is not a citation. A range such as `PAY-10` to `PAY-16` SHOULD NOT be used: IDs have no order (STMT-006), and it cites only its two ends.
 - **STMT-041** A citation MUST name a statement defined in the spec. A module in force SHOULD NOT cite a statement of a module that is not (SEM-001).
 - **STMT-042** The modules *in scope* for a module are itself, its ancestors, its descendants, and every module named in `uses` by it or by an ancestor. A module's documents MUST cite only statements of modules in scope.
 
