@@ -12,7 +12,7 @@ const CLI = resolve(import.meta.dirname, "../src/cli.ts");
 // -- a small spec that conforms, and ways of changing it -------------------------
 
 const ROOT = `---
-spec-spec: "0.2"
+spec-spec: "0.1"
 key: SHOP
 references: [PAY, SHIP]
 ---
@@ -147,7 +147,7 @@ for (const spec of ["spec", "examples/hop"]) {
 
 test("the sample module in the standard is well formed apart from the modules it references", () => {
   const sample = readFileSync(join(REPOSITORY, "spec/format/exhibits/example.md"), "utf8");
-  const rules = loadSpec(write({ "SPEC.md": sample.replace("key: PAY", 'spec-spec: "0.2"\nkey: PAY') })).reports.map((r) => r.rule);
+  const rules = loadSpec(write({ "SPEC.md": sample.replace("key: PAY", 'spec-spec: "0.1"\nkey: PAY') })).reports.map((r) => r.rule);
   assert.deepEqual([...new Set(rules)].sort(), ["FORM-013", "FORM-061"]);
 });
 
@@ -179,7 +179,7 @@ test("the root is found from a directory inside it, and from the directory that 
 });
 
 test("an unsupported version stops the tool", () => {
-  assert.throws(() => loadSpec(write({ ...FILES, "SPEC.md": ROOT.replace('"0.2"', '"9.0"') })), /supports 0\.2/);
+  assert.throws(() => loadSpec(write({ ...FILES, "SPEC.md": ROOT.replace('"0.1"', '"9.0"') })), /supports 0\.1/);
 });
 
 // -- checking --------------------------------------------------------------------------
@@ -187,7 +187,7 @@ test("an unsupported version stops the tool", () => {
 const CASES: [string, string, string, (text: string) => string][] = [
   ["an unknown field", "FORM-016", "pay/SPEC.md", (t) => t.replace("key: PAY", "key: PAY\nowners: [me]")],
   ["a key in lower case", "FORM-011", "ship/SPEC.md", (t) => t.replace("key: SHIP", "key: ship")],
-  ["spec-spec outside the root", "FORM-012", "ship/SPEC.md", (t) => t.replace("key: SHIP", 'key: SHIP\nspec-spec: "0.2"')],
+  ["spec-spec outside the root", "FORM-012", "ship/SPEC.md", (t) => t.replace("key: SHIP", 'key: SHIP\nspec-spec: "0.1"')],
   ["a reference to a module that references does not list", "FORM-013", "pay/SPEC.md", (t) => t.replace("[SHOP, SHIP]", "[SHOP]")],
   ["a references entry that the body does not use", "FORM-013", "ship/SPEC.md", (t) => t.replace("key: SHIP", "key: SHIP\nreferences: [PAY]")],
   ["a status that is not known", "FORM-014", "ship/SPEC.md", (t) => t.replace("key: SHIP", "key: SHIP\nstatus: done")],
@@ -288,5 +288,5 @@ test("the command exits 2 when it cannot act", () => {
   assert.equal(run("check", tmpdir()).status, 2);
   assert.equal(run("nonsense").status, 2);
   assert.equal(run("closure").status, 2);
-  assert.match(run("--version").stdout, /Spec Spec 0\.2/);
+  assert.match(run("--version").stdout, /Spec Spec 0\.1/);
 });

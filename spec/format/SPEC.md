@@ -39,7 +39,7 @@ The files of a spec and what goes in them. The format is strict on purpose: a sp
 | ID | Field | Value | Present |
 | --- | --- | --- | --- |
 | <a id="FORM-011"></a>FORM-011 | `key` | Two to eight capital letters and digits, starting with a letter, that no other module in the spec uses | In every module |
-| <a id="FORM-012"></a>FORM-012 | `spec-spec` | The version of this standard that the spec follows, as a quoted string such as `"0.2"` | In the root, and in no other module |
+| <a id="FORM-012"></a>FORM-012 | `spec-spec` | The version of this standard that the spec follows, as a quoted string such as `"0.1"` | In the root, and in no other module |
 | <a id="FORM-013"></a>FORM-013 | `references` | A list of the key of every other module that the body references ([FORM-060]), and of no other key | When the body references another module |
 | <a id="FORM-014"></a>FORM-014 | `status` | `active`, `draft` or `retired` | When the status is not `active` |
 | <a id="FORM-015"></a>FORM-015 | `retired` | A list of every ID that the module once declared and has since removed | When there is such an ID |

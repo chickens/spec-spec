@@ -8,7 +8,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { parse as parseYaml } from "yaml";
 
-export const SUPPORTED_VERSIONS = ["0.2"];
+export const SUPPORTED_VERSIONS = ["0.1"];
 
 const SECTIONS = [
   "How to read this spec",

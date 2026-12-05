@@ -2,7 +2,7 @@
 
 The tool for the [Spec Spec](../../README.md), a standard for writing the specifications that software factories build from. It checks a spec against the standard, repairs the parts that follow mechanically from the rest, outlines it, lists what to read for work on one module, and exports it as data.
 
-It supports version 0.2 of the standard. It is not yet published to npm, and runs from this repository.
+It supports version 0.1 of the standard. It is not yet published to npm, and runs from this repository.
 
 ## Commands
 

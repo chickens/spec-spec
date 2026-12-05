@@ -1,6 +1,6 @@
 # Spec Spec: a guide for agents
 
-The [Spec Spec](spec/SPEC.md), version 0.2, on one page. Read this before you read, write or change a spec that follows it. Where this guide and the standard differ, the standard is right.
+The [Spec Spec](spec/SPEC.md), version 0.1, on one page. Read this before you read, write or change a spec that follows it. Where this guide and the standard differ, the standard is right.
 
 ## The format
 
@@ -71,7 +71,7 @@ Takes payment for an order. Money is involved, so nothing here is left to chance
 
 | Part | Rules |
 | --- | --- |
-| Front matter | `key`: 2 to 8 capitals and digits, unique in the spec. `references`: the key of every other module the body references, and no other. `status`: `draft` or `retired` when not active. `retired`: IDs of removed rows. The root also has `spec-spec: "0.2"`. No other fields. |
+| Front matter | `key`: 2 to 8 capitals and digits, unique in the spec. `references`: the key of every other module the body references, and no other. `status`: `draft` or `retired` when not active. `retired`: IDs of removed rows. The root also has `spec-spec: "0.1"`. No other fields. |
 | Title and intent | One `#` heading, then prose that says what the module is for. The intent settles choices that the rows leave. |
 | Sections | `How to read this spec` (root only, prose), `Scope`, `Modules`, `Terms`, `Requirements`, `Must not`, `Scenarios`, `Open questions`. Only these, in this order. Leave out the ones with nothing in them, except `Open questions`, which says `None`. |
 | Scope | Required in the root. A module without one has its parent's. |

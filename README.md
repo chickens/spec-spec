@@ -4,7 +4,7 @@ A standard for writing the specifications that software factories build from.
 
 A software factory, some arrangement of AI models, tools and people that turns a specification into working software, will be rebuilt many times over the life of the software it makes. The specification should not have to be. The Spec Spec defines a format for specs that are Markdown in git but laid out like code: everything that binds is a table row with an ID, every reference is a link that a program can follow and check, and each file says at its top which other modules it relies on.
 
-**Version 0.2.** A draft, published for comment. It replaces the looser format of 0.1; [CHANGES.md](CHANGES.md) says what changed.
+**Version 0.1.** A draft, published for comment, and not yet released.
 
 Working with an AI agent? Start with the [cheat sheet](CHEATSHEET.md).
 

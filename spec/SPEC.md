@@ -1,5 +1,5 @@
 ---
-spec-spec: "0.2"
+spec-spec: "0.1"
 key: SPEC
 references: [FORM, READ, CHECK]
 ---

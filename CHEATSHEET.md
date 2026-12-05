@@ -10,7 +10,7 @@ What to ask your agent for. Each prompt is a starting point: replace the parts i
    ```markdown
    ## Spec
 
-   The spec for this project is in `spec/` and follows the Spec Spec, version 0.2.
+   The spec for this project is in `spec/` and follows the Spec Spec, version 0.1.
    Before you read or change it, read `docs/spec-spec-guide.md`.
 
    - The spec says what the software must be. Change the spec first, then the code.
@@ -26,7 +26,7 @@ What to ask your agent for. Each prompt is a starting point: replace the parts i
    git clone https://github.com/chickens/spec-spec.git && cd spec-spec
    npm install
    npm pack --workspace packages/spec-spec
-   npm install --global ./spec-spec-0.2.0.tgz
+   npm install --global ./spec-spec-0.1.0.tgz
    ```
 
 Then start with **A new project** or **Code you already have**.
@@ -157,8 +157,8 @@ Say where it is silent, and what Scope says to do there.
 ### Move to a new version of the standard
 
 ```text
-Our spec follows Spec Spec <0.2>. Read what changed in <0.3>, in CHANGES.md
-of the Spec Spec repository, and list what affects us.
+Our spec follows Spec Spec <0.1>. Read version <0.2> of the standard, in the
+Spec Spec repository, and list what affects us.
 Propose the edits, change `spec-spec` in our root, replace our copy of the
 guide, and run the checker.
 ```

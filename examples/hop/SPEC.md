@@ -1,5 +1,5 @@
 ---
-spec-spec: "0.2"
+spec-spec: "0.1"
 key: HOP
 references: [LINK, RDR, MNG, STAT, RL, QR]
 ---
@@ -10,7 +10,7 @@ Hop is a link shortener for one company's own use. Staff turn long URLs into sho
 
 ## How to read this spec
 
-This spec follows the Spec Spec, version 0.2. In brief:
+This spec follows the Spec Spec, version 0.1. In brief:
 
 - A directory with a `SPEC.md` is a module. It is bound by everything in the modules above it.
 - Every table row with an ID binds. The first paragraph under the title says what the module is for, and settles choices that the rows leave.
