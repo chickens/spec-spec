@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" aria-labelledby="title desc" font-family="Helvetica, Arial, sans-serif">
+  <title id="title">Hop dashboard: wireframe of the link list</title>
+  <desc id="desc">Four regions stacked from top to bottom. A: a header bar with the product name at the left and the signed-in member's name at the right. B: a search field at the left and a New link button at the right. C: a table of links, one to a row, with columns for short link, target, visits in the last seven days, state, and a menu of actions. D: a footer with controls for newer and older links.</desc>
+
+  <rect width="960" height="560" fill="#ffffff"/>
+
+  <!-- A: header -->
+  <rect x="48" y="24" width="880" height="56" fill="#f3f4f6" stroke="#9ca3af"/>
+  <text x="72" y="59" font-size="20" font-weight="bold" fill="#111827">Hop</text>
+  <text x="904" y="57" font-size="14" text-anchor="end" fill="#374151">Member name</text>
+
+  <!-- B: search and create -->
+  <rect x="48" y="104" width="520" height="40" fill="#ffffff" stroke="#9ca3af"/>
+  <text x="64" y="129" font-size="14" fill="#9ca3af">Search slugs and targets</text>
+  <rect x="792" y="104" width="136" height="40" fill="#374151"/>
+  <text x="860" y="129" font-size="14" font-weight="bold" text-anchor="middle" fill="#ffffff">New link</text>
+
+  <!-- C: table of links -->
+  <rect x="48" y="168" width="880" height="280" fill="#ffffff" stroke="#9ca3af"/>
+  <rect x="48" y="168" width="880" height="40" fill="#f3f4f6" stroke="#9ca3af"/>
+  <g font-size="13" font-weight="bold" fill="#374151">
+    <text x="64" y="193">Short link</text>
+    <text x="300" y="193">Target</text>
+    <text x="728" y="193" text-anchor="end">Visits, 7 days</text>
+    <text x="760" y="193">State</text>
+  </g>
+  <g stroke="#d1d5db">
+    <line x1="48" y1="256" x2="928" y2="256"/>
+    <line x1="48" y1="304" x2="928" y2="304"/>
+    <line x1="48" y1="352" x2="928" y2="352"/>
+    <line x1="48" y1="400" x2="928" y2="400"/>
+  </g>
+  <g font-size="14" fill="#111827">
+    <text x="64" y="237">go.example.com/spring-sale</text>
+    <text x="64" y="285">go.example.com/help-returns</text>
+    <text x="64" y="333">go.example.com/k7mwq4x</text>
+    <text x="64" y="381">go.example.com/open-day</text>
+    <text x="64" y="429">go.example.com/press-kit</text>
+  </g>
+  <g font-size="14" fill="#6b7280">
+    <text x="300" y="237">https://example.com/campaigns/spring...</text>
+    <text x="300" y="285">https://support.example.com/articles/...</text>
+    <text x="300" y="333">https://example.com/blog/2026/03/...</text>
+    <text x="300" y="381">https://example.com/events/open-day</text>
+    <text x="300" y="429">https://example.com/press/kit.zip</text>
+  </g>
+  <g font-size="14" fill="#111827" text-anchor="end">
+    <text x="728" y="237">1,204</text>
+    <text x="728" y="285">318</text>
+    <text x="728" y="333">57</text>
+    <text x="728" y="381">0</text>
+    <text x="728" y="429">12</text>
+  </g>
+  <g font-size="14" fill="#111827">
+    <text x="760" y="237">Active</text>
+    <text x="760" y="285">Active</text>
+    <text x="760" y="333">Active</text>
+    <text x="760" y="381">Expired</text>
+    <text x="760" y="429">Disabled</text>
+  </g>
+  <g fill="#6b7280">
+    <circle cx="884" cy="232" r="2.5"/><circle cx="894" cy="232" r="2.5"/><circle cx="904" cy="232" r="2.5"/>
+    <circle cx="884" cy="280" r="2.5"/><circle cx="894" cy="280" r="2.5"/><circle cx="904" cy="280" r="2.5"/>
+    <circle cx="884" cy="328" r="2.5"/><circle cx="894" cy="328" r="2.5"/><circle cx="904" cy="328" r="2.5"/>
+    <circle cx="884" cy="376" r="2.5"/><circle cx="894" cy="376" r="2.5"/><circle cx="904" cy="376" r="2.5"/>
+    <circle cx="884" cy="424" r="2.5"/><circle cx="894" cy="424" r="2.5"/><circle cx="904" cy="424" r="2.5"/>
+  </g>
+
+  <!-- D: paging -->
+  <rect x="48" y="472" width="96" height="36" fill="#ffffff" stroke="#9ca3af"/>
+  <text x="96" y="495" font-size="14" text-anchor="middle" fill="#374151">Newer</text>
+  <rect x="832" y="472" width="96" height="36" fill="#ffffff" stroke="#9ca3af"/>
+  <text x="880" y="495" font-size="14" text-anchor="middle" fill="#374151">Older</text>
+
+  <!-- Region markers -->
+  <g font-size="12" font-weight="bold" text-anchor="middle" fill="#ffffff">
+    <circle cx="24" cy="52" r="11" fill="#111827"/><text x="24" y="56">A</text>
+    <circle cx="24" cy="124" r="11" fill="#111827"/><text x="24" y="128">B</text>
+    <circle cx="24" cy="188" r="11" fill="#111827"/><text x="24" y="192">C</text>
+    <circle cx="24" cy="490" r="11" fill="#111827"/><text x="24" y="494">D</text>
+  </g>
+  <text x="48" y="540" font-size="12" fill="#6b7280">A header    B search and create    C links, newest first    D paging</text>
+</svg>

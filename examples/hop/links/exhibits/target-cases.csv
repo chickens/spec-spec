@@ -1,0 +1,23 @@
+case,input,outcome,stored,rule
+T01,https://example.com/a,accepted,https://example.com/a,LINK-020
+T02,http://example.com/a?b=c#d,accepted,http://example.com/a?b=c#d,LINK-020
+T03,"  https://example.com/a  ",accepted,https://example.com/a,LINK-021
+T04,HTTPS://Example.com/A,accepted,HTTPS://Example.com/A,LINK-021
+T05,https://example.com:8443/a%20b,accepted,https://example.com:8443/a%20b,LINK-021
+T06,ftp://example.com/file,refused,,LINK-020
+T07,example.com/a,refused,,LINK-020
+T08,//example.com/a,refused,,LINK-020
+T09,javascript:alert(1),refused,,LINK-020
+T10,mailto:someone@example.com,refused,,LINK-020
+T11,https://go.example.com/other,refused,,LINK-022
+T12,https://GO.EXAMPLE.COM/other,refused,,LINK-022
+T13,https://go.example.com.evil.example/other,accepted,https://go.example.com.evil.example/other,LINK-022
+T14,http://localhost:8080/,refused,,LINK-023
+T15,http://127.0.0.1/admin,refused,,LINK-023
+T16,http://10.0.0.8/,refused,,LINK-023
+T17,http://172.20.1.1/,refused,,LINK-023
+T18,http://192.168.1.1/router,refused,,LINK-023
+T19,http://169.254.169.254/latest/meta-data,refused,,LINK-023
+T20,http://[::1]/,refused,,LINK-023
+T21,http://[fe80::1]/,refused,,LINK-023
+T22,http://172.32.0.1/,accepted,http://172.32.0.1/,LINK-023

@@ -1,0 +1,14 @@
+about
+admin
+api
+app
+assets
+favicon
+health
+healthz
+help
+login
+logout
+static
+status
+www

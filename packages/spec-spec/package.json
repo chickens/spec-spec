@@ -1,0 +1,41 @@
+{
+  "name": "spec-spec",
+  "version": "0.1.0",
+  "description": "The tool for the Spec Spec: checks a spec against the standard, outlines it, lists what to read for one module, and exports it as data.",
+  "keywords": [
+    "spec-spec",
+    "specification",
+    "software-factory"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "bin": {
+    "spec-spec": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "ajv": "^8.20.0",
+    "typescript": "^7.0.2"
+  }
+}
