@@ -4,44 +4,90 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
-import { Ajv2020 } from "ajv/dist/2020.js";
-import { checkFields, parseFrontMatter } from "../src/front-matter.ts";
-import { findRoot, loadSpec, SpecError, toModel } from "../src/index.ts";
-import type { Spec } from "../src/index.ts";
+import { closure, exportSpec, findRoot, fixSpec, loadSpec, outline, SpecError } from "../src/index.ts";
 
 const REPOSITORY = resolve(import.meta.dirname, "../../..");
 const CLI = resolve(import.meta.dirname, "../src/cli.ts");
 
-// -- a small spec that conforms, and ways of writing files into it -------------
+// -- a small spec that conforms, and ways of changing it -------------------------
 
 const ROOT = `---
-spec-spec: "0.1"
+spec-spec: "0.2"
 key: SHOP
+references: [PAY, SHIP]
 ---
 
 # Shop
 
-Sells things. Its areas are [Payments](pay/SPEC.md) and [Shipping](ship/SPEC.md).
+Sells things.
 
-## How to read this spec
+## Scope
 
-This spec follows the Spec Spec, version 0.1.
+| This spec | What |
+| --- | --- |
+| Decides | Prices |
+| Leaves | Colours |
 
-## Rules
+## Modules
 
-- **SHOP-001** Prices are shown with tax.
+| Module | Covers |
+| --- | --- |
+| [PAY] | Taking payment |
+| [SHIP] | Sending orders |
+
+## Requirements
+
+| ID | Requirement |
+| --- | --- |
+| <a id="SHOP-001"></a>SHOP-001 | Prices are shown with tax |
+
+## Open questions
+
+None
+
+[PAY]: pay/SPEC.md
+[SHIP]: ship/SPEC.md
 `;
 
 const PAY = `---
 key: PAY
-uses: [SHIP]
+references: [SHOP, SHIP]
 ---
 
 # Payments
 
-Takes money.
+Takes payment for an order.
 
-- **PAY-001** Cards are accepted, as SHOP-001 implies and SHIP-001 allows.
+## Requirements
+
+### Charging
+
+| ID | Requirement |
+| --- | --- |
+| <a id="PAY-001"></a>PAY-001 | An order is charged once, at the price shown ([SHOP-001]) |
+| <a id="PAY-002"></a>PAY-002 | A paid order is sent ([SHIP-001]) |
+
+## Must not
+
+| ID | Region | Payments must not |
+| --- | --- | --- |
+| <a id="PAY-N01"></a>PAY-N01 | Charging | Store a card number |
+
+## Scenarios
+
+| ID | Given | When | Expected | Exercises |
+| --- | --- | --- | --- | --- |
+| <a id="PAY-S01"></a>PAY-S01 | An unpaid order | The customer pays twice | One charge is made | [PAY-001] |
+
+## Open questions
+
+| ID | Question | Until decided |
+| --- | --- | --- |
+| <a id="PAY-Q01"></a>PAY-Q01 | Are refunds made from here? | No refund is built |
+
+[PAY-001]: #PAY-001
+[SHIP-001]: ../ship/SPEC.md#SHIP-001
+[SHOP-001]: ../SPEC.md#SHOP-001
 `;
 
 const SHIP = `---
@@ -50,344 +96,197 @@ key: SHIP
 
 # Shipping
 
-Sends parcels.
+Sends orders.
 
-- **SHIP-001** Parcels are sent within two days.
+## Requirements
+
+| ID | Requirement |
+| --- | --- |
+| <a id="SHIP-001"></a>SHIP-001 | A paid order is sent within a day |
+
+## Open questions
+
+None
 `;
 
-/** The front matter of the shipping module with further fields. */
-const shipWith = (fields: string, body = ""): string => SHIP.replace("key: SHIP\n", `key: SHIP\n${fields}\n`) + body;
+type Files = Record<string, string>;
+const FILES: Files = { "SPEC.md": ROOT, "pay/SPEC.md": PAY, "ship/SPEC.md": SHIP };
 
-function write(files: Record<string, string>): string {
+function write(files: Files): string {
   const root = mkdtempSync(join(tmpdir(), "spec-spec-"));
-  for (const [path, content] of Object.entries(files)) {
+  for (const [path, text] of Object.entries(files)) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
-    writeFileSync(join(root, path), content);
+    writeFileSync(join(root, path), text);
   }
   return root;
 }
 
-/** The small spec, with some of its files replaced or added. */
-function shop(changes: Record<string, string> = {}): Spec {
-  return loadSpec(write({ "SPEC.md": ROOT, "pay/SPEC.md": PAY, "ship/SPEC.md": SHIP, ...changes }));
+/** The rules broken by the small spec once `change` has been applied to one of its files. */
+function broken(path: string, change: (text: string) => string, more: Files = {}): string[] {
+  const files = { ...FILES, ...more };
+  files[path] = change(files[path]!);
+  return loadSpec(write(files)).reports.map((report) => report.rule);
 }
 
-const found = (spec: Spec): string[] => spec.reports.map((report) => `${report.severity} ${report.cites}`);
+function run(...args: string[]) {
+  return spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8", cwd: REPOSITORY });
+}
 
-// -- what the checker reports --------------------------------------------------
+// -- the specs in this repository ---------------------------------------------------
 
-test("a small spec that conforms has nothing reported against it", () => {
-  assert.deepEqual(shop().reports, []);
+for (const spec of ["spec", "examples/hop"]) {
+  test(`${spec} conforms`, () => {
+    assert.deepEqual(loadSpec(join(REPOSITORY, spec)).reports, []);
+  });
+  test(`${spec} is as the fixer would leave it`, () => {
+    const root = join(REPOSITORY, spec);
+    const files = loadSpec(root).modules.map((module) => [module.file.slice(root.length + 1), module.lines.join("\n")]);
+    assert.deepEqual(fixSpec(write(Object.fromEntries(files))), []);
+  });
+}
+
+test("the sample module in the standard is well formed apart from the modules it references", () => {
+  const sample = readFileSync(join(REPOSITORY, "spec/format/exhibits/example.md"), "utf8");
+  const rules = loadSpec(write({ "SPEC.md": sample.replace("key: PAY", 'spec-spec: "0.2"\nkey: PAY') })).reports.map((r) => r.rule);
+  assert.deepEqual([...new Set(rules)].sort(), ["FORM-013", "FORM-061"]);
 });
 
-const FAULTS: [name: string, changes: Record<string, string>, expected: string][] = [
-  ["an entry document without front matter", { "ship/SPEC.md": "# Shipping\n\nSends parcels.\n" }, "error STRUCT-020"],
-  ["front matter without a key", { "ship/SPEC.md": SHIP.replace("key: SHIP", "status: active") }, "error STRUCT-021"],
-  ["a status that is not one of the three", { "ship/SPEC.md": shipWith("status: done") }, "error STRUCT-021"],
-  ["a version that YAML reads as a number", { "ship/SPEC.md": shipWith("version: 1.0") }, "error STRUCT-024"],
-  ["a key used by two modules", { "ship/SPEC.md": SHIP.replace("key: SHIP", "key: SHOP") }, "error STRUCT-022"],
-  ["a field the standard does not define", { "ship/SPEC.md": shipWith("colour: red") }, "warning STRUCT-023"],
-  ["an entry document without a title", { "ship/SPEC.md": "---\nkey: SHIP\n---\n\nSends parcels.\n" }, "error STRUCT-030"],
-  ["a title without a purpose", { "ship/SPEC.md": SHIP.replace("Sends parcels.\n\n", "") }, "error STRUCT-030"],
-  ["a .spec.md file outside any module", { "notes/extra.spec.md": "# Extra\n" }, "error STRUCT-013"],
-  ["a link that leads nowhere", { "pay/SPEC.md": PAY + "\nSee [the rules](rules.md).\n" }, "error STRUCT-018"],
-  ["a heading written by underlining", { "pay/SPEC.md": PAY + "\nLimits\n------\n" }, "error STRUCT-011"],
-  ["a root that does not say how it is read", { "SPEC.md": ROOT.replace("## How to read this spec", "## Notes") }, "warning STRUCT-033"],
-  ["a child module its parent does not link to", { "SPEC.md": ROOT.replace("[Shipping](ship/SPEC.md)", "Shipping") }, "warning STRUCT-042"],
-  ["an ID that begins with another module's key", { "pay/SPEC.md": PAY + "- **SHIP-002** In the wrong place.\n" }, "error STMT-002"],
-  ["an ID defined twice", { "pay/SPEC.md": PAY + "- **PAY-001** Again.\n" }, "error STMT-003"],
-  ["IDs that differ only in leading zeros", { "pay/SPEC.md": PAY + "- **PAY-1** Again.\n" }, "error STMT-003"],
-  ["a retired ID that is still defined", { "ship/SPEC.md": shipWith("retired: [SHIP-001]") }, "error STMT-005"],
-  ["a retired ID from another module", { "ship/SPEC.md": shipWith("retired: [PAY-009]") }, "error STMT-005"],
-  [
-    "a retired ID that is cited",
-    { "ship/SPEC.md": shipWith("retired: [SHIP-009]"), "pay/SPEC.md": PAY + "- **PAY-002** As SHIP-009 says.\n" },
-    "error STMT-005",
-  ],
-  ["a sub-statement without a parent", { "pay/SPEC.md": PAY + "- **PAY-007.1** An orphan.\n" }, "error STMT-020"],
-  ["a keyword outside any statement", { "pay/SPEC.md": PAY + "\nCards MUST be accepted.\n" }, "warning STMT-033"],
-  ["a citation of a statement that is not defined", { "pay/SPEC.md": PAY + "- **PAY-002** As SHIP-404 says.\n" }, "error STMT-041"],
-  ["a citation of a module that is not in scope", { "ship/SPEC.md": SHIP + "- **SHIP-002** As PAY-001 says.\n" }, "error STMT-042"],
-  ["a key in `uses` that no module has", { "pay/SPEC.md": PAY.replace("[SHIP]", "[SHIP, NOPE]") }, "error STMT-043"],
-  [
-    "a link to an exhibit of another module",
-    {
-      "ship/exhibits/zones.csv": "zone\n",
-      "ship/SPEC.md": SHIP + "- **SHIP-002** The zones are the rows of [zones.csv](exhibits/zones.csv).\n",
-      "pay/SPEC.md": PAY + "- **PAY-002** Prices vary by [zone](../ship/exhibits/zones.csv).\n",
-    },
-    "error STMT-051",
-  ],
-  [
-    "a link to an exhibit that does not exist",
-    { "ship/SPEC.md": SHIP + "- **SHIP-002** The zones are the rows of [zones.csv](exhibits/zones.csv).\n" },
-    "error STMT-051",
-  ],
-  [
-    "an image without alternative text",
-    { "ship/exhibits/map.png": "", "ship/SPEC.md": SHIP + "- **SHIP-002** The zones are as in ![](exhibits/map.png).\n" },
-    "error STMT-053",
-  ],
-  ["an exhibit that no document links to", { "ship/exhibits/zones.csv": "zone\n" }, "warning STMT-054"],
-  ["a portable module without a version", { "ship/SPEC.md": shipWith("portable: true") }, "error REUSE-004"],
-  [
-    "a portable module that leaves its latitude to be inherited",
-    { "ship/SPEC.md": shipWith('portable: true\nversion: "1.0.0"') },
-    "warning REUSE-005",
-  ],
-  [
-    "a portable module that uses one that is not portable",
-    { "ship/SPEC.md": shipWith('portable: true\nversion: "1.0.0"\nlatitude: closed\nuses: [PAY]') },
-    "error REUSE-002",
-  ],
-  [
-    "a portable module that cites outside itself",
-    { "ship/SPEC.md": shipWith('portable: true\nversion: "1.0.0"\nlatitude: closed', "- **SHIP-002** As SHOP-001 says.\n") },
-    "error REUSE-002",
-  ],
-  [
-    "a portable module that links outside itself",
-    { "ship/SPEC.md": shipWith('portable: true\nversion: "1.0.0"\nlatitude: closed', "\nSee [the shop](../SPEC.md).\n") },
-    "error REUSE-003",
-  ],
+// -- reading ---------------------------------------------------------------------------
+
+test("the small spec conforms and is read in full", () => {
+  const spec = loadSpec(write(FILES));
+  assert.deepEqual(spec.reports, []);
+  assert.deepEqual(spec.modules.map((module) => module.key), ["SHOP", "PAY", "SHIP"]);
+  const pay = spec.modules[1]!;
+  assert.equal(pay.parent?.key, "SHOP");
+  assert.deepEqual(pay.rows.map((row) => `${row.id} ${row.kind}`), [
+    "PAY-001 requirement",
+    "PAY-002 requirement",
+    "PAY-N01 must-not",
+    "PAY-S01 scenario",
+    "PAY-Q01 question",
+  ]);
+  assert.equal(pay.rows[0]!.group, "Charging");
+  assert.deepEqual(pay.rows[0]!.references, ["SHOP-001"]);
+  assert.deepEqual(spec.modules[0]!.scope, { decides: "Prices", leaves: "Colours" });
+});
+
+test("the root is found from a directory inside it, and from the directory that holds spec/", () => {
+  const root = write(FILES);
+  assert.equal(findRoot(join(root, "pay")), root);
+  assert.equal(findRoot(REPOSITORY), join(REPOSITORY, "spec"));
+  assert.throws(() => findRoot(tmpdir()), SpecError);
+});
+
+test("an unsupported version stops the tool", () => {
+  assert.throws(() => loadSpec(write({ ...FILES, "SPEC.md": ROOT.replace('"0.2"', '"9.0"') })), /supports 0\.2/);
+});
+
+// -- checking --------------------------------------------------------------------------
+
+const CASES: [string, string, string, (text: string) => string][] = [
+  ["an unknown field", "FORM-016", "pay/SPEC.md", (t) => t.replace("key: PAY", "key: PAY\nowners: [me]")],
+  ["a key in lower case", "FORM-011", "ship/SPEC.md", (t) => t.replace("key: SHIP", "key: ship")],
+  ["spec-spec outside the root", "FORM-012", "ship/SPEC.md", (t) => t.replace("key: SHIP", 'key: SHIP\nspec-spec: "0.2"')],
+  ["a reference to a module that references does not list", "FORM-013", "pay/SPEC.md", (t) => t.replace("[SHOP, SHIP]", "[SHOP]")],
+  ["a references entry that the body does not use", "FORM-013", "ship/SPEC.md", (t) => t.replace("key: SHIP", "key: SHIP\nreferences: [PAY]")],
+  ["a status that is not known", "FORM-014", "ship/SPEC.md", (t) => t.replace("key: SHIP", "key: SHIP\nstatus: done")],
+  ["a section that is not in the list", "FORM-022", "ship/SPEC.md", (t) => t.replace("## Requirements", "## Rules")],
+  ["sections out of order", "FORM-022", "ship/SPEC.md", (t) => t.replace("## Open questions\n\nNone\n", "").replace("## Requirements", "## Open questions\n\nNone\n\n## Requirements")],
+  ["prose in a section", "FORM-023", "ship/SPEC.md", (t) => t.replace("## Requirements\n", "## Requirements\n\nOrders matter.\n")],
+  ["a row with an empty cell", "FORM-024", "ship/SPEC.md", (t) => t.replace("A paid order is sent within a day", " ")],
+  ["a Scope without Leaves", "FORM-031", "SPEC.md", (t) => t.replace("| Leaves | Colours |\n", "")],
+  ["a child that Modules does not list", "FORM-032", "SPEC.md", (t) => t.replace("| [SHIP] | Sending orders |\n", "").replace("[PAY, SHIP]", "[PAY]").replace("[SHIP]: ship/SPEC.md\n", "")],
+  ["a scenario table with the wrong headings", "FORM-036", "pay/SPEC.md", (t) => t.replace("| Expected |", "| Then |")],
+  ["no Open questions section", "FORM-037", "ship/SPEC.md", (t) => t.replace("## Open questions\n\nNone\n", "")],
+  ["a scenario that exercises nothing", "FORM-041", "pay/SPEC.md", (t) => t.replace("| [PAY-001] |\n", "| Nothing |\n").replace("[PAY-001]: #PAY-001\n", "")],
+  ["an ID with another module's key", "FORM-050", "ship/SPEC.md", (t) => t.replaceAll("SHIP-001", "PAY-009")],
+  ["a must-not with a requirement's ID", "FORM-051", "pay/SPEC.md", (t) => t.replaceAll("PAY-N01", "PAY-003")],
+  ["a row without its anchor", "FORM-054", "ship/SPEC.md", (t) => t.replace('<a id="SHIP-001"></a>', "")],
+  ["an ID declared twice", "FORM-055", "pay/SPEC.md", (t) => t.replaceAll("PAY-002", "PAY-001")],
+  ["a reference to a row that does not exist", "FORM-061", "pay/SPEC.md", (t) => t.replaceAll("SHOP-001", "SHOP-002")],
+  ["a reference without a link definition", "FORM-062", "pay/SPEC.md", (t) => t.replace("[SHIP-001]: ../ship/SPEC.md#SHIP-001\n", "")],
+  ["a link definition with the wrong path", "FORM-062", "pay/SPEC.md", (t) => t.replace("../ship/SPEC.md#", "ship/SPEC.md#")],
+  ["a reference to a module without a link definition", "FORM-064", "SPEC.md", (t) => t.replace("[SHIP]: ship/SPEC.md\n", "")],
+  ["a reference into a draft module", "FORM-065", "ship/SPEC.md", (t) => t.replace("key: SHIP", "key: SHIP\nstatus: draft")],
+  ["a requirement that uses should", "FORM-N02", "ship/SPEC.md", (t) => t.replace("is sent", "should be sent")],
+  ["a retired ID that is declared again", "FORM-N06", "ship/SPEC.md", (t) => t.replace("key: SHIP", "key: SHIP\nretired: [SHIP-001]")],
+  ["an ID outside square brackets", "FORM-N07", "ship/SPEC.md", (t) => t.replace("within a day", "within a day of PAY-001")],
+  ["a link definition that is not used", "FORM-N08", "ship/SPEC.md", (t) => t + "\n[PAY-001]: ../pay/SPEC.md#PAY-001\n"],
+  ["a link to a file that does not exist", "FORM-006", "ship/SPEC.md", (t) => t.replace("within a day", "within [a day](exhibits/day.txt)")],
 ];
 
-for (const [name, changes, expected] of FAULTS) {
-  test(`the checker reports ${name}`, () => {
-    const reports = found(shop(changes));
-    assert.ok(reports.includes(expected), `expected "${expected}", and found: ${reports.join("; ") || "nothing"}`);
+for (const [name, rule, path, change] of CASES) {
+  test(`${name} breaks ${rule}`, () => {
+    assert.ok(broken(path, change).includes(rule), `expected ${rule}, got ${broken(path, change).join(", ") || "nothing"}`);
   });
 }
 
-test("every report names a file, a line and a statement of the standard", () => {
-  const spec = shop({ "pay/SPEC.md": PAY + "- **PAY-002** As SHIP-404 says.\n" });
-  assert.deepEqual(spec.reports, [
-    { path: "pay/SPEC.md", line: 11, severity: "error", cites: "STMT-041", message: "cites SHIP-404, which is not defined" },
-  ]);
+test("code is not scanned for references or IDs", () => {
+  assert.deepEqual(broken("ship/SPEC.md", (t) => t.replace("within a day", "within a day, as `[PAY-009]` and `PAY-001` show")), []);
 });
 
-// -- what the checker leaves alone ---------------------------------------------
-
-test("a spec that names an unsupported version of the standard is not read", () => {
-  assert.throws(() => shop({ "SPEC.md": ROOT.replace('"0.1"', '"9.0"') }), SpecError);
+test("a reference to a retired ID says that it is retired", () => {
+  const root = write({ ...FILES, "ship/SPEC.md": SHIP.replace("key: SHIP", "key: SHIP\nretired: [SHIP-002]") });
+  assert.deepEqual(loadSpec(root).reports, []);
+  const files = { ...FILES, "pay/SPEC.md": PAY.replaceAll("SHIP-001", "SHIP-002"), "ship/SPEC.md": SHIP.replace("key: SHIP", "key: SHIP\nretired: [SHIP-002]") };
+  assert.match(loadSpec(write(files)).reports[0]!.message, /retired/);
 });
 
-test("a directory that is not the root of a spec is refused", () => {
-  assert.throws(() => loadSpec(write({ "README.md": "# Nothing here\n" })), SpecError);
-  assert.throws(() => loadSpec(write({ "SPEC.md": SHIP })), SpecError);
+// -- fixing ----------------------------------------------------------------------------
+
+test("the fixer writes anchors, link definitions and references, and nothing else", () => {
+  const strip = (text: string) =>
+    text
+      .replace(/<a id="[^"]*"><\/a>/g, "")
+      .replace(/^\[[A-Z0-9-]+\]: .*\n/gm, "")
+      .replace(/^references: .*\n/m, "")
+      .trimEnd() + "\n";
+  const root = write(Object.fromEntries(Object.entries(FILES).map(([path, text]) => [path, strip(text)])));
+  assert.notDeepEqual(loadSpec(root).reports, []);
+  assert.equal(fixSpec(root).length, 3);
+  assert.deepEqual(loadSpec(root).reports, []);
+  assert.equal(readFileSync(join(root, "SPEC.md"), "utf8"), ROOT);
+  assert.equal(readFileSync(join(root, "pay/SPEC.md"), "utf8"), PAY);
+  assert.deepEqual(fixSpec(root), []);
 });
 
-test("a root below another module is a separate spec", () => {
-  const spec = shop({ "vendor/SPEC.md": ROOT, "vendor/extra.spec.md": "- **SHOP-001** Not this spec's statement.\n" });
-  assert.deepEqual(spec.reports, []);
-  assert.equal(spec.modules.size, 3);
-  assert.equal(spec.notes.length, 1);
+// -- showing ---------------------------------------------------------------------------
+
+test("the outline shows the tree and the open questions", () => {
+  const text = outline(loadSpec(write(FILES)));
+  assert.match(text, /^SHOP {2}Shop/);
+  assert.match(text, /\n {2}PAY {2}Payments {2}\(2 requirements, 1 must not, 1 scenario\)/);
+  assert.match(text, /PAY-Q01 {2}Are refunds made from here\?\n {4}Until decided: No refund is built/);
 });
 
-test("code neither defines nor cites a statement, and its keywords are not keywords", () => {
-  const spec = shop({
-    "pay/SPEC.md": PAY + "\nWrite it as `- **PAY-099** MUST` or cite `SHIP-404`.\n\n```markdown\n- **PAY-098** As SHIP-404 says, it MUST.\n```\n",
-  });
-  assert.deepEqual(spec.reports, []);
-  assert.deepEqual([...spec.statements.keys()], ["SHOP-001", "PAY-001", "SHIP-001"]);
+test("the closure of a module is itself, what it references, and the modules above them", () => {
+  const root = write(FILES);
+  const files = (key: string) => closure(loadSpec(root), key).map((file) => file.slice(root.length + 1));
+  assert.deepEqual(files("PAY"), ["pay/SPEC.md", "SPEC.md", "ship/SPEC.md"]);
+  assert.deepEqual(files("SHIP"), ["ship/SPEC.md", "SPEC.md"]);
+  assert.throws(() => closure(loadSpec(root), "NONE"), SpecError);
 });
 
-test("text shaped like an ID that begins with no module's key is not a citation", () => {
-  assert.deepEqual(shop({ "pay/SPEC.md": PAY + "- **PAY-002** Text is UTF-8 and hashed with SHA-256.\n" }).reports, []);
+test("the export gives every row with its cells by heading", () => {
+  const data = exportSpec(loadSpec(write(FILES))) as { modules: { key: string; rows: { id: string; cells: Record<string, string> }[] }[] };
+  const row = data.modules[1]!.rows.find((r) => r.id === "PAY-S01")!;
+  assert.equal(row.cells.Expected, "One charge is made");
 });
 
-// -- how statements are read ---------------------------------------------------
+// -- the command -------------------------------------------------------------------------
 
-const FORMS = `${PAY}
-### PAY-010 Refund window
-
-A customer can ask for a refund within 30 days.
-
-- **PAY-010.1** Given a payment made 31 days ago, then the refund is refused.
-
-- **PAY-011** Refunds go to the original method.
-
-  Rationale: anything else MUST be assumed to invite fraud.
-- **PAY-012** Staff SHOULD be told of repeated refunds. TBD: how many is repeated.
-
-| ID | Reason | Shown as |
-| --- | --- | --- |
-| **PAY-013** | \`late\` | Too late. |
-
-After the table comes context.
-`;
-
-test("the three forms give each statement its own text, strength and place", () => {
-  const spec = shop({ "pay/SPEC.md": FORMS });
-  const get = (id: string) => spec.statements.get(id)!;
-
-  const heading = get("PAY-010");
-  assert.equal(heading.form, "heading");
-  assert.equal(heading.title, "Refund window");
-  assert.equal(heading.text, "A customer can ask for a refund within 30 days.");
-  assert.equal(heading.strength, "must");
-  assert.equal(get("PAY-010.1").parent, "PAY-010");
-
-  // An aside is left out of the text, and ends where the next list item begins.
-  assert.equal(get("PAY-011").text, "Refunds go to the original method.");
-  assert.deepEqual(get("PAY-011").keywords, []);
-  assert.equal(get("PAY-012").text, "Staff SHOULD be told of repeated refunds. TBD: how many is repeated.");
-  assert.deepEqual(get("PAY-012").keywords, ["SHOULD"]);
-  assert.equal(get("PAY-012").strength, "unresolved");
-
-  const row = get("PAY-013");
-  assert.equal(row.form, "row");
-  assert.equal(row.text, "Reason: `late`\nShown as: Too late.");
-  assert.equal(row.line, 25);
-
-  // The keyword in the aside has no force, and the checker says so.
-  assert.deepEqual(found(spec), ["warning STMT-033"]);
+test("check exits 0 on a spec that conforms and 1 on one that does not", () => {
+  assert.equal(run("check", "examples/hop").status, 0);
+  const root = write({ ...FILES, "ship/SPEC.md": SHIP.replace('<a id="SHIP-001"></a>', "") });
+  const result = run("check", root);
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /SPEC\.md:13: SHIP-001 has no anchor.*\[FORM-054\]\n3 modules, 7 rows: 1 failure/);
 });
 
-test("the model records citations, overrides and the exhibits a statement incorporates", () => {
-  const spec = shop({
-    "ship/exhibits/zones.csv": "zone\n",
-    "ship/SPEC.md": SHIP + "- **SHIP-002** The zones are the rows of [zones.csv](exhibits/zones.csv); the `zone` column binds.\n",
-    "pay/SPEC.md": PAY + "- **PAY-002** For gift cards, this statement overrides SHIP-001.\n",
-  });
-  assert.deepEqual(spec.reports, []);
-  const model = toModel(spec);
-  const statement = (id: string) => model.statements.find((s) => s.id === id)!;
-  assert.deepEqual(statement("PAY-001").cites, ["SHOP-001", "SHIP-001"]);
-  assert.deepEqual(statement("PAY-002").overrides, ["SHIP-001"]);
-  assert.deepEqual(statement("SHIP-002").incorporates, ["ship/exhibits/zones.csv"]);
-  assert.deepEqual(model.exhibits, [{ path: "ship/exhibits/zones.csv", module: "SHIP", incorporated_by: ["SHIP-002"] }]);
-  assert.equal(model.version, "0.1");
-  assert.equal(model.root, "SHOP");
-  assert.deepEqual(model.modules.map((m) => [m.key, m.parent, m.latitude, m.in_force]), [
-    ["SHOP", null, "open", true],
-    ["PAY", "SHOP", "open", true],
-    ["SHIP", "SHOP", "open", true],
-  ]);
-});
-
-test("status, latitude and owners take effect down the tree", () => {
-  const spec = shop({
-    "SPEC.md": ROOT.replace("key: SHOP", "key: SHOP\nlatitude: closed\nowners: [shopkeepers]"),
-    "ship/SPEC.md": shipWith("status: draft\nlatitude: open") + "\nSee [Customs](customs/SPEC.md).\n",
-    "ship/customs/SPEC.md": "---\nkey: DUTY\nowners: [brokers]\n---\n\n# Customs\n\nPays duty.\n",
-  });
-  assert.deepEqual(spec.reports.filter((report) => report.severity === "error"), []);
-  const state = (key: string) => {
-    const module = spec.byKey.get(key)!;
-    return [module.latitude, module.owners.join(), module.status, module.inForce];
-  };
-  assert.deepEqual(state("PAY"), ["closed", "shopkeepers", "active", true]);
-  assert.deepEqual(state("SHIP"), ["open", "shopkeepers", "draft", false]);
-  assert.deepEqual(state("DUTY"), ["open", "brokers", "active", false]);
-  // A module in force cites a statement of one that is not.
-  assert.ok(found(spec).includes("warning STMT-041"));
-});
-
-test("the closure of a module is its own files, its ancestors' and those of the modules they use, and no further", () => {
-  const spec = shop({
-    "SPEC.md": ROOT.replace("Its areas are", "See also [Tax](tax/SPEC.md). Its areas are"),
-    "ship/SPEC.md": shipWith("uses: [TAX]", "- **SHIP-002** Duty is charged as TAX-001 says.\n"),
-    "tax/SPEC.md": "---\nkey: TAX\n---\n\n# Tax\n\nCharges tax.\n\n- **TAX-001** Duty is charged at the border.\n",
-    "pay/notes.spec.md": "# Notes\n\nSee [the entry document](SPEC.md).\n",
-    "pay/SPEC.md": PAY + "\nMore in [Notes](notes.spec.md).\n",
-  });
-  assert.deepEqual(spec.reports, []);
-  assert.deepEqual(spec.closure(spec.byKey.get("PAY")!), ["SPEC.md", "ship/SPEC.md", "pay/SPEC.md", "pay/notes.spec.md"]);
-  assert.deepEqual(spec.closure(spec.byKey.get("SHOP")!), ["SPEC.md"]);
-});
-
-// -- the specs in this repository ----------------------------------------------
-
-for (const directory of ["spec", "examples/hop"]) {
-  test(`${directory} conforms to the standard, with no warnings`, () => {
-    assert.deepEqual(loadSpec(join(REPOSITORY, directory)).reports, []);
-  });
-}
-
-test("the example's API module can be worked on from six of its nine modules", () => {
-  const spec = loadSpec(join(REPOSITORY, "examples/hop"));
-  const modules = new Set(spec.closure(spec.byKey.get("API")!).map((path) => spec.exhibitOwner.get(path)?.key ?? spec.documents.get(path)!.module.key));
-  assert.deepEqual([...modules].sort(), ["API", "HOP", "LINK", "MNG", "RL", "STAT"]);
-});
-
-test("the tool finds the root of a spec from inside it and from beside it", () => {
-  assert.equal(findRoot(join(REPOSITORY, "examples/hop/manage/api")), join(REPOSITORY, "examples/hop"));
-  assert.equal(findRoot(REPOSITORY), join(REPOSITORY, "spec"));
-  assert.equal(findRoot(tmpdir()), null);
-});
-
-// -- the schema that STRUCT-021 incorporates ------------------------------------
-
-const schema = JSON.parse(readFileSync(join(REPOSITORY, "spec/structure/exhibits/front-matter.schema.json"), "utf8"));
-const valid = new Ajv2020({ allErrors: true }).compile(schema);
-
-test("the front matter of every module in this repository is valid against the schema", () => {
-  for (const directory of ["spec", "examples/hop"]) {
-    for (const module of loadSpec(join(REPOSITORY, directory)).modules.values()) {
-      assert.ok(valid(Object.fromEntries(module.fields)), `${directory}/${module.entry}: ${JSON.stringify(valid.errors)}`);
-    }
-  }
-});
-
-test("the checker and the schema accept and refuse the same front matter", () => {
-  const cases: [yaml: string, ok: boolean][] = [
-    ["key: OK", true],
-    ['key: OK\nspec-spec: "0.1"\nstatus: draft\nlatitude: closed\nowners: [a, b]\nuses: [AB, C2]', true],
-    ['key: OK\nversion: "1.2.0"\nportable: true\norigin: elsewhere\nretired: [OK-1, OK-2.1]', true],
-    ["key: OK\nx-team: blue\nx-tags: [a, b]\nx-frozen: true", true],
-    ["status: active", false],
-    ["key: ok", false],
-    ["key: O", false],
-    ["key: ABCDEFGHIJK", false],
-    ['key: OK\nspec-spec: "1"', false],
-    ["key: OK\nspec-spec: 0.1", false],
-    ["key: OK\nstatus: done", false],
-    ["key: OK\nlatitude: ajar", false],
-    ["key: OK\nowners: someone", false],
-    ["key: OK\nowners: [a, a]", false],
-    ["key: OK\nuses: [lower]", false],
-    ["key: OK\nversion: 2", false],
-    ["key: OK\nportable: yes please", false],
-    ["key: OK\nportable: true", false],
-    ["key: OK\nretired: [OK-1, nine]", false],
-    ["key: OK\nx-count: 3", false],
-    ["key: OK\nx-nested:\n  a: b", false],
-  ];
-  for (const [yaml, ok] of cases) {
-    const parsed = parseFrontMatter(["---", ...yaml.split("\n"), "---"])!;
-    const errors = checkFields(parsed).filter((problem) => problem.severity === "error");
-    assert.equal(valid(Object.fromEntries(parsed.fields)), ok, `the schema on: ${yaml}`);
-    assert.equal(errors.length === 0, ok, `the checker on: ${yaml}`);
-  }
-});
-
-// -- the command ---------------------------------------------------------------
-
-/** Run the command in the directory `cwd`. */
-function run(cwd: string, ...args: string[]): { status: number | null; stdout: string; stderr: string } {
-  const result = spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8" });
-  return { status: result.status, stdout: result.stdout, stderr: result.stderr };
-}
-
-test("the command says by its exit status whether it found an error", () => {
-  const good = write({ "SPEC.md": ROOT, "pay/SPEC.md": PAY, "ship/SPEC.md": SHIP });
-  const bad = write({ "SPEC.md": ROOT, "pay/SPEC.md": PAY + "- **PAY-002** As SHIP-404 says.\n", "ship/SPEC.md": SHIP });
-  assert.equal(run(REPOSITORY, "check", good).status, 0);
-  const failed = run(bad, "check");
-  assert.equal(failed.status, 1);
-  assert.match(failed.stdout, /^pay\/SPEC\.md:11: error STMT-041: cites SHIP-404, which is not defined$/m);
-  assert.equal(run(REPOSITORY, "check", join(good, "nowhere")).status, 2);
-  assert.equal(run(tmpdir(), "check").status, 2);
-  assert.equal(run(good, "frobnicate").status, 2);
-});
-
-test("the command outlines a spec, lists a closure and exports the model", () => {
-  const root = write({ "SPEC.md": ROOT, "pay/SPEC.md": PAY, "ship/SPEC.md": SHIP });
-  assert.match(run(root, "outline").stdout, /^SHOP\s+Shop\s+\.\s+open\s+-\s+1 statement$/m);
-  // From inside a module, the command finds the root above it.
-  assert.deepEqual(run(join(root, "pay"), "closure", "PAY").stdout.trim().split("\n"), ["../SPEC.md", "../ship/SPEC.md", "SPEC.md"]);
-  assert.equal(run(root, "closure", "NOPE").status, 2);
-  assert.equal(JSON.parse(run(root, "export").stdout).statements.length, 3);
-  assert.match(run(root, "--version").stdout, /^spec-spec \d+\.\d+\.\d+ \(Spec Spec 0\.1\)$/m);
+test("the command exits 2 when it cannot act", () => {
+  assert.equal(run("check", tmpdir()).status, 2);
+  assert.equal(run("nonsense").status, 2);
+  assert.equal(run("closure").status, 2);
+  assert.match(run("--version").stdout, /Spec Spec 0\.2/);
 });

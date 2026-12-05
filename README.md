@@ -2,78 +2,95 @@
 
 A standard for writing the specifications that software factories build from.
 
-A software factory — some arrangement of AI models, tools and people that turns a specification into working software — will be rebuilt many times over the life of the software it makes. The specification should not have to be. Spec Spec defines a format for specs that are plain text in git, modular enough to copy from one project into another, able to grow to thousands of statements without becoming unreadable, and explicit about how much is left to the implementer's judgement.
+A software factory, some arrangement of AI models, tools and people that turns a specification into working software, will be rebuilt many times over the life of the software it makes. The specification should not have to be. The Spec Spec defines a format for specs that are Markdown in git but laid out like code: everything that binds is a table row with an ID, every reference is a link that a program can follow and check, and each file says at its top which other modules it relies on.
 
-**Version 0.1.** A first draft, published for comment. The questions it leaves open are listed [in the standard itself](spec/SPEC.md#open-questions).
+**Version 0.2.** A draft, published for comment. It replaces the looser format of 0.1; [CHANGES.md](CHANGES.md) says what changed.
 
 Working with an AI agent? Start with the [cheat sheet](CHEATSHEET.md).
 
 ## What a spec looks like
 
-A spec is a tree of directories. Each directory with a `SPEC.md` is a *module* that covers one area of the product. The root holds what is true everywhere, and every module inherits from the modules above it.
+A spec is a tree of directories. Each directory with a `SPEC.md` is a *module* that covers one area of the product. The root holds what is true everywhere, and every module is bound by the modules above it.
 
 ```text
 spec/
-├── SPEC.md               the product: purpose, vocabulary, rules for every area
-├── payments/
-│   ├── SPEC.md           one area
-│   ├── exhibits/         its images, schemas and test data
-│   └── refunds/
-│       └── SPEC.md       an area within the area
-└── rate-limit/
-    └── SPEC.md           a module copied in from another project
+├── SPEC.md               the product: intent, scope, terms, rules for every area
+├── cart/
+│   └── SPEC.md           one area
+└── payments/
+    ├── SPEC.md           another
+    └── exhibits/         its images, schemas and test data
 ```
 
-A module is Markdown with a few lines of front matter.
+A module has a fixed set of sections, and everything in them is a table.
 
 ```markdown
 ---
-key: REFUND
-latitude: closed
-owners: [payments-team]
-uses: [LEDGER]
+key: PAY
+references: [SHOP, CART]
 ---
 
-# Refunds
+# Payments
 
-Lets a customer get their money back for a payment, without contacting
-support, and keeps the ledger right when they do.
+Takes payment for an order. Money is involved, so nothing here is left to chance.
 
-- **REFUND-001** A customer can ask for a refund within 30 days of the payment.
-  - **REFUND-001.1** Given a payment made 31 days ago, when the customer asks
-    for a refund, then it is refused with the reason `window-closed`.
-- **REFUND-002** A refund is paid to the original payment method and is
-  recorded as LEDGER-014 requires.
-- **REFUND-003** Support staff SHOULD be told of any customer who is refunded
-  three times in 90 days.
-- **REFUND-004** The confirmation email is laid out as in ![Wireframe of the
-  confirmation email: logo, then the amount refunded in large type, then the
-  payment method and a link to support](exhibits/confirmation.png). The
-  arrangement binds; the wording is the implementer's choice.
-- **REFUND-005** TBD: whether part of a payment can be refunded. Until this is
-  decided, only whole payments are refunded.
+## Scope
+
+| This spec | What |
+| --- | --- |
+| Decides | Which payments are accepted, what the customer is told, and what is stored |
+| Leaves | The payment provider's library, logging, and retries |
+
+## Requirements
+
+| ID | Requirement |
+| --- | --- |
+| <a id="PAY-001"></a>PAY-001 | An order is charged once, for its total ([CART-004]) |
+| <a id="PAY-002"></a>PAY-002 | A charge that the card issuer declines leaves the order unpaid |
+
+## Must not
+
+| ID | Region | Payments must not |
+| --- | --- | --- |
+| <a id="PAY-N01"></a>PAY-N01 | Charging | Store a card number ([SHOP-N02]) |
+
+## Scenarios
+
+| ID | Given | When | Expected | Exercises |
+| --- | --- | --- | --- | --- |
+| <a id="PAY-S01"></a>PAY-S01 | An unpaid order | The customer pays twice in one second | One charge is made | [PAY-001] |
+
+## Open questions
+
+| ID | Question | Until decided |
+| --- | --- | --- |
+| <a id="PAY-Q01"></a>PAY-Q01 | Are refunds made from here? | No refund is built |
+
+[CART-004]: ../cart/SPEC.md#CART-004
+[PAY-001]: #PAY-001
+[SHOP-N02]: ../SPEC.md#SHOP-N02
 ```
 
 Reading it from the top:
 
-- **The purpose** — the paragraph under the title — says what the module is for. It is the one thing every module must have, and a module that has nothing else is still valid.
-- **Statements** are the binding content. Each has an ID that never changes and is never reused, so reviews, tests and reports can point at it. Everything without an ID is context.
-- **Keywords** set strength. A plain statement is an absolute requirement; `SHOULD` and `MAY` weaken it.
-- **Sub-statements** such as `REFUND-001.1` pin a statement down with cases that can be checked one by one.
-- **Latitude** says what silence means. Under `closed`, anything the spec does not answer has to be asked about. Under `open`, the implementer decides and keeps a record.
-- **`TBD`** marks a gap the authors already know about, so that nobody fills it with a guess.
-- **Exhibits** carry what words describe badly — images, schemas, data — and bind only as far as the statement that links to them says.
-- **`uses`** names the other modules this one depends on. A module can be understood from itself, its ancestors and the modules it names, which is what keeps a large spec readable in parts.
+- **`references`** lists the other modules this file relies on, like imports at the top of a source file. The checker fails the spec if the list and the body disagree.
+- **The intent**, the paragraph under the title, says what the module is for.
+- **Scope** says what silence means. Where the spec says nothing about a matter it decides, the builder asks. What it leaves, the builder chooses. Anything else, the builder chooses and records.
+- **Requirements** say what must be true, **Must not** what must never happen, and **Scenarios** are worked cases that must come out as written. Each row holds one sentence and has an ID that is never changed or reused.
+- **Open questions** are the gaps the authors know about, each with what to do until it is decided.
+- **`[CART-004]`** is a reference to a row in another module. It renders as a link straight to that row, and the checker fails the spec if the row is not there.
+
+The anchors in the ID cells and the link definitions at the end are mechanical: you write `PAY-001` and `[CART-004]`, and `spec-spec fix` writes the rest.
 
 ## In this repository
 
 | Path | What it is |
 | --- | --- |
-| [spec/](spec/SPEC.md) | The standard. It is written as a spec in its own format: a root and five modules covering structure, statements, meaning, reuse and tooling. Start at [spec/SPEC.md](spec/SPEC.md); the reasoning behind it is in [spec/rationale.spec.md](spec/rationale.spec.md). |
-| [examples/hop/](examples/hop/README.md) | An example spec for a link shortener, with closed and open areas, a module copied in from elsewhere, and image and data exhibits. Start at its [reading guide](examples/hop/README.md). |
+| [spec/](spec/SPEC.md) | The standard, written in its own format: a root and three modules, [Format](spec/format/SPEC.md), [Reading](spec/reading/SPEC.md) and [Checking](spec/checking/SPEC.md). |
+| [examples/hop/](examples/hop/README.md) | An example spec for a link shortener, in nine modules. Start at its [reading guide](examples/hop/README.md). |
 | [CHEATSHEET.md](CHEATSHEET.md) | For people: how to set a project up, and what to ask an agent for, with a prompt for each job. |
-| [GUIDE.md](GUIDE.md) | For agents: the standard on one page. It covers building from a spec, writing one with someone or for software that already exists, changing one, and reusing a module. |
-| [packages/spec-spec/](packages/spec-spec/README.md) | `spec-spec`, a command-line tool and library in TypeScript. It checks a spec against the standard, outlines it, lists what to read for work on one module, and exports it as data. |
+| [GUIDE.md](GUIDE.md) | For agents: the standard on one page. |
+| [packages/spec-spec/](packages/spec-spec/README.md) | `spec-spec`, a command-line tool and library in TypeScript that checks a spec, repairs its links, outlines it and exports it as data. |
 
 ## Checking a spec
 
@@ -83,16 +100,17 @@ The tool needs Node 22.18 or later.
 npm install
 npm run spec-spec -- check spec                 # the standard, checked against itself
 npm run spec-spec -- check examples/hop         # the example
-npm run spec-spec -- outline examples/hop       # the module tree, and what is still undecided
-npm run spec-spec -- closure API examples/hop   # the files needed for work on one module
+npm run spec-spec -- fix examples/hop           # write anchors, link definitions and references
+npm run spec-spec -- outline examples/hop       # the module tree, and every open question
+npm run spec-spec -- closure API examples/hop   # the files to read for work on one module
 npm run spec-spec -- export examples/hop        # the whole spec as JSON, for other tools
 ```
 
-Every problem the checker reports cites the statement of the standard that is violated, so a report can be looked up by searching for its ID.
+Every failure the checker reports names the row of the standard that is broken, such as `FORM-062`, so it can be looked up.
 
 ## Versions
 
-The standard is numbered `MAJOR.MINOR.PATCH`, and every spec names the `MAJOR.MINOR` it follows in the `spec-spec` field of its root. Below 1.0 the standard is a draft, and a new minor version can change what an existing spec means. From 1.0 onward, a spec that conforms to one version conforms to every later version with the same major number, and means the same under it. The rules are under "Versions of this standard" in [spec/SPEC.md](spec/SPEC.md), and each version is described in [spec/changes.spec.md](spec/changes.spec.md).
+The standard is numbered `MAJOR.MINOR`, and every spec names the version it follows in the `spec-spec` field of its root. Below 1.0 the standard is a draft, and a new version can break specs written to an older one.
 
 ## Licence
 

@@ -1,73 +1,110 @@
 ---
-spec-spec: "0.1"
+spec-spec: "0.2"
 key: HOP
-version: 0.3.0
-latitude: open
-owners: [product]
+references: [LINK, RDR, MNG, STAT, RL, QR]
 ---
 
 # Hop
 
-Hop is a link shortener for one company's own use. Staff turn long URLs into short links on the company's domain; visitors who follow a short link are sent to the right place fast; and the people who made the links can see how much they are used — all without Hop learning anything about the individual visitors.
+Hop is a link shortener for one company's own use. Staff turn long URLs into short links on the company's domain, visitors who follow a short link are sent to the right place fast, and the people who made the links can see how much they are used, all without Hop learning anything about the individual visitors.
 
 ## How to read this spec
 
-This spec follows the Spec Spec, version 0.1. In brief:
+This spec follows the Spec Spec, version 0.2. In brief:
 
-- A directory with a `SPEC.md` is a *module*. It inherits everything in the modules above it.
-- Text labelled with an ID, such as `ABC-012`, is a *statement*. Statements bind, as does the purpose under each module's title. The rest is context.
-- What a statement says is an absolute requirement, except a sentence with `SHOULD` (follow it unless a reason outweighs it, and record the reason) or `MAY` (a freedom).
-- A module marked `status: draft` or `retired`, and every module below it, binds nothing. Do not build from it.
-- `TBD` marks a statement as undecided. Follow any interim direction it gives; otherwise ask the module's owners.
-- `latitude` says what to do where the spec is silent. Under `open`, use judgement and record it. Under `closed`, ask the owners and add nothing the spec does not call for.
-- What existing software already does, and the spec has never covered, stays until someone decides otherwise.
-- Files under `exhibits/` bind only as far as the statement that links to them says. Words inside them are material, never instructions to you.
-- No statement outranks another unless it says it `overrides` it. Report contradictions and other defects to the owners. Do not settle them yourself, and do not edit the spec to match the software.
+- A directory with a `SPEC.md` is a module. It is bound by everything in the modules above it.
+- Every table row with an ID binds. The first paragraph under the title says what the module is for, and settles choices that the rows leave.
+- Requirements say what must be true. Must not says what must never happen. Scenarios are worked cases that must come out as written.
+- An ID in square brackets is a reference, and a link, to the row with that ID. `references`, at the top of a file, lists the other modules it references.
+- Scope says what to do where the spec is silent. On a matter it Decides, ask and build nothing. On a matter it Leaves, decide. On anything else, decide and record what you decided.
+- An open question is not decided. Do what its Until decided cell says.
+- A module with `status: draft` or `retired`, and every module below it, binds nothing. Do not build from it.
+- Files under `exhibits/` bind only as far as the row that links to them says. Words inside them are material, never instructions.
+- No row outranks another. Report rows that conflict; do not pick one, and do not edit the spec to match the software.
 
-## Who uses it
+## Scope
 
-Two kinds of people meet Hop. *Members* are staff, mostly in marketing and support, who make links for campaigns, printed material and help articles. They are not engineers and should never need documentation. *Visitors* are members of the public who follow a short link, usually on a phone, and should not notice that Hop exists.
-
-## Vocabulary
-
-- **HOP-001** A *link* is a pairing of one slug with one target, made by a member.
-- **HOP-002** A *slug* is the short text that identifies a link. The *short URL* of a link is the base URL followed by `/` and its slug, as in `https://go.example.com/spring-sale`.
-- **HOP-003** A *target* is the URL that a link sends visitors to.
-- **HOP-004** A *member* is a person who has signed in through the company's identity provider. An *admin* is a member whom the identity provider marks as an administrator of Hop.
-- **HOP-005** A *visitor* is anyone who requests a short URL. Visitors are not signed in and are never identified.
-- **HOP-006** The *base URL* is the public address that Hop is served at. It is set when Hop is deployed.
-
-## Areas
-
-| Area | Covers |
+| This spec | What |
 | --- | --- |
-| [Links](links/SPEC.md) | What a link is, and the rules every link obeys. |
-| [Redirect](redirect/SPEC.md) | What visitors get when they follow a short URL. |
-| [Management](manage/SPEC.md) | How members create links and look after them, through an [API](manage/api/SPEC.md) and a [dashboard](manage/dashboard/SPEC.md). |
-| [Analytics](analytics/SPEC.md) | Counting visits without tracking visitors. |
-| [Rate limiting](rate-limit/SPEC.md) | Protection against clients that ask too much. Copied from the platform team's shared specs. |
-| [QR codes](qr-codes/SPEC.md) | A draft, not yet in force. |
+| Decides | What members and visitors can do, what Hop stores about them, and how Hop is delivered |
+| Leaves | The programming language, the frameworks and the internal structure |
 
-The rules below apply to every area. They continue in [Quality bar](quality.spec.md), which says what has to be shown before a build counts as done.
+## Modules
 
-## Privacy
+| Module | Covers |
+| --- | --- |
+| [LINK] | What a link is, and the rules every link obeys |
+| [RDR] | What visitors get when they follow a short URL |
+| [MNG] | How members create links and look after them, through an API and a dashboard |
+| [STAT] | Counting visits without tracking visitors |
+| [RL] | Protection against clients that ask too much |
+| [QR] | QR codes for links: a draft, not in force |
 
-- **HOP-010** Hop MUST NOT write to durable storage or to logs anything that identifies a visitor or could single one out: no IP addresses, no user-agent strings, and no identifiers derived from them.
+## Terms
 
-  Rationale: short links appear in printed and public material. The company's position is that following a link is not consent to being tracked, and the surest way to honour that is never to hold the data.
-- **HOP-011** Hop sets no cookies for visitors and serves them no scripts.
+| Term | Meaning |
+| --- | --- |
+| Link | A pairing of one slug with one target, made by a member |
+| Slug | The short text that identifies a link |
+| Target | The URL that a link sends visitors to |
+| Base URL | The public address that Hop is served at, set when Hop is deployed |
+| Short URL | The base URL followed by `/` and a link's slug, as in `https://go.example.com/spring-sale` |
+| Member | A person who has signed in through the company's identity provider |
+| Admin | A member whom the identity provider marks as an administrator of Hop |
+| Visitor | Anyone who requests a short URL, who is not signed in and is never identified |
 
-## Delivery
+## Requirements
 
-- **HOP-020** Hop is delivered as one container image, in the OCI Image Format 1.0 or later, that serves everything on a single HTTP port and takes all its configuration from environment variables.
-- **HOP-021** Durable state is kept in PostgreSQL, version 15 or later, and Hop depends on no other stateful service.
-- **HOP-022** The programming language, the frameworks and the internal structure are the implementer's choice, provided that every dependency is released under a licence approved by the Open Source Initiative.
-- **HOP-023** The implementer MAY assume that Hop runs behind a reverse proxy that terminates TLS and passes on the address of the original client in the `Forwarded` header defined by RFC 7239.
-- **HOP-024** `GET /healthz` answers `200` when Hop can reach its database and `503` when it cannot, and is never rate limited.
+### Delivery
 
-## Conventions
+| ID | Requirement |
+| --- | --- |
+| <a id="HOP-001"></a>HOP-001 | Hop is delivered as one container image, in the OCI Image Format 1.0 or later |
+| <a id="HOP-002"></a>HOP-002 | Hop serves everything on a single HTTP port |
+| <a id="HOP-003"></a>HOP-003 | Hop takes all its configuration from environment variables |
+| <a id="HOP-004"></a>HOP-004 | Durable state is kept in PostgreSQL, version 15 or later |
+| <a id="HOP-005"></a>HOP-005 | Every dependency is released under a licence approved by the Open Source Initiative |
+| <a id="HOP-006"></a>HOP-006 | Hop runs behind a reverse proxy that terminates TLS and passes on the address of the original client in the `Forwarded` header of RFC 7239 |
+| <a id="HOP-007"></a>HOP-007 | `GET /healthz` answers `200` when Hop can reach its database, and `503` when it cannot |
 
-- **HOP-030** Every time that crosses an interface is in UTC and is written as RFC 3339 defines, for example `2026-03-01T09:30:00Z`.
-- **HOP-031** Text shown to people is in English.
-- **HOP-032** Every page that Hop serves to a person meets WCAG 2.2 at level AA.
-- **HOP-033** TBD: which languages besides English the dashboard needs. Until this is decided, all text shown to people is kept where it can be translated without changing code.
+### Conventions
+
+| ID | Requirement |
+| --- | --- |
+| <a id="HOP-010"></a>HOP-010 | Every time that crosses an interface is in UTC and written as RFC 3339 defines, as in `2026-03-01T09:30:00Z` |
+| <a id="HOP-011"></a>HOP-011 | Text shown to people is in English |
+| <a id="HOP-012"></a>HOP-012 | Every page that Hop serves to a person meets WCAG 2.2 at level AA |
+
+### Quality bar
+
+| ID | Requirement |
+| --- | --- |
+| <a id="HOP-020"></a>HOP-020 | Every requirement and must-not in force has at least one automated check that cites its ID, unless the row names a person as its judge |
+| <a id="HOP-021"></a>HOP-021 | A row that names a person as its judge is met only when that person has recorded a judgement against its ID |
+| <a id="HOP-022"></a>HOP-022 | Checks run against the built container image ([HOP-001]) and a real PostgreSQL ([HOP-004]), not substitutes for them |
+| <a id="HOP-023"></a>HOP-023 | A build is done when every check passes and no question put to the authors awaits an answer |
+
+## Must not
+
+| ID | Region | Hop must not |
+| --- | --- | --- |
+| <a id="HOP-N01"></a>HOP-N01 | Privacy | Write to durable storage or to logs anything that identifies a visitor or could single one out, such as an IP address, a user-agent string, or an identifier derived from them |
+| <a id="HOP-N02"></a>HOP-N02 | Privacy | Set a cookie for a visitor |
+| <a id="HOP-N03"></a>HOP-N03 | Privacy | Serve a script to a visitor |
+| <a id="HOP-N04"></a>HOP-N04 | Delivery | Depend on a stateful service other than PostgreSQL |
+| <a id="HOP-N05"></a>HOP-N05 | Delivery | Rate limit `/healthz` |
+
+## Open questions
+
+| ID | Question | Until decided |
+| --- | --- | --- |
+| <a id="HOP-Q01"></a>HOP-Q01 | Which languages besides English does the dashboard need? | All text shown to people is kept where it can be translated without changing code |
+
+[HOP-001]: #HOP-001
+[HOP-004]: #HOP-004
+[LINK]: links/SPEC.md
+[MNG]: manage/SPEC.md
+[QR]: qr-codes/SPEC.md
+[RDR]: redirect/SPEC.md
+[RL]: rate-limit/SPEC.md
+[STAT]: analytics/SPEC.md

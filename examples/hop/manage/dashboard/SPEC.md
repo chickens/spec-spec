@@ -1,26 +1,59 @@
 ---
 key: DASH
-owners: [product, design]
+references: [MNG, STAT, LINK, HOP]
 ---
 
 # Dashboard
 
-The web interface, served at `/app/`, where members create links and look after them. Its users are not engineers and may open it only a few times a month, so it has to be obvious every time. How it looks, and how its details work, are left to the implementer's judgement.
+The web interface, served at `/app/`, where members create links and look after them. Its users are not engineers and open it only a few times a month, so it has to be obvious every time: a quiet, plain tool that nobody has to learn twice.
 
-## What it offers
+## Scope
 
-- **DASH-001** The dashboard offers every operation of MNG-010 and nothing else that changes a link.
-- **DASH-002** The first screen after signing in is the list of links, arranged as in the wireframe below. The wireframe binds in the four regions it marks A to D, in what each region contains, and in their order from top to bottom. Its proportions, typography, colours and sample wording are placeholders.
+| This spec | What |
+| --- | --- |
+| Decides | What the dashboard offers, what its first screen contains, and what it shows about a link |
+| Leaves | The visual design, the wording, and how the details of each control work |
 
-  ![Wireframe of the link list screen, with four regions stacked from top to bottom. Region A is a header bar with the product name at the left and the signed-in member's name at the right. Region B is a row with a search field at the left and a "New link" button at the right. Region C is a table of links, one to a row, with columns for the short link, the target, the visits in the last seven days, the state, and a menu of actions. Region D is a footer with controls for moving to newer and older links.](exhibits/link-list.svg)
-- **DASH-003** Creating a link asks for the target and nothing else; the slug and the expiry are optional and stay out of the way until wanted. When the link has been created, its short URL is shown, already selected, beside a single control that copies it.
-- **DASH-004** A problem with what a member has typed is shown beside the field concerned, in plain words that say what to change, and as early as it can be known: before the form is sent, wherever the rule can be checked in the browser.
-- **DASH-005** The state of each link (LINK-002) is shown in words, and never by colour alone.
-- **DASH-006** The dashboard can be used at any width from 360 to 1,920 CSS pixels, and with a keyboard alone.
-- **DASH-007** The list shows, for each link, its visits over the last seven days, and the page for a single link shows its visits on each of the last 30 days (STAT-001).
+## Requirements
 
-## How it should feel
+### What it offers
 
-- **DASH-010** A member who has never seen the dashboard SHOULD be able to create a first link and copy its short URL within one minute, without instructions. A product owner judges this by watching three members who have not used Hop before.
-- **DASH-011** Every action SHOULD show its result within 100 milliseconds of the member acting, without waiting for the server wherever the outcome is not in doubt.
-- **DASH-012** The visual design is the implementer's choice. It SHOULD be quiet and plain: the dashboard is a tool, and nobody should have to learn it twice.
+| ID | Requirement |
+| --- | --- |
+| <a id="DASH-001"></a>DASH-001 | The dashboard offers every management operation ([MNG-005] to [MNG-009]) |
+| <a id="DASH-002"></a>DASH-002 | The first screen after signing in is the list of links, with the four regions that [link-list.svg](exhibits/link-list.svg) marks A to D, each holding what the wireframe shows, in that order from top to bottom |
+| <a id="DASH-003"></a>DASH-003 | The proportions, typography, colours and sample wording of the wireframe bind nothing |
+| <a id="DASH-004"></a>DASH-004 | Creating a link asks for the target, and shows the fields for a slug and an expiry only when the member asks for them |
+| <a id="DASH-005"></a>DASH-005 | When a link has been created, its short URL is shown, already selected, beside a single control that copies it |
+| <a id="DASH-006"></a>DASH-006 | A problem with what a member has typed is shown beside the field concerned, in plain words that say what to change |
+| <a id="DASH-007"></a>DASH-007 | The list shows each link's visits over the last seven days, and the page for one link shows its visits on each of the last 30 days ([STAT-001]) |
+| <a id="DASH-008"></a>DASH-008 | A problem is shown before the form is sent, wherever the rule can be checked in the browser |
+| <a id="DASH-009"></a>DASH-009 | The state of each link ([LINK-008] to [LINK-010]) is shown in words |
+| <a id="DASH-010"></a>DASH-010 | The dashboard can be used at any width from 360 to 1,920 CSS pixels |
+| <a id="DASH-011"></a>DASH-011 | The dashboard can be used with a keyboard alone |
+
+### How it feels
+
+| ID | Requirement |
+| --- | --- |
+| <a id="DASH-012"></a>DASH-012 | A member who has never seen the dashboard creates a first link and copies its short URL within one minute, without instructions, as judged by a product owner who watches three members new to Hop ([HOP-021]) |
+| <a id="DASH-013"></a>DASH-013 | Every action shows its result within 100 milliseconds of the member acting |
+
+## Must not
+
+| ID | Region | The dashboard must not |
+| --- | --- | --- |
+| <a id="DASH-N01"></a>DASH-N01 | What it offers | Offer anything that changes a link and is not a management operation ([MNG-N02]) |
+| <a id="DASH-N02"></a>DASH-N02 | What it offers | Show the state of a link by colour alone |
+
+## Open questions
+
+None
+
+[HOP-021]: ../../SPEC.md#HOP-021
+[LINK-008]: ../../links/SPEC.md#LINK-008
+[LINK-010]: ../../links/SPEC.md#LINK-010
+[MNG-005]: ../SPEC.md#MNG-005
+[MNG-009]: ../SPEC.md#MNG-009
+[MNG-N02]: ../SPEC.md#MNG-N02
+[STAT-001]: ../../analytics/SPEC.md#STAT-001

@@ -1,40 +1,43 @@
 # spec-spec
 
-The tool for the [Spec Spec](../../README.md), a standard for writing the specifications that software factories build from. It checks a spec against the standard, outlines it, lists what to read for work on one module, and exports it as data. It reads a spec and never changes it.
+The tool for the [Spec Spec](../../README.md), a standard for writing the specifications that software factories build from. It checks a spec against the standard, repairs the parts that follow mechanically from the rest, outlines it, lists what to read for work on one module, and exports it as data.
 
-It supports version 0.1 of the standard. It is not yet published to npm, and runs from this repository.
+It supports version 0.2 of the standard. It is not yet published to npm, and runs from this repository.
 
 ## Commands
 
 ```sh
-spec-spec check [dir]          # report where the spec fails to conform
-spec-spec outline [dir]        # show the module tree and what is unresolved
-spec-spec closure <KEY> [dir]  # list the files needed for work on one module
+spec-spec check [dir]          # report where the spec breaks the standard
+spec-spec fix [dir]            # write anchors, link definitions and references, then check
+spec-spec outline [dir]        # show the module tree and the open questions
+spec-spec closure <KEY> [dir]  # list the files to read for work on one module
 spec-spec export [dir]         # print the whole spec as JSON
 ```
 
 `dir` is the directory that holds the spec's root `SPEC.md`. Without it, the tool looks in the current directory, then in `./spec`, then in the directories above.
 
-`check` prints one line for each problem, naming the file, the line and the statement of the standard that is violated:
+`check` prints one line for each failure, naming the file, the line and the row of the standard that is broken:
 
 ```text
-pay/SPEC.md:11: error STMT-041: cites SHIP-404, which is not defined
+pay/SPEC.md:18: [SHIP-404] leads nowhere: SHIP declares no such ID [FORM-061]
 ```
 
-A violation of a `MUST` is an error and a violation of a `SHOULD` is a warning. The exit status is 0 if there are no errors, 1 if there are, and 2 if the spec could not be read.
+The exit status is 0 if the spec conforms, 1 if it does not, and 2 if it could not be read.
 
-Some rules of the standard call for judgement, such as whether a purpose can be understood on its own. The tool does not decide these, so a clean result does not show that they are met.
+`fix` is the only command that changes files. It adds the anchor to each row that declares an ID, rewrites the link definitions at the end of each file to match the references in its body, and sets `references` in the front matter. It never changes the words or the ID of a row. So an author writes `PAY-001` and `[CART-004]`, and `fix` does the rest.
+
+Some rows of the standard call for judgement, such as whether a cell holds one sentence or a fact is stated twice. The tool does not decide these, so a clean result does not show that they are met.
 
 ## As a library
 
 ```ts
-import { loadSpec, toModel } from "spec-spec";
+import { exportSpec, loadSpec } from "spec-spec";
 
 const spec = loadSpec("spec");
 for (const report of spec.reports) {
-  console.log(`${report.path}:${report.line} ${report.cites} ${report.message}`);
+  console.log(`${report.file}:${report.line} ${report.message} [${report.rule}]`);
 }
-const model = toModel(spec); // modules, statements and exhibits, named as TOOL-010 names them
+const data = exportSpec(spec); // modules and their rows, as plain data
 ```
 
 ## Working on it

@@ -1,876 +1,624 @@
-/** Reading a spec from its files, and checking it against the standard. */
+/**
+ * Reads a spec written to the Spec Spec, reports where it breaks the Format
+ * module of the standard, and repairs what can be derived mechanically.
+ * Every report names the row of the standard that was broken.
+ */
 
-import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join as joinPath, posix } from "node:path";
-import { checkFields, parseFrontMatter } from "./front-matter.ts";
-import type { FrontMatter } from "./front-matter.ts";
-import { join, SpecDocument, SpecModule, Statement, within } from "./model.ts";
-import type { Form, Report, Severity } from "./model.ts";
-import * as p from "./patterns.ts";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, resolve, sep } from "node:path";
+import { parse as parseYaml } from "yaml";
 
-/** The versions of the standard this tool supports (TOOL-006). */
-export const SUPPORTED_VERSIONS: readonly string[] = ["0.1"];
+export const SUPPORTED_VERSIONS = ["0.2"];
 
-/** The length beyond which a document is hard to read in one sitting (STRUCT-043). */
-const MAX_LINES = 400;
+const SECTIONS = [
+  "How to read this spec",
+  "Scope",
+  "Modules",
+  "Terms",
+  "Requirements",
+  "Must not",
+  "Scenarios",
+  "Open questions",
+];
 
-/** The heading under which a root says how the spec is read (STRUCT-033). */
-const NOTICE_HEADING = "How to read this spec";
+export type Kind = "requirement" | "must-not" | "scenario" | "question";
+
+const KIND_OF_SECTION: Record<string, Kind> = {
+  Requirements: "requirement",
+  "Must not": "must-not",
+  Scenarios: "scenario",
+  "Open questions": "question",
+};
+
+/** The headings a section's table must have. `*` stands for any heading. */
+const HEADINGS: Record<string, string[]> = {
+  Scope: ["This spec", "What"],
+  Modules: ["Module", "Covers"],
+  Terms: ["Term", "Meaning"],
+  "Must not": ["ID", "Region", "*"],
+  Scenarios: ["ID", "Given", "When", "Expected", "Exercises"],
+  "Open questions": ["ID", "Question", "Until decided"],
+};
+
+const FIELDS = ["spec-spec", "key", "references", "status", "retired"];
+const STATUSES = ["active", "draft", "retired"];
+const KEY = /^[A-Z][A-Z0-9]{1,7}$/;
+const ID_SOURCE = "[A-Z][A-Z0-9]{1,7}-(?:\\d{3,}|[NSQ]\\d{2,})";
+const ID = new RegExp(`^${ID_SOURCE}$`);
+const DECLARATION = new RegExp(`^(?:<a id="([^"]*)"></a>)?(${ID_SOURCE})$`);
+const DECLARATION_IN_LINE = new RegExp(`^(\\s*\\|\\s*)(?:<a id="[^"]*"></a>)?(${ID_SOURCE})(\\s*\\|)`);
+const REFERENCE = new RegExp(`\\[([A-Z][A-Z0-9]{1,7}|${ID_SOURCE})\\](?![(\\[])`, "g");
+const BARE_ID = new RegExp(`(?<![\\w#-])${ID_SOURCE}(?![\\w-])`, "g");
+const DEFINITION = /^\[([^\]]+)\]:\s*(\S+)\s*$/;
+const INLINE_LINK = /\]\(([^)\s]+)\)/g;
+const SOFT_WORDS = /\b(should|may|optional|optionally|recommended)\b/i;
 
 /** Raised when a spec cannot be read at all. */
-export class SpecError extends Error {
-  override name = "SpecError";
+export class SpecError extends Error {}
+
+export interface Report {
+  file: string;
+  line: number;
+  /** The row of the standard that was broken, such as `FORM-054`. */
+  rule: string;
+  message: string;
 }
 
-/** Read the spec whose root module is in the directory `root`, and check it. */
+export interface Row {
+  id: string;
+  kind: Kind;
+  section: string;
+  group: string | null;
+  line: number;
+  /** The table's headings and this row's cells, without the ID column. */
+  columns: string[];
+  cells: string[];
+  references: string[];
+}
+
+export interface Module {
+  key: string;
+  file: string;
+  dir: string;
+  parent: Module | null;
+  children: Module[];
+  status: string;
+  inForce: boolean;
+  version: string | null;
+  /** The `references` field, as written. */
+  references: string[];
+  retired: string[];
+  title: string;
+  intent: string;
+  sections: string[];
+  scope: { decides: string; leaves: string } | null;
+  terms: { term: string; meaning: string }[];
+  /** The keys in the first column of the Modules table. */
+  listed: { key: string; line: number }[];
+  rows: Row[];
+  /** Every reference in the body, in order. */
+  uses: { label: string; line: number }[];
+  definitions: Map<string, { target: string; line: number }>;
+  exhibits: string[];
+  lines: string[];
+}
+
+export interface Spec {
+  root: string;
+  version: string;
+  modules: Module[];
+  reports: Report[];
+}
+
+// -- finding and loading --------------------------------------------------------
+
+function frontMatter(text: string): { fields: Record<string, unknown>; end: number; error: string | null } {
+  const lines = text.split("\n");
+  if (lines[0]?.trim() !== "---") return { fields: {}, end: 0, error: "the file does not begin with front matter" };
+  const end = lines.findIndex((line, index) => index > 0 && line.trim() === "---");
+  if (end < 0) return { fields: {}, end: 0, error: "the front matter is not closed with ---" };
+  try {
+    const fields = parseYaml(lines.slice(1, end).join("\n")) ?? {};
+    if (typeof fields !== "object" || Array.isArray(fields)) throw new Error("it is not a set of fields");
+    return { fields: fields as Record<string, unknown>, end, error: null };
+  } catch (error) {
+    return { fields: {}, end, error: `the front matter is not valid YAML: ${(error as Error).message.split("\n")[0]}` };
+  }
+}
+
+function isRoot(dir: string): boolean {
+  const file = join(dir, "SPEC.md");
+  return existsSync(file) && "spec-spec" in frontMatter(readFileSync(file, "utf8")).fields;
+}
+
+/** Finds the root module: in `start`, in `start/spec`, then the same in each directory above. */
+export function findRoot(start: string): string {
+  let dir = resolve(start);
+  for (;;) {
+    for (const candidate of [dir, join(dir, "spec")]) if (isRoot(candidate)) return candidate;
+    const up = dirname(dir);
+    if (up === dir) throw new SpecError(`no spec found in ${resolve(start)}, in its spec directory, or above it`);
+    dir = up;
+  }
+}
+
+function splitCells(line: string): string[] {
+  const cells: string[] = [];
+  let cell = "";
+  let inCode = false;
+  const text = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i]!;
+    if (char === "\\" && text[i + 1] === "|") {
+      cell += "\\|";
+      i++;
+    } else if (char === "`") {
+      inCode = !inCode;
+      cell += char;
+    } else if (char === "|" && !inCode) {
+      cells.push(cell.trim());
+      cell = "";
+    } else cell += char;
+  }
+  cells.push(cell.trim());
+  return cells;
+}
+
+const withoutCode = (text: string): string => text.replace(/`[^`]*`/g, (code) => " ".repeat(code.length));
+const referencesIn = (text: string): string[] => [...withoutCode(text).matchAll(REFERENCE)].map((match) => match[1]!);
+const strings = (value: unknown): string[] | null =>
+  value === undefined ? [] : Array.isArray(value) && value.every((item) => typeof item === "string") ? value : null;
+
+export function kindOf(id: string): Kind {
+  const mark = id.slice(id.lastIndexOf("-") + 1)[0];
+  return mark === "N" ? "must-not" : mark === "S" ? "scenario" : mark === "Q" ? "question" : "requirement";
+}
+
+function parseModule(file: string, parent: Module | null, reports: Report[]): Module {
+  const text = readFileSync(file, "utf8");
+  const lines = text.split("\n");
+  const report = (line: number, rule: string, message: string) => reports.push({ file, line, rule, message });
+  const front = frontMatter(text);
+  if (front.error) report(1, "FORM-010", front.error);
+  const fields = front.fields;
+
+  for (const field of Object.keys(fields)) {
+    if (!FIELDS.includes(field)) report(1, "FORM-016", `front matter has the unknown field \`${field}\``);
+  }
+  const key = typeof fields.key === "string" ? fields.key : "";
+  if (!KEY.test(key)) report(1, "FORM-011", "`key` is missing, or is not two to eight capital letters and digits");
+  const status = fields.status === undefined ? "active" : String(fields.status);
+  if (!STATUSES.includes(status)) report(1, "FORM-014", `\`status\` is \`${status}\`, not active, draft or retired`);
+  const references = strings(fields.references);
+  if (!references) report(1, "FORM-013", "`references` is not a list of keys");
+  const retired = strings(fields.retired);
+  if (!retired) report(1, "FORM-015", "`retired` is not a list of IDs");
+  const version = fields["spec-spec"] === undefined ? null : String(fields["spec-spec"]);
+  if (version !== null && typeof fields["spec-spec"] !== "string") {
+    report(1, "FORM-012", "`spec-spec` is not a quoted string");
+  }
+
+  const module: Module = {
+    key,
+    file,
+    dir: dirname(file),
+    parent,
+    children: [],
+    status,
+    inForce: status === "active" && (parent?.inForce ?? true),
+    version,
+    references: references ?? [],
+    retired: retired ?? [],
+    title: "",
+    intent: "",
+    sections: [],
+    scope: null,
+    terms: [],
+    listed: [],
+    rows: [],
+    uses: [],
+    definitions: new Map(),
+    exhibits: [],
+    lines,
+  };
+
+  let section: string | null = null;
+  let group: string | null = null;
+  let table: string[] | null = null; // the headings of the table being read
+  let rowsRead = 0;
+  let inFence = false;
+  let noQuestions = false;
+  const declared = new Set<string>();
+  const scope: Record<string, string> = {};
+
+  for (let index = front.end + 1; index < lines.length; index++) {
+    const line = lines[index]!;
+    const number = index + 1;
+    const stray = () => {
+      if (section && section !== SECTIONS[0]) report(number, "FORM-023", `${section} holds text that is not in a table`);
+    };
+    if (/^\s*(```|~~~)/.test(line)) {
+      inFence = !inFence;
+      table = null;
+      stray();
+      continue;
+    }
+    if (inFence) continue;
+    const definition = DEFINITION.exec(line);
+    if (definition) {
+      if (module.definitions.has(definition[1]!)) report(number, "FORM-062", `[${definition[1]}] has two link definitions`);
+      module.definitions.set(definition[1]!, { target: definition[2]!, line: number });
+      continue;
+    }
+    for (const match of withoutCode(line).matchAll(INLINE_LINK)) {
+      const target = match[1]!.split("#")[0]!;
+      if (!target || /^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
+      if (!existsSync(resolve(module.dir, target))) report(number, "FORM-006", `the link to ${target} leads to no file`);
+      else if (!module.exhibits.includes(target)) module.exhibits.push(target);
+    }
+
+    let scanned = line;
+    const heading = /^(#{1,6})\s+(.*?)\s*$/.exec(line);
+    if (heading) {
+      table = null;
+      const [, marks, name] = heading as unknown as [string, string, string];
+      if (marks.length === 1) {
+        if (module.title || section) report(number, "FORM-020", "there is a second `#` heading");
+        else module.title = name;
+      } else if (marks.length === 2) {
+        group = null;
+        const place = SECTIONS.indexOf(name);
+        if (place < 0) report(number, "FORM-022", `\`${name}\` is not one of the sections: ${SECTIONS.join(", ")}`);
+        else if (module.sections.includes(name)) report(number, "FORM-022", `the section ${name} appears twice`);
+        else if (module.sections.some((earlier) => SECTIONS.indexOf(earlier) > place)) {
+          report(number, "FORM-022", `the section ${name} is out of order`);
+        }
+        if (place === 0 && parent) report(number, "FORM-030", "only the root has How to read this spec");
+        section = name;
+        module.sections.push(name);
+      } else if (marks.length === 3 && section === "Requirements") group = name;
+      else stray();
+    } else if (line.trim().startsWith("|") && section !== SECTIONS[0]) {
+      const cells = splitCells(line);
+      if (!table) {
+        table = cells;
+        rowsRead = 0;
+        const wanted = section ? HEADINGS[section] : undefined;
+        const fits =
+          section === "Requirements"
+            ? cells[0] === "ID" && cells.length > 1
+            : !wanted || (wanted.length === cells.length && wanted.every((name, i) => name === "*" || name === cells[i]));
+        if (!section) report(number, "FORM-021", "there is a table before the first section");
+        else if (!fits) {
+          const shape = wanted ? wanted.map((name) => (name === "*" ? "a third heading" : name)).join(", ") : "ID, then others";
+          report(number, `FORM-${String(30 + SECTIONS.indexOf(section)).padStart(3, "0")}`, `the table in ${section} is not headed ${shape}`);
+        }
+      } else if (rowsRead++ === 0 && cells.every((cell) => /^:?-+:?$/.test(cell))) {
+        // the line that separates the headings from the rows
+      } else {
+        if (cells.length !== table.length || cells.some((cell) => cell === "")) {
+          report(number, "FORM-024", "the row has an empty cell, or not as many cells as the table has headings");
+        }
+        const kind = section ? KIND_OF_SECTION[section] : undefined;
+        const first = cells[0] ?? "";
+        if (kind) {
+          scanned = cells.slice(1).join(" | ");
+          const declaration = DECLARATION.exec(first);
+          if (!declaration) report(number, "FORM-054", `\`${first}\` does not declare an ID`);
+          else {
+            const id = declaration[2]!;
+            if (declaration[1] !== id) report(number, "FORM-054", `${id} has no anchor: write <a id="${id}"></a>${id}, or run spec-spec fix`);
+            if (id.slice(0, id.lastIndexOf("-")) !== key) report(number, "FORM-050", `${id} does not begin with the module's key, ${key}`);
+            else if (kindOf(id) !== kind) {
+              const rule = { requirement: "FORM-050", "must-not": "FORM-051", scenario: "FORM-052", question: "FORM-053" }[kind];
+              report(number, rule, `${id} is not the kind of ID that a row in ${section} has`);
+            }
+            if (declared.has(id)) report(number, "FORM-055", `${id} is declared twice`);
+            if (module.retired.includes(id)) report(number, "FORM-N06", `${id} is retired and cannot be used again`);
+            declared.add(id);
+            const row: Row = {
+              id,
+              kind,
+              section: section!,
+              group,
+              line: number,
+              columns: table.slice(1),
+              cells: cells.slice(1),
+              references: referencesIn(scanned),
+            };
+            module.rows.push(row);
+            if (kind === "requirement" || kind === "must-not") {
+              const word = SOFT_WORDS.exec(withoutCode(scanned));
+              if (word) report(number, "FORM-N02", `${id} uses \`${word[1]}\`: say what must be true, or leave it out`);
+            }
+          }
+        } else if (section === "Scope") {
+          if (first !== "Decides" && first !== "Leaves") report(number, "FORM-031", "a Scope row begins with Decides or Leaves");
+          else scope[first] = cells[1] ?? "";
+        } else if (section === "Terms") module.terms.push({ term: first, meaning: cells[1] ?? "" });
+        else if (section === "Modules") {
+          const listed = /^\[([A-Z][A-Z0-9]{1,7})\]$/.exec(first);
+          if (listed) module.listed.push({ key: listed[1]!, line: number });
+          else report(number, "FORM-032", "the first cell of a Modules row is a reference to a child module, such as [PAY]");
+        }
+      }
+    } else {
+      table = null;
+      const words = line.trim();
+      if (!words) continue;
+      if (!section && module.title) module.intent += (module.intent ? " " : "") + words;
+      else if (section === "Open questions" && words === "None") noQuestions = true;
+      else stray();
+    }
+
+    const code = withoutCode(scanned);
+    for (const match of code.matchAll(REFERENCE)) module.uses.push({ label: match[1]!, line: number });
+    for (const match of code.replace(REFERENCE, " ").replace(/<a id="[^"]*"><\/a>\S+/g, " ").matchAll(BARE_ID)) {
+      module.uses.push({ label: `bare:${match[0]}`, line: number });
+    }
+  }
+
+  if (!module.title) report(front.end + 1, "FORM-020", "the body has no `#` heading for its title");
+  if (!module.intent) report(front.end + 1, "FORM-021", "there is no intent under the title");
+  if ("Decides" in scope || "Leaves" in scope) {
+    module.scope = { decides: scope.Decides ?? "", leaves: scope.Leaves ?? "" };
+    if (!("Decides" in scope && "Leaves" in scope)) report(1, "FORM-031", "Scope needs both a Decides row and a Leaves row");
+  }
+  if (!module.sections.includes("Open questions")) {
+    report(lines.length, "FORM-037", "there is no Open questions section: write `None` under it if there are none");
+  } else if (noQuestions === module.rows.some((row) => row.kind === "question")) {
+    report(lines.length, "FORM-037", "Open questions holds either a table of questions or the word `None`");
+  }
+  for (const id of module.retired) {
+    if (!ID.test(id) || id.slice(0, id.lastIndexOf("-")) !== key) report(1, "FORM-015", `\`${id}\` in \`retired\` is not an ID of this module`);
+  }
+  return module;
+}
+
+function walk(dir: string, parent: Module | null, modules: Module[], reports: Report[]): void {
+  const file = join(dir, "SPEC.md");
+  let here = parent;
+  if (existsSync(file)) {
+    here = parseModule(file, parent, reports);
+    parent?.children.push(here);
+    modules.push(here);
+  }
+  for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    if (!entry.isDirectory() || entry.name.startsWith(".") || entry.name === "node_modules") continue;
+    if (entry.name === "exhibits") continue;
+    walk(join(dir, entry.name), here, modules, reports);
+  }
+}
+
+/** The link target that `from` must give for a reference to `label`, or null when nothing has that label. */
+function targetOf(spec: Spec, from: Module, label: string): string | null {
+  const isId = ID.test(label);
+  const owner = spec.modules.find((module) => module.key === (isId ? label.slice(0, label.lastIndexOf("-")) : label));
+  if (!owner || (isId && !owner.rows.some((row) => row.id === label))) return null;
+  const path = owner === from ? "" : relative(from.dir, owner.file).split(sep).join("/");
+  return isId ? `${path}#${label}` : path || "SPEC.md";
+}
+
+const referencesOf = (module: Module): { label: string; line: number }[] =>
+  module.uses.filter((use) => !use.label.startsWith("bare:"));
+
+/** The keys of the other modules that a module's body references, in order of first use. */
+function neededKeys(spec: Spec, module: Module): string[] {
+  const keys: string[] = [];
+  for (const { label } of referencesOf(module)) {
+    const key = ID.test(label) ? label.slice(0, label.lastIndexOf("-")) : label;
+    if (key !== module.key && !keys.includes(key) && spec.modules.some((other) => other.key === key)) keys.push(key);
+  }
+  return keys;
+}
+
+/** Reads the spec whose root module is in `root`, and checks it. */
 export function loadSpec(root: string): Spec {
-  const spec = new Spec(root);
-  spec.load();
+  const reports: Report[] = [];
+  const modules: Module[] = [];
+  const rootFile = join(root, "SPEC.md");
+  if (!existsSync(rootFile)) throw new SpecError(`${root} has no SPEC.md`);
+  const version = frontMatter(readFileSync(rootFile, "utf8")).fields["spec-spec"];
+  if (version === undefined) throw new SpecError(`${rootFile} is not a root: it has no \`spec-spec\` field`);
+  if (!SUPPORTED_VERSIONS.includes(String(version))) {
+    throw new SpecError(
+      `${rootFile} follows Spec Spec ${String(version)}; this tool supports ${SUPPORTED_VERSIONS.join(", ")}`,
+    );
+  }
+  walk(root, null, modules, reports);
+  const spec: Spec = { root, version: String(version), modules, reports };
+  const byKey = new Map<string, Module>();
+
+  for (const module of modules) {
+    const report = (line: number, rule: string, message: string) => reports.push({ file: module.file, line, rule, message });
+    if (byKey.has(module.key)) report(1, "FORM-011", `the key ${module.key} is also used by ${byKey.get(module.key)!.file}`);
+    else byKey.set(module.key, module);
+    if (module.parent && module.version !== null) report(1, "FORM-012", "only the root has `spec-spec`");
+    if (!module.parent && !module.scope) report(1, "FORM-031", "the root has no Scope section");
+    if (module.file.split(sep).includes("exhibits")) report(1, "FORM-N09", "a module is inside an exhibits directory");
+
+    for (const child of module.children) {
+      if (!module.listed.some((listed) => listed.key === child.key)) {
+        report(1, "FORM-032", `the Modules section does not list the child module [${child.key}]`);
+      }
+    }
+    for (const listed of module.listed) {
+      if (!module.children.some((child) => child.key === listed.key)) {
+        report(listed.line, "FORM-032", `[${listed.key}] is not a child of this module`);
+      }
+    }
+  }
+
+  for (const module of modules) {
+    const report = (line: number, rule: string, message: string) => reports.push({ file: module.file, line, rule, message });
+    const used = new Set<string>();
+    for (const { label, line } of module.uses) {
+      if (label.startsWith("bare:")) {
+        const id = label.slice(5);
+        if (byKey.has(id.slice(0, id.lastIndexOf("-")))) report(line, "FORM-N07", `${id} is written outside square brackets: write [${id}]`);
+        continue;
+      }
+      const isId = ID.test(label);
+      const owner = byKey.get(isId ? label.slice(0, label.lastIndexOf("-")) : label);
+      const target = targetOf(spec, module, label);
+      if (target === null) {
+        const why = !owner ? "no module has that key" : owner.retired.includes(label) ? "that ID is retired" : `${owner.key} declares no such ID`;
+        if (!used.has(label)) report(line, "FORM-061", `[${label}] leads nowhere: ${why}`);
+        used.add(label);
+        continue;
+      }
+      if (isId && module.inForce && !owner!.inForce) report(line, "FORM-065", `[${label}] is in a module that is not in force`);
+      if (used.has(label)) continue;
+      used.add(label);
+      const definition = module.definitions.get(label);
+      const rule = !isId ? "FORM-064" : owner === module ? "FORM-063" : "FORM-062";
+      if (!definition) report(line, rule, `[${label}] has no link definition: add \`[${label}]: ${target}\`, or run spec-spec fix`);
+      else if (definition.target !== target) report(definition.line, rule, `the link definition for [${label}] is ${definition.target}, not ${target}`);
+    }
+    for (const [label, definition] of module.definitions) {
+      if (!used.has(label) && (ID.test(label) || KEY.test(label))) {
+        report(definition.line, "FORM-N08", `the link definition for [${label}] is not used`);
+      }
+    }
+    const needed = neededKeys(spec, module);
+    for (const key of needed) {
+      if (!module.references.includes(key)) report(1, "FORM-013", `\`references\` does not list ${key}, which the body references`);
+    }
+    for (const key of module.references) {
+      if (!needed.includes(key)) report(1, "FORM-013", `\`references\` lists ${key}, which the body does not reference`);
+    }
+    for (const row of module.rows) {
+      if (row.kind !== "scenario") continue;
+      const exercised = referencesIn(row.cells[row.cells.length - 1] ?? "").filter((label) => ID.test(label));
+      if (!exercised.some((label) => kindOf(label) === "requirement" || kindOf(label) === "must-not")) {
+        report(row.line, "FORM-041", `${row.id} exercises no requirement or must-not`);
+      }
+    }
+  }
+  reports.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
   return spec;
 }
 
+// -- fixing -----------------------------------------------------------------------
+
 /**
- * Find the root of a spec from the directory `from`: the directory itself, its
- * `spec` directory, or the nearest directory above it that is a root.
+ * Rewrites what can be derived from the rest of the spec: the anchors of ID rows,
+ * the link definitions, and the `references` field. Returns the files it changed.
  */
-export function findRoot(from: string): string | null {
-  const isRoot = (dir: string): boolean => {
-    try {
-      const parsed = parseFrontMatter(readLines(joinPath(dir, "SPEC.md")));
-      return parsed !== null && parsed.fields.has("spec-spec");
-    } catch {
-      return false;
+export function fixSpec(root: string): string[] {
+  const spec = loadSpec(root);
+  const changed: string[] = [];
+  for (const module of spec.modules) {
+    const lines = [...module.lines];
+    for (const row of module.rows) {
+      lines[row.line - 1] = lines[row.line - 1]!.replace(DECLARATION_IN_LINE, '$1<a id="$2"></a>$2$3');
     }
+    const drop = new Set<number>();
+    for (const [label, definition] of module.definitions) {
+      if (ID.test(label) || KEY.test(label)) drop.add(definition.line - 1);
+    }
+
+    // The front matter: put `references` where it was, or after `key`.
+    const end = lines.findIndex((line, index) => index > 0 && line.trim() === "---");
+    const needed = neededKeys(spec, module);
+    const ordered = [...module.references.filter((key) => needed.includes(key)), ...needed.filter((key) => !module.references.includes(key))];
+    let at = lines.findIndex((line, index) => index < end && /^references\s*:/.test(line));
+    if (at >= 0) {
+      let after = at + 1;
+      while (after < end && /^\s+\S|^-\s/.test(lines[after]!)) after++;
+      for (let index = at; index < after; index++) drop.add(index);
+    } else at = lines.findIndex((line, index) => index < end && /^key\s*:/.test(line)) + 1;
+    const output: string[] = [];
+    lines.forEach((line, index) => {
+      if (index === at && ordered.length > 0 && end > 0) output.push(`references: [${ordered.join(", ")}]`);
+      if (!drop.has(index)) output.push(line);
+    });
+    while (output.length > 0 && output[output.length - 1]!.trim() === "") output.pop();
+
+    const labels = [...new Set(referencesOf(module).map((use) => use.label))].sort((a, b) => a.localeCompare(b));
+    const definitions = labels.flatMap((label) => {
+      const target = targetOf(spec, module, label);
+      return target === null ? [] : [`[${label}]: ${target}`];
+    });
+    const text = [...output, ...(definitions.length > 0 ? ["", ...definitions] : []), ""].join("\n");
+    if (text !== module.lines.join("\n")) {
+      writeFileSync(module.file, text);
+      changed.push(module.file);
+    }
+  }
+  return changed;
+}
+
+// -- showing ------------------------------------------------------------------------
+
+const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
+
+/** The module tree, with what each module holds and every open question. */
+export function outline(spec: Spec): string {
+  const out: string[] = [];
+  const show = (module: Module, depth: number) => {
+    const of = (kind: Kind) => module.rows.filter((row) => row.kind === kind).length;
+    const holds = [
+      count(of("requirement"), "requirement"),
+      count(of("must-not"), "must not", "must nots"),
+      count(of("scenario"), "scenario"),
+    ].filter((part) => !part.startsWith("0 "));
+    const status = module.status !== "active" ? ` [${module.status}]` : !module.inForce ? " [not in force]" : "";
+    out.push(`${"  ".repeat(depth)}${module.key}  ${module.title}${status}${holds.length ? `  (${holds.join(", ")})` : ""}`);
+    for (const child of module.children) show(child, depth + 1);
   };
-  if (isRoot(from)) return from;
-  if (isRoot(joinPath(from, "spec"))) return joinPath(from, "spec");
-  for (let dir = dirname(from); ; dir = dirname(dir)) {
-    if (isRoot(dir)) return dir;
-    if (dirname(dir) === dir) return null;
+  for (const module of spec.modules) if (!module.parent) show(module, 0);
+  const questions = spec.modules.flatMap((module) =>
+    module.rows.filter((row) => row.kind === "question").map((row) => ({ row, module })),
+  );
+  out.push("", questions.length ? "Open questions:" : "No open questions.");
+  for (const { row, module } of questions) {
+    out.push(`  ${row.id}${module.inForce ? "" : " (not in force)"}  ${row.cells[0]}`, `    Until decided: ${row.cells[1]}`);
   }
+  return out.join("\n");
 }
 
-export class Spec {
-  /** The directory that holds the root module. */
-  readonly root: string;
-  /** Where the spec fails to conform, in order of file and line. */
-  readonly reports: Report[] = [];
-  /** Things worth saying that are not failures to conform. */
-  readonly notes: string[] = [];
-  /** The modules, by directory. */
-  readonly modules = new Map<string, SpecModule>();
-  readonly byKey = new Map<string, SpecModule>();
-  readonly documents = new Map<string, SpecDocument>();
-  readonly statements = new Map<string, Statement>();
-  /** The module each exhibit belongs to. */
-  readonly exhibitOwner = new Map<string, SpecModule>();
-  /** The statements that incorporate each exhibit. */
-  readonly incorporatedBy = new Map<string, string[]>();
-
-  private nested: string[] = [];
-  private readonly frontMatter = new Map<string, FrontMatter | null>();
-
-  constructor(root: string) {
-    this.root = root;
-  }
-
-  get rootModule(): SpecModule {
-    return this.modules.get(".")!;
-  }
-
-  get errors(): Report[] {
-    return this.reports.filter((report) => report.severity === "error");
-  }
-
-  get warnings(): Report[] {
-    return this.reports.filter((report) => report.severity === "warning");
-  }
-
-  /** The modules from the root downward, each parent before its children. */
-  get inOrder(): SpecModule[] {
-    const out: SpecModule[] = [];
-    const visit = (module: SpecModule): void => {
-      out.push(module);
-      [...module.children].sort((a, b) => byCodePoint(a.dir, b.dir)).forEach(visit);
-    };
-    visit(this.rootModule);
-    return out;
-  }
-
-  /** The files in the closure of a module (TOOL-030). */
-  closure(module: SpecModule): string[] {
-    const line = [...module.ancestors].reverse();
-    const ordered = [...line];
-    for (const m of [...line, module]) {
-      for (const key of m.list("uses")) {
-        const used = this.byKey.get(key);
-        if (used && used !== module && !ordered.includes(used)) ordered.push(used);
-      }
-    }
-    ordered.push(module);
-    return [...new Set(ordered.flatMap((m) => [...m.documents, ...m.exhibits]))];
-  }
-
-  load(): void {
-    if (!isDirectory(this.root)) throw new SpecError(`${this.root} is not a directory`);
-    const files = listFiles(this.root);
-    this.findModules(files);
-    this.checkVersion();
-    this.assignFiles(files);
-    for (const module of this.modules.values()) this.checkFrontMatter(module);
-    this.indexKeys();
-    for (const module of this.modules.values()) {
-      for (const path of module.documents) this.readDocument(module, path);
-    }
-    for (const module of this.modules.values()) this.findStatements(module);
-    for (const module of this.modules.values()) this.checkStatements(module);
-    for (const document of this.documents.values()) {
-      this.findLinks(document);
-      this.checkCitations(document);
-    }
-    for (const statement of this.statements.values()) this.describe(statement);
-    for (const document of this.documents.values()) this.checkKeywords(document);
-    for (const module of this.modules.values()) this.checkModule(module);
-    this.checkNotice();
-    this.reports.sort(
-      (a, b) =>
-        byCodePoint(a.path, b.path) ||
-        a.line - b.line ||
-        byCodePoint(a.severity, b.severity) ||
-        byCodePoint(a.cites, b.cites) ||
-        byCodePoint(a.message, b.message),
-    );
-  }
-
-  private report(severity: Severity, path: string, line: number, cites: string, message: string): void {
-    this.reports.push({ path, line, severity, cites, message });
-  }
-
-  private error(path: string, line: number, cites: string, message: string): void {
-    this.report("error", path, line, cites, message);
-  }
-
-  private warning(path: string, line: number, cites: string, message: string): void {
-    this.report("warning", path, line, cites, message);
-  }
-
-  // -- modules and their files (STRUCT-001 to STRUCT-014) ---------------------
-
-  private findModules(files: string[]): void {
-    const candidates = new Set(
-      files.filter((file) => posix.basename(file) === "SPEC.md").map((file) => posix.dirname(file)),
-    );
-    if (!candidates.has(".")) {
-      throw new SpecError(`there is no SPEC.md in ${this.root} (STRUCT-001)`);
-    }
-    const depth = (dir: string): number => (dir === "." ? 0 : dir.split("/").length);
-    const ordered = [...candidates].sort((a, b) => depth(a) - depth(b) || byCodePoint(a, b));
-    for (const dir of ordered) {
-      if (this.nested.some((other) => within(dir, other))) continue; // STRUCT-003
-      if (this.exhibitsHolder(dir)) continue; // STRUCT-012
-      const parsed = this.readFrontMatter(dir);
-      const isRoot = parsed !== null && parsed.fields.has("spec-spec");
-      if (dir === ".") {
-        if (!isRoot) {
-          throw new SpecError(
-            `${joinPath(this.root, "SPEC.md")} has no \`spec-spec\` field, ` +
-              "so this directory is not the root of a spec (STRUCT-002)",
-          );
-        }
-      } else if (isRoot) {
-        this.nested.push(dir);
-        this.notes.push(`${dir}/ is the root of a separate spec and was not read (STRUCT-003)`);
-        continue;
-      }
-      const module = new SpecModule(dir);
-      if (parsed) {
-        module.fields = parsed.fields;
-        module.where = parsed.where;
-      }
-      this.modules.set(dir, module);
-    }
-    for (const [dir, module] of this.modules) {
-      if (dir === ".") continue;
-      let above = posix.dirname(dir);
-      while (!this.modules.has(above)) above = posix.dirname(above);
-      module.parent = this.modules.get(above)!;
-      module.parent.children.push(module);
-    }
-  }
-
-  /** Stop, or say so, when the spec names a version this tool does not support (TOOL-007). */
-  private checkVersion(): void {
-    const named = this.rootModule.fields.get("spec-spec");
-    if (typeof named !== "string" || !p.VERSION_RE.test(named)) return; // reported with the front matter
-    if (SUPPORTED_VERSIONS.includes(named)) return;
-    const major = Number(named.split(".")[0]);
-    const message =
-      `the spec names version ${named} of the Spec Spec, ` +
-      `and this tool supports ${SUPPORTED_VERSIONS.join(", ")} (TOOL-007)`;
-    const sameMajor = major >= 1 && SUPPORTED_VERSIONS.some((version) => Number(version.split(".")[0]) === major);
-    if (!sameMajor) throw new SpecError(message);
-    this.notes.push(message);
-  }
-
-  /** The module whose `exhibits` directory contains `path`, if there is one (STRUCT-012). */
-  private exhibitsHolder(path: string): SpecModule | null {
-    const parts = path.split("/");
-    for (let i = 0; i < parts.length; i++) {
-      if (parts[i] !== "exhibits") continue;
-      const holder = this.modules.get(parts.slice(0, i).join("/") || ".");
-      if (holder) return holder;
-    }
-    return null;
-  }
-
-  private assignFiles(files: string[]): void {
-    for (const path of files) {
-      if (this.nested.some((other) => within(path, other))) continue;
-      const holder = this.exhibitsHolder(path);
-      if (holder) {
-        holder.exhibits.push(path);
-        this.exhibitOwner.set(path, holder);
-        continue;
-      }
-      const name = posix.basename(path);
-      if (name !== "SPEC.md" && !name.endsWith(".spec.md")) continue; // STRUCT-014
-      const module = this.modules.get(posix.dirname(path));
-      if (module) module.documents.push(path);
-      else this.error(path, 1, "STRUCT-013", "a `.spec.md` file has to be directly in a module's directory");
-    }
-    for (const module of this.modules.values()) {
-      const rank = (path: string): number => (posix.basename(path) === "SPEC.md" ? 0 : 1); // STRUCT-010
-      module.documents.sort((a, b) => rank(a) - rank(b) || byCodePoint(posix.basename(a), posix.basename(b)));
-      module.exhibits.sort(byCodePoint);
-    }
-  }
-
-  // -- front matter (STRUCT-020 to STRUCT-024) --------------------------------
-
-  private readFrontMatter(dir: string): FrontMatter | null {
-    if (!this.frontMatter.has(dir)) {
-      let parsed: FrontMatter | null = null;
-      try {
-        parsed = parseFrontMatter(readLines(joinPath(this.root, join(dir, "SPEC.md"))));
-      } catch {
-        // Not readable as text: reported when the document is read.
-      }
-      this.frontMatter.set(dir, parsed);
-    }
-    return this.frontMatter.get(dir) ?? null;
-  }
-
-  private checkFrontMatter(module: SpecModule): void {
-    const parsed = this.readFrontMatter(module.dir);
-    if (parsed === null) {
-      if (isText(joinPath(this.root, module.entry))) {
-        this.error(module.entry, 1, "STRUCT-020", "the entry document does not begin with front matter between `---` lines");
-      }
-      return;
-    }
-    for (const problem of checkFields(parsed)) {
-      this.report(problem.severity, module.entry, problem.line, problem.cites, problem.message);
-    }
-  }
-
-  private indexKeys(): void {
-    for (const module of this.modules.values()) {
-      if (!p.KEY_RE.test(module.key)) continue;
-      const first = this.byKey.get(module.key);
-      if (first) {
-        this.error(module.entry, module.where.get("key") ?? 1, "STRUCT-022",
-          `the key \`${module.key}\` is already used by ${first.entry}`);
-      } else {
-        this.byKey.set(module.key, module);
-      }
-    }
-  }
-
-  // -- documents (STRUCT-011, STRUCT-030, STRUCT-043) --------------------------
-
-  private readDocument(module: SpecModule, path: string): void {
-    let lines: string[];
-    try {
-      lines = readLines(joinPath(this.root, path));
-    } catch {
-      this.error(path, 1, "STRUCT-011", "the document is not UTF-8 text");
-      return;
-    }
-    const skip = lines.map(() => false);
-    const parsed = parseFrontMatter(lines); // in any other document it has no meaning (STRUCT-025)
-    const body = parsed ? parsed.end + 1 : 0;
-    skip.fill(true, 0, body);
-    let fence: string | null = null;
-    for (let i = body; i < lines.length; i++) {
-      const open = p.FENCE.exec(lines[i]);
-      if (fence !== null) {
-        skip[i] = true;
-        const closes = open && open[1][0] === fence[0] && open[1].length >= fence.length &&
-          lines[i].trim() === open[1];
-        if (closes) fence = null;
-      } else if (open) {
-        fence = open[1];
-        skip[i] = true;
-      }
-    }
-    const aside = lines.map(() => false);
-    for (let i = 0; i < lines.length; i++) {
-      if (skip[i] || !p.ASIDE.test(lines[i]!)) continue;
-      // An aside is one paragraph or block quote (STMT-032): it ends at a blank
-      // line, or where a block of another kind begins.
-      const quoted = lines[i]!.trimStart().startsWith(">");
-      aside[i] = true;
-      while (i + 1 < lines.length && !skip[i + 1] && lines[i + 1]!.trim() !== "") {
-        const next = lines[i + 1]!;
-        const continues = quoted ? next.trimStart().startsWith(">") : !startsBlock(next);
-        if (!continues) break;
-        aside[++i] = true;
-      }
-    }
-    const document = new SpecDocument(path, module, lines, skip, aside, body);
-    this.documents.set(path, document);
-
-    for (let i = body + 1; i < lines.length; i++) {
-      const above = lines[i - 1];
-      if (skip[i] || skip[i - 1] || !p.SETEXT_UNDERLINE.test(lines[i])) continue;
-      if (above.trim() === "" || startsBlock(above) || p.SETEXT_UNDERLINE.test(above)) continue;
-      this.error(path, i + 1, "STRUCT-011", "a heading is written by underlining; headings begin with `#`");
-    }
-    if (lines.length > MAX_LINES) {
-      this.warning(path, 1, "STRUCT-043", `the document has ${lines.length} lines; about ${MAX_LINES} is the guide`);
-    }
-    if (path === module.entry) this.readTitleAndPurpose(module, document);
-  }
-
-  private readTitleAndPurpose(module: SpecModule, document: SpecDocument): void {
-    const { lines, skip } = document;
-    let first = document.body;
-    while (first < lines.length && lines[first].trim() === "") first++;
-    const heading = first < lines.length && !skip[first] ? p.HEADING.exec(lines[first]) : null;
-    const title = heading && heading[1].length === 1 ? (heading[2] ?? "").replace(/[ \t]+#+$/, "").trim() : "";
-    if (!title) {
-      this.error(document.path, Math.min(first, lines.length - 1) + 1, "STRUCT-030",
-        "after its front matter, an entry document continues with a level-1 heading: the module's title");
-      return;
-    }
-    module.title = title;
-    const prefix = `${module.key}-`;
-    let end = first + 1;
-    for (; end < lines.length; end++) {
-      if (skip[end]) continue;
-      if (p.HEADING.test(lines[end]!) || definitionOn(lines[end]!)?.id.startsWith(prefix)) break;
-    }
-    document.purpose = [first + 1, end];
-    module.purpose = lines.slice(first + 1, end).join(" ").split(/\s+/).filter(Boolean).join(" ");
-    if (!module.purpose) {
-      this.error(document.path, first + 1, "STRUCT-030", "the title is not followed by a purpose");
-    }
-  }
-
-  // -- statements (STMT-001 to STMT-032) --------------------------------------
-
-  private findStatements(module: SpecModule): void {
-    for (const path of module.documents) {
-      const document = this.documents.get(path);
-      if (!document) continue;
-      const found: Statement[] = [];
-      document.lines.forEach((line, i) => {
-        if (document.skip[i]) return;
-        const definition = definitionOn(line);
-        if (!definition) return;
-        const { id, form, title, span } = definition;
-        const key = id.slice(0, id.indexOf("-"));
-        if (key !== module.key) {
-          // Text that begins with an unknown key is not an ID at all (STMT-040).
-          if (this.byKey.has(key)) {
-            this.error(path, i + 1, "STMT-002",
-              `${id} is defined in the module \`${module.key}\`; an ID begins with the key of the module that defines it`);
-          }
-          return;
-        }
-        const earlier = this.statements.get(id);
-        if (earlier) {
-          this.error(path, i + 1, "STMT-003", `${id} is already defined at ${earlier.document}:${earlier.line}`);
-          return;
-        }
-        const statement = new Statement(id, module, path, form, title, i, span);
-        this.statements.set(id, statement);
-        module.statements.push(statement);
-        found.push(statement);
-      });
-      this.measure(document, found);
-    }
-  }
-
-  /** Work out the extent of each statement in one document (STMT-010 to STMT-012). */
-  private measure(document: SpecDocument, found: Statement[]): void {
-    const { lines, skip } = document;
-    found.forEach((s, position) => {
-      if (s.form === "row") {
-        s.end = s.start + 1;
-      } else if (s.form === "heading") {
-        const level = p.HEADING.exec(lines[s.start])![1].length;
-        s.end = lines.length;
-        for (let j = s.start + 1; j < lines.length; j++) {
-          const heading = skip[j] ? null : p.HEADING.exec(lines[j]);
-          if (heading && heading[1].length <= level) {
-            s.end = j;
-            break;
-          }
-        }
-        for (const other of found.slice(position + 1)) {
-          if (other.start >= s.end) break;
-          if (!other.id.startsWith(s.id + ".")) {
-            s.end = other.start;
-            break;
-          }
-        }
-      } else {
-        const hasMarker = Boolean(p.BLOCK_DEF.exec(lines[s.start])![2]);
-        const base = indentOf(lines[s.start]);
-        let blank = false;
-        let j = s.start + 1;
-        for (; j < lines.length; j++) {
-          const line = lines[j];
-          const insideCode = skip[j] && !p.FENCE.test(line);
-          if (line.trim() === "") {
-            if (!hasMarker) break; // a paragraph ends at a blank line
-            blank = true;
-          } else if (hasMarker && indentOf(line) > base) {
-            blank = false; // still inside the list item
-          } else if (blank || (startsBlock(line) && !insideCode)) {
-            break;
-          }
-        }
-        s.end = j;
-      }
-      while (s.end > s.start + 1 && lines[s.end - 1].trim() === "") s.end--;
-    });
-    found.forEach((s, position) => {
-      const taken = new Set<number>();
-      for (const other of found.slice(position + 1)) {
-        if (other.start >= s.end) break;
-        for (let i = other.start; i < Math.min(other.end, s.end); i++) taken.add(i);
-      }
-      s.own = [];
-      for (let i = s.start; i < s.end; i++) if (!taken.has(i)) s.own.push(i);
-    });
-  }
-
-  private checkStatements(module: SpecModule): void {
-    const seen = new Map<string, Statement>();
-    for (const s of module.statements) {
-      const twin = seen.get(canonical(s.id));
-      if (twin) this.error(s.document, s.line, "STMT-003", `${s.id} differs from ${twin.id} only in leading zeros`);
-      else seen.set(canonical(s.id), s);
-      if (s.parent === null) continue;
-      const parent = this.statements.get(s.parent);
-      if (!parent) {
-        this.error(s.document, s.line, "STMT-020", `${s.id} has no parent: ${s.parent} is not defined`);
-      } else if (!placedWithParent(module, s, parent)) {
-        this.warning(s.document, s.line, "STMT-020", `${s.id} is written apart from its parent ${parent.id}`);
-      }
-    }
-    const line = module.where.get("retired") ?? 1;
-    for (const id of module.list("retired")) {
-      if (p.ID_RE.test(id) && id.slice(0, id.indexOf("-")) !== module.key) {
-        this.error(module.entry, line, "STMT-005", `\`retired\` lists ${id}, which is not an ID of this module`);
-      }
-      const defined = this.statements.get(id);
-      if (defined) {
-        this.error(defined.document, defined.line, "STMT-005", `${id} is listed as retired and is defined again`);
-      }
-    }
-  }
-
-  /** Fill in what a statement says: its text, keywords, citations and exhibits. */
-  private describe(s: Statement): void {
-    const document = this.documents.get(s.document)!;
-    const { lines, skip, aside } = document;
-    const body = s.own.map((i) => {
-      if (i !== s.start) return lines[i];
-      return s.form === "heading" ? "" : lines[i].slice(s.span[1] + 2);
-    });
-    const kept = (use: (i: number) => boolean): string[] => body.filter((_, at) => use(s.own[at]));
-
-    s.text = s.form === "row" ? rowText(document, s) : dedent(kept((i) => !aside[i])).join("\n").trim();
-    const prose = kept((i) => !skip[i] && !aside[i]).map(clean).join(" ");
-    s.keywords = unique([...prose.matchAll(p.KEYWORD)].map((m) => m[1]));
-    s.unresolved = p.UNRESOLVED.test(prose);
-    s.overrides = unique([...prose.matchAll(p.OVERRIDES)].map((m) => m[1])).filter((id) => this.statements.has(id));
-    const everything = kept((i) => !skip[i]).map(clean).join(" ");
-    s.cites = unique([...everything.matchAll(p.TOKEN)].map((m) => m[1]))
-      .filter((id) => id !== s.id && this.statements.has(id));
-    const own = new Set(s.own);
-    for (const link of document.links) {
-      if (link.kind !== "exhibit" || !own.has(link.index) || aside[link.index]) continue; // STMT-050
-      if (s.incorporates.includes(link.target)) continue;
-      s.incorporates.push(link.target);
-      this.incorporatedBy.set(link.target, [...(this.incorporatedBy.get(link.target) ?? []), s.id]);
-    }
-  }
-
-  /** Report keywords written where they have no force: outside the text of a statement (STMT-033). */
-  private checkKeywords(document: SpecDocument): void {
-    const binding = new Set<number>();
-    for (const s of document.module.statements) {
-      if (s.document !== document.path) continue;
-      for (const i of s.own) if (!document.aside[i]) binding.add(i);
-    }
-    document.lines.forEach((line, i) => {
-      if (document.skip[i] || binding.has(i)) return;
-      const text = clean(line);
-      const words = unique([...text.matchAll(p.KEYWORD)].map((m) => m[1]));
-      if (p.UNRESOLVED.test(text)) words.push("TBD");
-      if (words.length === 0) return;
-      this.warning(document.path, i + 1, "STMT-033",
-        `${words.map((word) => `\`${word}\``).join(", ")} in capitals outside the text of a statement has no force`);
-    });
-  }
-
-  /** Report a root that does not say how the spec is read (STRUCT-033). */
-  private checkNotice(): void {
-    const entry = this.documents.get(this.rootModule.entry);
-    if (!entry) return;
-    const present = entry.lines.some((line, i) => {
-      const heading = entry.skip[i] ? null : p.HEADING.exec(line);
-      const text = (heading?.[2] ?? "").replace(/[ \t]+#+$/, "").trim();
-      return text.toLowerCase() === NOTICE_HEADING.toLowerCase();
-    });
-    if (!present) {
-      this.warning(entry.path, entry.purpose[0] || 1, "STRUCT-033",
-        `the root has no \`${NOTICE_HEADING}\` section for readers who do not know the standard`);
-    }
-  }
-
-  // -- citations (STMT-040 to STMT-043, REUSE-002) ----------------------------
-
-  /** The keys of the modules in scope for a module (STMT-042). */
-  scope(module: SpecModule): Set<string> {
-    const line = [module, ...module.ancestors];
-    return new Set([
-      ...line.map((m) => m.key),
-      ...module.descendants.map((m) => m.key),
-      ...line.flatMap((m) => m.list("uses")),
-    ]);
-  }
-
-  private portableRoots(module: SpecModule): SpecModule[] {
-    return [module, ...module.ancestors].filter((m) => m.portable);
-  }
-
-  /** The keys a portable module and its descendants may cite (REUSE-002). */
-  private portableScope(root: SpecModule): Set<string> {
-    const inside = [root, ...root.descendants];
-    return new Set([...inside.map((m) => m.key), ...inside.flatMap((m) => m.list("uses"))]);
-  }
-
-  private checkCitations(document: SpecDocument): void {
-    const module = document.module;
-    const scope = this.scope(module);
-    const portable = this.portableRoots(module);
-    const definedOn = new Map(
-      module.statements.filter((s) => s.document === document.path).map((s) => [s.start, s] as const),
-    );
-    document.lines.forEach((raw, i) => {
-      if (document.skip[i]) return;
-      let line = raw;
-      const defined = definedOn.get(i);
-      if (defined) {
-        const [from, to] = defined.span;
-        line = line.slice(0, from) + " ".repeat(to - from) + line.slice(to);
-      }
-      for (const [, id] of clean(line).matchAll(p.TOKEN)) {
-        const target = this.byKey.get(id.slice(0, id.indexOf("-")));
-        if (!target) continue; // not a citation (STMT-040)
-        if (!this.statements.has(id)) {
-          if (target.list("retired").includes(id)) {
-            this.error(document.path, i + 1, "STMT-005", `cites ${id}, which is retired`);
-          } else {
-            this.error(document.path, i + 1, "STMT-041", `cites ${id}, which is not defined`);
-          }
-          continue;
-        }
-        const leaves = portable.find((root) => !this.portableScope(root).has(target.key));
-        if (leaves) {
-          this.error(document.path, i + 1, "REUSE-002",
-            `cites ${id} from inside the portable module \`${leaves.key}\`, which neither contains nor uses \`${target.key}\``);
-        } else if (!scope.has(target.key)) {
-          this.error(document.path, i + 1, "STMT-042",
-            `cites ${id}, but \`${target.key}\` is not in scope for \`${module.key}\`; name it in \`uses\``);
-        }
-        if (module.inForce && !target.inForce) {
-          this.warning(document.path, i + 1, "STMT-041", `cites ${id}, which is in a module that is not in force`);
-        }
-      }
-    });
-  }
-
-  // -- links (STRUCT-018, STMT-050 to STMT-054, REUSE-003) --------------------
-
-  private findLinks(document: SpecDocument): void {
-    const dir = posix.dirname(document.path);
-    const portable = this.portableRoots(document.module);
-    document.lines.forEach((raw, i) => {
-      if (document.skip[i]) return;
-      const visible = raw.replace(p.CODE_SPAN, (span) => " ".repeat(span.length));
-      const found = [...visible.matchAll(p.INLINE_LINK)].map((m) => ({ image: m[1] === "!", text: m[2], to: m[3] }));
-      const definition = p.LINK_DEFINITION.exec(visible);
-      if (definition) found.push({ image: false, text: definition[1], to: definition[2] });
-      for (const { image, text, to } of found) {
-        const destination = to.replace(/^<|>$/g, "");
-        if (p.HAS_SCHEME.test(destination) || destination.startsWith("//") || destination.startsWith("#")) continue;
-        let path = destination.split("#")[0].split("?")[0];
-        try {
-          path = decodeURIComponent(path);
-        } catch {
-          // Not percent-encoded after all: use it as written.
-        }
-        if (path.startsWith("/")) {
-          if (portable.length > 0) {
-            this.error(document.path, i + 1, "REUSE-003",
-              `the link to ${destination} leaves the portable module \`${portable[0].key}\``);
-          }
-          continue;
-        }
-        const target = posix.normalize(posix.join(dir, path)).replace(/\/$/, "");
-        for (const root of portable) {
-          if (!within(target, root.dir)) {
-            this.error(document.path, i + 1, "REUSE-003",
-              `the link to ${destination} leaves the portable module \`${root.key}\``);
-          }
-        }
-        const holder = within(target, ".") ? this.exhibitsHolder(target) : null;
-        const exists = existsSync(joinPath(this.root, target));
-        if (holder) {
-          if (holder !== document.module) {
-            this.error(document.path, i + 1, "STMT-051",
-              `${destination} is an exhibit of the module \`${holder.key}\`; cite the statement that incorporates it`);
-          } else if (!exists || !this.exhibitOwner.has(target)) {
-            this.error(document.path, i + 1, "STMT-051", `the exhibit ${destination} does not exist`);
-          }
-          if (image && text.trim() === "") {
-            this.error(document.path, i + 1, "STMT-053", `the image ${destination} has no alternative text`);
-          }
-        } else if (!exists) {
-          this.error(document.path, i + 1, "STRUCT-018", `the link to ${destination} leads nowhere`);
-        }
-        document.links.push({ index: i, image, text, kind: holder ? "exhibit" : "file", target });
-      }
-    });
-  }
-
-  // -- whole modules (STRUCT-042, STMT-043, STMT-054, REUSE-002, REUSE-005) ---
-
-  private checkModule(module: SpecModule): void {
-    const usesLine = module.where.get("uses") ?? 1;
-    const related = new Set([module, ...module.ancestors, ...module.descendants].map((m) => m.key));
-    for (const key of module.list("uses")) {
-      if (!this.byKey.has(key)) {
-        this.error(module.entry, usesLine, "STMT-043", `\`uses\` names \`${key}\`, which is not the key of a module of this spec`);
-      } else if (related.has(key)) {
-        this.warning(module.entry, usesLine, "STMT-043",
-          `\`uses\` names \`${key}\`, which is this module, an ancestor or a descendant, and is in scope already`);
-      }
-    }
-
-    const entry = this.documents.get(module.entry);
-    if (entry) {
-      const linked = new Set(entry.links.map((link) => link.target));
-      const line = entry.purpose[0] || 1;
-      for (const child of module.children) {
-        if (!linked.has(child.entry)) {
-          this.warning(module.entry, line, "STRUCT-042", `there is no link to the child module at ${child.entry}`);
-        }
-      }
-      for (const other of module.documents.slice(1)) {
-        if (!linked.has(other)) {
-          this.warning(module.entry, line, "STRUCT-042", `there is no link to the document ${other}`);
-        }
-      }
-    }
-
-    const linkedExhibits = new Set(
-      module.documents.flatMap((path) => this.documents.get(path)?.links ?? [])
-        .filter((link) => link.kind === "exhibit")
-        .map((link) => link.target),
-    );
-    for (const exhibit of module.exhibits) {
-      if (!linkedExhibits.has(exhibit)) {
-        this.warning(exhibit, 1, "STMT-054", "no document of the module links to this exhibit");
-      }
-    }
-
-    if (!module.portable) return;
-    if (!module.fields.has("latitude")) {
-      this.warning(module.entry, module.where.get("portable") ?? 1, "REUSE-005",
-        "a portable module should set its own `latitude`");
-    }
-    const inside = [module, ...module.descendants];
-    for (const member of inside) {
-      for (const key of member.list("uses")) {
-        const used = this.byKey.get(key);
-        if (used && !inside.includes(used) && this.portableRoots(used).length === 0) {
-          this.error(member.entry, member.where.get("uses") ?? 1, "REUSE-002",
-            `the portable module \`${module.key}\` uses \`${key}\`, which is not portable`);
-        }
-      }
-    }
-  }
-}
-
-// -----------------------------------------------------------------------------
-// Helpers
-// -----------------------------------------------------------------------------
-
-/** Every file below `root`, leaving out what version control ignores (TOOL-004). */
-function listFiles(root: string): string[] {
-  try {
-    const out = execFileSync(
-      "git",
-      ["-c", "core.fsmonitor=false", "-C", root, "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
-      { stdio: ["ignore", "pipe", "ignore"], timeout: 60_000, maxBuffer: 1 << 28 },
-    );
-    const files = out.toString("utf8").split("\0").filter((name) => name !== "" && isFile(joinPath(root, name)));
-    if (files.length > 0) return files.sort(byCodePoint);
-  } catch {
-    // Not a repository, or no git: read the directory instead.
-  }
-  const files: string[] = [];
-  const walk = (dir: string, prefix: string): void => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      if (entry.isDirectory()) {
-        if (!entry.name.startsWith(".") && entry.name !== "node_modules") {
-          walk(joinPath(dir, entry.name), `${prefix}${entry.name}/`);
-        }
-      } else if (entry.isFile()) {
-        files.push(prefix + entry.name);
-      }
-    }
+/**
+ * The files to read for work on one module: the module, the modules it references,
+ * the modules above each of those, and the exhibits that any of them link to.
+ */
+export function closure(spec: Spec, key: string): string[] {
+  const start = spec.modules.find((module) => module.key === key);
+  if (!start) throw new SpecError(`the spec has no module with the key ${key}`);
+  const seen: Module[] = [];
+  const withAncestors = (module: Module | null | undefined) => {
+    for (let at = module; at && !seen.includes(at); at = at.parent) seen.push(at);
   };
-  walk(root, "");
-  return files.sort(byCodePoint);
+  withAncestors(start);
+  for (const other of neededKeys(spec, start)) withAncestors(spec.modules.find((module) => module.key === other));
+  return seen.flatMap((module) => [module.file, ...module.exhibits.map((exhibit) => resolve(module.dir, exhibit))]);
 }
 
-function isDirectory(path: string): boolean {
-  try {
-    return statSync(path).isDirectory();
-  } catch {
-    return false;
-  }
-}
-
-function isFile(path: string): boolean {
-  try {
-    return statSync(path).isFile();
-  } catch {
-    return false;
-  }
-}
-
-/** The lines of a UTF-8 text file. Throws if the file is not UTF-8. */
-function readLines(path: string): string[] {
-  const text = new TextDecoder("utf-8", { fatal: true }).decode(readFileSync(path));
-  const lines = text.split(/\r\n|\n|\r/);
-  if (lines[lines.length - 1] === "") lines.pop();
-  return lines;
-}
-
-function isText(path: string): boolean {
-  try {
-    readLines(path);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** The statement, if any, that a line defines (TOOL-005). */
-function definitionOn(line: string): { id: string; form: Form; title: string | null; span: [number, number] } | null {
-  const heading = p.HEADING_DEF.exec(line);
-  if (heading) {
-    const title = (heading[3] ?? "").replace(/[ \t]+#+$/, "").trim();
-    return { id: heading[2], form: "heading", title: title || null, span: heading.indices![2]! };
-  }
-  const row = p.ROW_DEF.exec(line);
-  if (row) return { id: row[1], form: "row", title: null, span: row.indices![1]! };
-  const block = p.BLOCK_DEF.exec(line);
-  if (block) return { id: block[3], form: "block", title: null, span: block.indices![3]! };
-  return null;
-}
-
-/** Whether a sub-statement is written inside its parent's extent or directly after it (STMT-020). */
-function placedWithParent(module: SpecModule, s: Statement, parent: Statement): boolean {
-  if (s.document !== parent.document || s.start < parent.start) return false;
-  if (s.start < parent.end) return true;
-  return module.statements
-    .filter((other) => other.document === s.document && other.start > parent.start && other.start < s.start)
-    .every((other) => other.id.startsWith(parent.id + "."));
-}
-
-/** The text of a statement in row form: each cell under the name of its column (STMT-012). */
-function rowText(document: SpecDocument, s: Statement): string {
-  const { lines, skip } = document;
-  let top = s.start;
-  while (top > 0 && !skip[top - 1] && p.TABLE_ROW.test(lines[top - 1])) top--;
-  const header = top < s.start ? cellsOf(lines[top]) : [];
-  return cellsOf(lines[s.start])
-    .slice(1)
-    .map((cell, i) => (header[i + 1] ? `${header[i + 1]}: ${cell}` : cell))
-    .join("\n");
-}
-
-function cellsOf(row: string): string[] {
-  const inner = row.trim().replace(/^\|/, "").replace(/\|$/, "");
-  return inner.split(/(?<!\\)\|/).map((cell) => cell.trim().replace(/\\\|/g, "|"));
-}
-
-/** Remove the indentation that the lines after the first have in common. */
-function dedent(lines: string[]): string[] {
-  const rest = lines.slice(1).filter((line) => line.trim() !== "");
-  const common = rest.length > 0 ? Math.min(...rest.map(indentOf)) : 0;
-  return lines.map((line, i) => (i === 0 ? line.trim() : line.replace(/\t/g, "    ").slice(common).trimEnd()));
-}
-
-function indentOf(line: string): number {
-  let width = 0;
-  for (const c of line) {
-    if (c === " ") width += 1;
-    else if (c === "\t") width += 4 - (width % 4);
-    else break;
-  }
-  return width;
-}
-
-/** Whether a line begins a block that cannot be the continuation of a paragraph. */
-function startsBlock(line: string): boolean {
-  const text = line.trimStart();
-  return p.LIST_ITEM.test(line) || ["#", ">", "|", "```", "~~~"].some((mark) => text.startsWith(mark));
-}
-
-/** A line with its code spans, link destinations and bare addresses removed. */
-function clean(line: string): string {
-  return line.replace(p.CODE_SPAN, " ").replace(p.LINK_DESTINATION, "]").replace(p.URL_TEXT, " ");
-}
-
-/** An ID with the leading zeros of its numbers removed (STMT-003). */
-function canonical(id: string): string {
-  const dash = id.indexOf("-");
-  return id.slice(0, dash) + "-" + id.slice(dash + 1).split(".").map((n) => String(BigInt(n))).join(".");
-}
-
-function unique<T>(items: T[]): T[] {
-  return [...new Set(items)];
-}
-
-/** Order strings code point by code point (STRUCT-010). */
-export function byCodePoint(a: string, b: string): number {
-  const x = Array.from(a);
-  const y = Array.from(b);
-  for (let i = 0; i < x.length && i < y.length; i++) {
-    const difference = x[i].codePointAt(0)! - y[i].codePointAt(0)!;
-    if (difference !== 0) return difference;
-  }
-  return x.length - y.length;
+/** The whole spec as plain data. */
+export function exportSpec(spec: Spec): unknown {
+  const path = (file: string) => relative(spec.root, file).split(sep).join("/");
+  return {
+    "spec-spec": spec.version,
+    modules: spec.modules.map((module) => ({
+      key: module.key,
+      path: path(module.file),
+      parent: module.parent?.key ?? null,
+      status: module.status,
+      inForce: module.inForce,
+      title: module.title,
+      intent: module.intent,
+      references: module.references,
+      retired: module.retired,
+      scope: module.scope,
+      terms: module.terms,
+      rows: module.rows.map((row) => ({
+        id: row.id,
+        kind: row.kind,
+        group: row.group,
+        line: row.line,
+        cells: Object.fromEntries(row.columns.map((column, index) => [column, row.cells[index] ?? ""])),
+        references: row.references,
+      })),
+    })),
+  };
 }
