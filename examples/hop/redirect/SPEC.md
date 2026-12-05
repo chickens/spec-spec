@@ -11,7 +11,7 @@ What a visitor gets when they follow a short URL. This is the part of Hop that t
 
 | This spec | What |
 | --- | --- |
-| Decides | The status, headers and body of every response, and how fast and how fresh a redirect is |
+| Covers | The status, headers and body of every response, and how fast and how fresh a redirect is |
 | Leaves | The wording and appearance of the gone page and the not-found page |
 
 ## Terms

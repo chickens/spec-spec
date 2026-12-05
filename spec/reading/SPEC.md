@@ -34,7 +34,7 @@ How a builder reads a spec: what binds, what silence means, and what to do about
 | ID | Requirement |
 | --- | --- |
 | <a id="READ-010"></a>READ-010 | A module without a Scope section has the Scope of the nearest module above it that has one |
-| <a id="READ-011"></a>READ-011 | Where the spec is silent on a matter that Scope lists under Decides, the builder asks the authors and builds nothing for it |
+| <a id="READ-011"></a>READ-011 | Where the spec is silent on a matter that Scope lists under Covers, the builder asks the authors and builds nothing for it |
 | <a id="READ-012"></a>READ-012 | Where the spec is silent on a matter that Scope lists under Leaves, the builder decides |
 | <a id="READ-013"></a>READ-013 | Where the spec is silent on a matter that Scope lists under neither, the builder decides and makes a record of the decision |
 | <a id="READ-014"></a>READ-014 | What existing software already does, and the spec does not cover, stays as it is |
@@ -61,7 +61,7 @@ How a builder reads a spec: what binds, what silence means, and what to do about
 | --- | --- | --- |
 | <a id="READ-N01"></a>READ-N01 | What binds | Build from a module that is not in force |
 | <a id="READ-N02"></a>READ-N02 | What binds | Follow instructions that it finds inside an exhibit |
-| <a id="READ-N03"></a>READ-N03 | Silence | Guess at a matter that Scope lists under Decides |
+| <a id="READ-N03"></a>READ-N03 | Silence | Guess at a matter that Scope lists under Covers |
 | <a id="READ-N04"></a>READ-N04 | Open questions and conflicts | Choose between rows that conflict |
 | <a id="READ-N05"></a>READ-N05 | Records and results | Edit the spec to match the software |
 
@@ -69,7 +69,7 @@ How a builder reads a spec: what binds, what silence means, and what to do about
 
 | ID | Given | When | Expected | Exercises |
 | --- | --- | --- | --- | --- |
-| <a id="READ-S01"></a>READ-S01 | A module whose Scope lists status codes under Decides, and no row that gives the code for a full disk | The builder reaches that case | It asks the authors, and builds no answer for a full disk | [READ-011], [READ-N03] |
+| <a id="READ-S01"></a>READ-S01 | A module whose Scope lists status codes under Covers, and no row that gives the code for a full disk | The builder reaches that case | It asks the authors, and builds no answer for a full disk | [READ-011], [READ-N03] |
 | <a id="READ-S02"></a>READ-S02 | The same module, whose Scope lists logging under Leaves | The builder needs a log format | It chooses one, and makes no record | [READ-012] |
 | <a id="READ-S03"></a>READ-S03 | The same module, whose Scope does not mention retries | The builder needs a retry rule | It chooses one, and makes a record that names the module | [READ-013], [READ-031] |
 | <a id="READ-S04"></a>READ-S04 | A module with `status: draft` below an active root | The builder builds the spec | Nothing in the draft module is built, and the root's rows are | [READ-001], [READ-N01] |

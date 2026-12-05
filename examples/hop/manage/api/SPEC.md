@@ -11,7 +11,7 @@ Lets scripts and other systems carry out the management operations over HTTP. Ot
 
 | This spec | What |
 | --- | --- |
-| Decides | Paths, methods, parameters, schemas, status codes, error bodies, authentication, rate limits and paging |
+| Covers | Paths, methods, parameters, schemas, status codes, error bodies, authentication, rate limits and paging |
 | Leaves | Internal structure, logging, and how rate-limit counts are stored |
 
 ## Terms

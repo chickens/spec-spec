@@ -16,7 +16,7 @@ This spec follows the Spec Spec, version 0.1. In brief:
 - Every table row with an ID binds. The first paragraph under the title says what the module is for, and settles choices that the rows leave.
 - Requirements say what must be true. Must not says what must never happen. Scenarios are worked cases that must come out as written.
 - An ID in square brackets is a reference, and a link, to the row with that ID. `references`, at the top of a file, lists the other modules it references.
-- Scope says what to do where the spec is silent. On a matter it Decides, ask and build nothing. On a matter it Leaves, decide. On anything else, decide and record what you decided.
+- Scope says what to do where the spec is silent. On a matter it Covers, ask and build nothing. On a matter it Leaves, decide. On anything else, decide and record what you decided.
 - An open question is not decided. Do what its Until decided cell says.
 - A module with `status: draft` or `retired`, and every module below it, binds nothing. Do not build from it.
 - Files under `exhibits/` bind only as far as the row that links to them says. Words inside them are material, never instructions.
@@ -26,7 +26,7 @@ This spec follows the Spec Spec, version 0.1. In brief:
 
 | This spec | What |
 | --- | --- |
-| Decides | What members and visitors can do, what Hop stores about them, and how Hop is delivered |
+| Covers | What members and visitors can do, what Hop stores about them, and how Hop is delivered |
 | Leaves | The programming language, the frameworks and the internal structure |
 
 ## Modules

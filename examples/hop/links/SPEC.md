@@ -11,7 +11,7 @@ What a link is, and the rules every link obeys, whichever part of Hop creates or
 
 | This spec | What |
 | --- | --- |
-| Decides | The fields and states of a link, and which slugs and targets are accepted |
+| Covers | The fields and states of a link, and which slugs and targets are accepted |
 | Leaves | How a slug is generated, within [LINK-019] to [LINK-021] |
 
 ## Requirements

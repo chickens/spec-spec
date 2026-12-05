@@ -22,7 +22,7 @@ Takes payment for an order. Money is involved, so nothing here is left to chance
 
 | This spec | What |
 | --- | --- |
-| Decides | Which payments are accepted, what the customer is told, and what is stored |
+| Covers | Which payments are accepted, what the customer is told, and what is stored |
 | Leaves | The payment provider's library, logging, and retries |
 
 ## Terms
@@ -88,7 +88,7 @@ Write rows with plain IDs and bracketed references, then run `spec-spec fix`: it
 ## Reading a spec
 
 - **What binds.** Every requirement, must-not and scenario in a module that is in force, and in every module above it. A module is in force when its `status`, and that of every module above it, is active. Never build from a draft or retired module.
-- **Silence.** Find the nearest Scope. If the matter is under `Decides`, ask the authors and build nothing for it. If it is under `Leaves`, decide. If it is under neither, decide and record what you decided, naming the module.
+- **Silence.** Find the nearest Scope. If the matter is under `Covers`, ask the authors and build nothing for it. If it is under `Leaves`, decide. If it is under neither, decide and record what you decided, naming the module.
 - **Open questions.** Do what `Until decided` says. Do not build your own answer.
 - **Existing software.** What it already does, and the spec does not cover, stays as it is.
 - **Conflicts.** No row outranks another. If two cannot both be met, report both IDs and build nothing that depends on either.

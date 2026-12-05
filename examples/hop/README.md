@@ -27,7 +27,7 @@ hop/
 | A notice for readers new to the standard | `How to read this spec`, in the root |
 | An intent that stands on its own | The first paragraph of every `SPEC.md` |
 | Rules for the whole product | `HOP-N01` on privacy and `HOP-001` on delivery, which bind every module |
-| A tight scope and a loose one | `manage/api` decides nearly everything; `manage/dashboard` leaves the visual design and the wording |
+| A tight scope and a loose one | `manage/api` covers nearly everything; `manage/dashboard` leaves the visual design and the wording |
 | A freedom with limits | `links` leaves how a slug is generated, within `LINK-019` to `LINK-021` |
 | A table whose headings make the statement | The responses `RDR-001` to `RDR-004`, the error codes `API-014` to `API-024`, and the fields `LINK-001` to `LINK-006` |
 | Scenarios that name what they exercise | `API-S01` to `API-S04`, and `RL-S01` |

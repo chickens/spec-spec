@@ -11,7 +11,7 @@ Tells members how much their links are used, and nothing about who used them. Th
 
 | This spec | What |
 | --- | --- |
-| Decides | What counts as a visit, how exact and how fresh the counts are, and how long they are kept |
+| Covers | What counts as a visit, how exact and how fresh the counts are, and how long they are kept |
 | Leaves | How automated agents are recognised, and how counts are stored |
 
 ## Terms

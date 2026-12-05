@@ -17,7 +17,7 @@ What to ask your agent for. Each prompt is a starting point: replace the parts i
    - Never edit the spec to match the code. Propose the change and ask me.
    - Cite row IDs, such as `PAY-012`, in tests, commit messages and questions.
    - Run `spec-spec fix` after every change to the spec.
-   - Where the spec is silent, look at Scope: ask me about what it Decides.
+   - Where the spec is silent, look at Scope: ask me about what it Covers.
    ```
 
 3. **Install the checker.** It needs Node 22.18 or later. It is not on npm yet, so build it from this repository:
@@ -143,7 +143,7 @@ they belong to. For the ones I don't care about, add the matter to Leaves.
 ```text
 Make <module KEY> exact. List what it leaves unsaid that a user or another
 system could notice, and ask me each one. Write my answers as requirements and
-must-nots, with scenarios at the edges, and add what is now settled to Decides
+must-nots, with scenarios at the edges, and add what is now settled to Covers
 in its Scope.
 ```
 
@@ -185,7 +185,7 @@ Run them from your repository: they find `spec/` themselves.
 | `key: PAY` | The module's key. Every ID in the module starts with it. |
 | `references: [SHOP, CART]` | The other modules this file references, like imports at the top of a source file. |
 | The paragraph under the `#` title | The intent. It settles the choices that the rows leave. |
-| `## Scope`, with `Decides` and `Leaves` | Where the spec is silent: ask about what it decides, choose freely what it leaves, and choose and record the rest. |
+| `## Scope`, with `Covers` and `Leaves` | Where the spec is silent: ask about what it covers, choose freely what it leaves, and choose and record the rest. |
 | `## Requirements`, row `PAY-012` | Something that must be true. |
 | `## Must not`, row `PAY-N01` | Something that must never happen. |
 | `## Scenarios`, row `PAY-S01` | A worked case: given, when, expected, and the rows it exercises. |

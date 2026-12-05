@@ -11,7 +11,7 @@ Takes payment for an order. Money is involved, so nothing here is left to chance
 
 | This spec | What |
 | --- | --- |
-| Decides | Which payments are accepted, what the customer is told, and what is stored |
+| Covers | Which payments are accepted, what the customer is told, and what is stored |
 | Leaves | The payment provider's library, logging, and retries |
 
 ## Terms

@@ -92,7 +92,7 @@ export interface Module {
   title: string;
   intent: string;
   sections: string[];
-  scope: { decides: string; leaves: string } | null;
+  scope: { covers: string; leaves: string } | null;
   terms: { term: string; meaning: string }[];
   /** The keys in the first column of the Modules table. */
   listed: { key: string; line: number }[];
@@ -336,7 +336,7 @@ function parseModule(file: string, parent: Module | null, reports: Report[]): Mo
             }
           }
         } else if (section === "Scope") {
-          if (first !== "Decides" && first !== "Leaves") report(number, "FORM-031", "a Scope row begins with Decides or Leaves");
+          if (first !== "Covers" && first !== "Leaves") report(number, "FORM-031", "a Scope row begins with Covers or Leaves");
           else scope[first] = cells[1] ?? "";
         } else if (section === "Terms") module.terms.push({ term: first, meaning: cells[1] ?? "" });
         else if (section === "Modules") {
@@ -363,9 +363,9 @@ function parseModule(file: string, parent: Module | null, reports: Report[]): Mo
 
   if (!module.title) report(front.end + 1, "FORM-020", "the body has no `#` heading for its title");
   if (!module.intent) report(front.end + 1, "FORM-021", "there is no intent under the title");
-  if ("Decides" in scope || "Leaves" in scope) {
-    module.scope = { decides: scope.Decides ?? "", leaves: scope.Leaves ?? "" };
-    if (!("Decides" in scope && "Leaves" in scope)) report(1, "FORM-031", "Scope needs both a Decides row and a Leaves row");
+  if ("Covers" in scope || "Leaves" in scope) {
+    module.scope = { covers: scope.Covers ?? "", leaves: scope.Leaves ?? "" };
+    if (!("Covers" in scope && "Leaves" in scope)) report(1, "FORM-031", "Scope needs both a Covers row and a Leaves row");
   }
   if (!module.sections.includes("Open questions")) {
     report(lines.length, "FORM-037", "there is no Open questions section: write `None` under it if there are none");

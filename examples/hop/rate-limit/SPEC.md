@@ -10,7 +10,7 @@ Caps how many requests one client can make to a protected surface in a period of
 
 | This spec | What |
 | --- | --- |
-| Decides | When a request is refused, and what the responses carry |
+| Covers | When a request is refused, and what the responses carry |
 | Leaves | How requests are counted, within [RL-009] and [RL-010], and whether counts survive a restart |
 
 ## Terms

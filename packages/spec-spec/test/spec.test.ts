@@ -25,7 +25,7 @@ Sells things.
 
 | This spec | What |
 | --- | --- |
-| Decides | Prices |
+| Covers | Prices |
 | Leaves | Colours |
 
 ## Modules
@@ -168,7 +168,7 @@ test("the small spec conforms and is read in full", () => {
   ]);
   assert.equal(pay.rows[0]!.group, "Charging");
   assert.deepEqual(pay.rows[0]!.references, ["SHOP-001"]);
-  assert.deepEqual(spec.modules[0]!.scope, { decides: "Prices", leaves: "Colours" });
+  assert.deepEqual(spec.modules[0]!.scope, { covers: "Prices", leaves: "Colours" });
 });
 
 test("the root is found from a directory inside it, and from the directory that holds spec/", () => {

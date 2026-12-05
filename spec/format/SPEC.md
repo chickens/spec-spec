@@ -60,7 +60,7 @@ The files of a spec and what goes in them. The format is strict on purpose: a sp
 | ID | Section | Holds | Present |
 | --- | --- | --- | --- |
 | <a id="FORM-030"></a>FORM-030 | How to read this spec | Prose that sums up the reading rules for someone who has not read this standard, and binds nothing | In the root only |
-| <a id="FORM-031"></a>FORM-031 | Scope | A table headed `This spec`, `What`, with a row `Decides` and a row `Leaves` | In the root, and wherever a module's scope differs from its parent's |
+| <a id="FORM-031"></a>FORM-031 | Scope | A table headed `This spec`, `What`, with a row `Covers` and a row `Leaves` | In the root, and wherever a module's scope differs from its parent's |
 | <a id="FORM-032"></a>FORM-032 | Modules | A table headed `Module`, `Covers`, with one row for each child module, whose first cell is a reference to the child | When the module has children |
 | <a id="FORM-033"></a>FORM-033 | Terms | A table headed `Term`, `Meaning` | When the module defines terms |
 | <a id="FORM-034"></a>FORM-034 | Requirements | Tables whose first heading is `ID`, with one row for each thing that must be true, and `###` headings that name groups of tables | When the module requires anything |

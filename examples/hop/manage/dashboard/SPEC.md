@@ -11,7 +11,7 @@ The web interface, served at `/app/`, where members create links and look after 
 
 | This spec | What |
 | --- | --- |
-| Decides | What the dashboard offers, what its first screen contains, and what it shows about a link |
+| Covers | What the dashboard offers, what its first screen contains, and what it shows about a link |
 | Leaves | The visual design, the wording, and how the details of each control work |
 
 ## Requirements
