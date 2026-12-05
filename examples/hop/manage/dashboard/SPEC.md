@@ -21,7 +21,8 @@ The web interface, served at `/app/`, where members create links and look after 
 | ID | Requirement |
 | --- | --- |
 | <a id="DASH-001"></a>DASH-001 | The dashboard offers every management operation ([MNG-005] to [MNG-009]) |
-| <a id="DASH-002"></a>DASH-002 | The first screen after signing in is the list of links, with the four regions that [link-list.svg](exhibits/link-list.svg) marks A to D, each holding what the wireframe shows, in that order from top to bottom |
+| <a id="DASH-002"></a>DASH-002 | The first screen after signing in is the list of links, laid out as the wireframe [link-list.svg](exhibits/link-list.svg) shows |
+| <a id="DASH-014"></a>DASH-014 | The wireframe binds in the four regions it marks A to D, in what each region holds, and in their order from top to bottom |
 | <a id="DASH-003"></a>DASH-003 | The proportions, typography, colours and sample wording of the wireframe bind nothing |
 | <a id="DASH-004"></a>DASH-004 | Creating a link asks for the target, and shows the fields for a slug and an expiry only when the member asks for them |
 | <a id="DASH-005"></a>DASH-005 | When a link has been created, its short URL is shown, already selected, beside a single control that copies it |
@@ -36,7 +37,8 @@ The web interface, served at `/app/`, where members create links and look after 
 
 | ID | Requirement |
 | --- | --- |
-| <a id="DASH-012"></a>DASH-012 | A member who has never seen the dashboard creates a first link and copies its short URL within one minute, without instructions, as judged by a product owner who watches three members new to Hop ([HOP-021]) |
+| <a id="DASH-012"></a>DASH-012 | A member who has never seen the dashboard creates a first link and copies its short URL within one minute, without instructions |
+| <a id="DASH-015"></a>DASH-015 | A product owner judges [DASH-012] by watching three members who are new to Hop ([HOP-021]) |
 | <a id="DASH-013"></a>DASH-013 | Every action shows its result within 100 milliseconds of the member acting |
 
 ## Must not
@@ -50,6 +52,7 @@ The web interface, served at `/app/`, where members create links and look after 
 
 None
 
+[DASH-012]: #DASH-012
 [HOP-021]: ../../SPEC.md#HOP-021
 [LINK-008]: ../../links/SPEC.md#LINK-008
 [LINK-010]: ../../links/SPEC.md#LINK-010

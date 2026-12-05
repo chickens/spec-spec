@@ -51,7 +51,8 @@ What a visitor gets when they follow a short URL. This is the part of Hop that t
 
 | ID | Requirement |
 | --- | --- |
-| <a id="RDR-010"></a>RDR-010 | With 2 CPU cores and 1 GB of memory, under 200 requests a second sustained for five minutes across 10,000 links, 99% of the responses under [RDR-001] are sent within 25 milliseconds of the request arriving, measured at the server |
+| <a id="RDR-010"></a>RDR-010 | 99% of the responses under [RDR-001] are sent within 25 milliseconds of the request arriving, measured at the server |
+| <a id="RDR-020"></a>RDR-020 | [RDR-010] holds with 2 CPU cores and 1 GB of memory, under 200 requests a second sustained for five minutes across 10,000 links |
 | <a id="RDR-011"></a>RDR-011 | A change to the state of a link shows in the responses within 5 seconds |
 | <a id="RDR-012"></a>RDR-012 | If visits ([STAT-002]) cannot be recorded, redirects continue and the failure is logged |
 | <a id="RDR-013"></a>RDR-013 | When Hop cannot reach its database to learn the state of a link, it answers `503` with `Retry-After: 5` and no body |
@@ -93,6 +94,7 @@ None
 [RDR-001]: #RDR-001
 [RDR-002]: #RDR-002
 [RDR-004]: #RDR-004
+[RDR-010]: #RDR-010
 [RDR-011]: #RDR-011
 [RDR-013]: #RDR-013
 [RDR-N03]: #RDR-N03

@@ -40,6 +40,7 @@ const HEADINGS: Record<string, string[]> = {
   "Open questions": ["ID", "Question", "Until decided"],
 };
 
+const CELL_LIMIT = 200;
 const FIELDS = ["spec-spec", "key", "references", "status", "retired"];
 const STATUSES = ["active", "draft", "retired"];
 const KEY = /^[A-Z][A-Z0-9]{1,7}$/;
@@ -301,6 +302,8 @@ function parseModule(file: string, parent: Module | null, reports: Report[]): Mo
         }
         const kind = section ? KIND_OF_SECTION[section] : undefined;
         const first = cells[0] ?? "";
+        const longest = Math.max(...cells.slice(kind ? 1 : 0).map((cell) => cell.length));
+        if (longest > CELL_LIMIT) report(number, "FORM-025", `a cell has ${longest} characters, and the most is ${CELL_LIMIT}: split the row`);
         if (kind) {
           scanned = cells.slice(1).join(" | ");
           const declaration = DECLARATION.exec(first);

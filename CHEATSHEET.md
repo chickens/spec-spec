@@ -195,6 +195,6 @@ Run them from your repository: they find `spec/` themselves.
 | `retired: [PAY-007]` | IDs of rows that were removed. They are never used again. |
 | `exhibits/` | Images, schemas and data. They bind only as far as the row that links to them says. |
 
-Everything that binds is a table row, one sentence to a cell. You write the rows; `spec-spec fix` writes the anchors and links.
+Everything that binds is a table row, with at most 200 characters to a cell. You write the rows; `spec-spec fix` writes the anchors and links.
 
 More: the [guide](GUIDE.md), a [worked example](examples/hop/README.md), and the [standard](spec/SPEC.md).

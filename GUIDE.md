@@ -76,7 +76,7 @@ Takes payment for an order. Money is involved, so nothing here is left to chance
 | Sections | `How to read this spec` (root only, prose), `Scope`, `Modules`, `Terms`, `Requirements`, `Must not`, `Scenarios`, `Open questions`. Only these, in this order. Leave out the ones with nothing in them, except `Open questions`, which says `None`. |
 | Scope | Required in the root. A module without one has its parent's. |
 | Modules | One row for each child module, with a reference to it: `[PAY]`. Required when there are children. |
-| Tables | Everything in a section is a table. No prose, lists or code blocks. One sentence to a cell, and no empty cells. |
+| Tables | Everything in a section is a table. No prose, lists or code blocks. At most 200 characters to a cell, and no empty cells: split a long row in two. |
 | Requirements | Any headings after `ID`, chosen so that each row reads as one complete statement. `###` headings group tables. |
 | IDs | The key, a hyphen, then `001` for a requirement, `N01` for a must-not, `S01` for a scenario, `Q01` for an open question. Never change or reuse one. When you remove a row, add its ID to `retired`. |
 | References | An ID or a key in square brackets: `[CART-004]`, `[SHOP]`. Never write an ID bare, except inside code. Each needs a link definition at the end of the file. |

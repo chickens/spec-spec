@@ -26,7 +26,7 @@ The exit status is 0 if the spec conforms, 1 if it does not, and 2 if it could n
 
 `fix` is the only command that changes files. It adds the anchor to each row that declares an ID, rewrites the link definitions at the end of each file to match the references in its body, and sets `references` in the front matter. It never changes the words or the ID of a row. So an author writes `PAY-001` and `[CART-004]`, and `fix` does the rest.
 
-Some rows of the standard call for judgement, such as whether a cell holds one sentence or a fact is stated twice. The tool does not decide these, so a clean result does not show that they are met.
+Some rows of the standard call for judgement, such as whether a fact is stated twice. The tool does not decide these, so a clean result does not show that they are met.
 
 ## As a library
 

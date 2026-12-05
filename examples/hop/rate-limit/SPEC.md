@@ -29,7 +29,7 @@ Caps how many requests one client can make to a protected surface in a period of
 | <a id="RL-001"></a>RL-001 | `limit` | The number of requests a client can make in one window: a whole number of at least 1 | None, so each surface sets it |
 | <a id="RL-002"></a>RL-002 | `window` | The length of the window in seconds: a whole number from 1 to 3,600 | 60 |
 | <a id="RL-003"></a>RL-003 | `client` | The rule by which a request is attributed to a client | None, so each surface sets it |
-| <a id="RL-004"></a>RL-004 | `headers` | Whether responses carry the headers of [RL-008]: yes or no | Yes |
+| <a id="RL-004"></a>RL-004 | `headers` | Whether responses carry the headers of [RL-008] and [RL-013]: yes or no | Yes |
 
 ### Behaviour
 
@@ -38,7 +38,8 @@ Caps how many requests one client can make to a protected surface in a period of
 | <a id="RL-005"></a>RL-005 | For each client, the limiter counts the requests that client has made to the protected surface in the last `window` seconds |
 | <a id="RL-006"></a>RL-006 | A request that arrives when its client's count has reached `limit` is refused with the status `429` |
 | <a id="RL-007"></a>RL-007 | A refused request carries a `Retry-After` header that gives, in whole seconds, how long it will be before a request from that client would be accepted |
-| <a id="RL-008"></a>RL-008 | Where `headers` is yes, every response, accepted or refused, carries `RateLimit-Remaining`, the requests the client has left in the window, and `RateLimit-Reset`, the seconds until the count next falls |
+| <a id="RL-008"></a>RL-008 | Where `headers` is yes, every response, accepted or refused, carries `RateLimit-Remaining`, the requests the client has left in the window |
+| <a id="RL-013"></a>RL-013 | Where `headers` is yes, every response, accepted or refused, carries `RateLimit-Reset`, the seconds until the count next falls |
 | <a id="RL-009"></a>RL-009 | No client is allowed more than 1.1 times `limit` requests in any period of `window` seconds |
 | <a id="RL-010"></a>RL-010 | No client is refused while its true count is below 0.9 times `limit` |
 | <a id="RL-011"></a>RL-011 | If the limiter itself fails, requests are let through and the failure is logged |
@@ -67,4 +68,5 @@ None
 [RL-008]: #RL-008
 [RL-009]: #RL-009
 [RL-010]: #RL-010
+[RL-013]: #RL-013
 [RL-N01]: #RL-N01

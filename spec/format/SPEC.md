@@ -53,7 +53,7 @@ The files of a spec and what goes in them. The format is strict on purpose: a sp
 | <a id="FORM-022"></a>FORM-022 | After the intent come sections: `##` headings named as [FORM-030] to [FORM-037] name them, in that order, each at most once |
 | <a id="FORM-023"></a>FORM-023 | A section other than How to read this spec holds only what its row here describes, and no other text |
 | <a id="FORM-024"></a>FORM-024 | Every row of a table has as many cells as the table has headings, and no cell is empty |
-| <a id="FORM-025"></a>FORM-025 | A cell holds at most one sentence |
+| <a id="FORM-025"></a>FORM-025 | A cell holds at most 200 characters |
 
 ### Sections
 

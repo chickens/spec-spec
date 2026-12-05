@@ -195,6 +195,7 @@ const CASES: [string, string, string, (text: string) => string][] = [
   ["sections out of order", "FORM-022", "ship/SPEC.md", (t) => t.replace("## Open questions\n\nNone\n", "").replace("## Requirements", "## Open questions\n\nNone\n\n## Requirements")],
   ["prose in a section", "FORM-023", "ship/SPEC.md", (t) => t.replace("## Requirements\n", "## Requirements\n\nOrders matter.\n")],
   ["a row with an empty cell", "FORM-024", "ship/SPEC.md", (t) => t.replace("A paid order is sent within a day", " ")],
+  ["a cell of more than 200 characters", "FORM-025", "ship/SPEC.md", (t) => t.replace("within a day", "within a day" + " and a day".repeat(20))],
   ["a Scope without Leaves", "FORM-031", "SPEC.md", (t) => t.replace("| Leaves | Colours |\n", "")],
   ["a child that Modules does not list", "FORM-032", "SPEC.md", (t) => t.replace("| [SHIP] | Sending orders |\n", "").replace("[PAY, SHIP]", "[PAY]").replace("[SHIP]: ship/SPEC.md\n", "")],
   ["a scenario table with the wrong headings", "FORM-036", "pay/SPEC.md", (t) => t.replace("| Expected |", "| Then |")],

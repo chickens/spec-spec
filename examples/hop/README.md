@@ -31,7 +31,7 @@ hop/
 | A freedom with limits | `links` leaves how a slug is generated, within `LINK-019` to `LINK-021` |
 | A table whose headings make the statement | The responses `RDR-001` to `RDR-004`, the error codes `API-014` to `API-024`, and the fields `LINK-001` to `LINK-006` |
 | Scenarios that name what they exercise | `API-S01` to `API-S04`, and `RL-S01` |
-| A requirement that needs a human judge | `DASH-012` names who judges it and how, as `HOP-021` requires |
+| A requirement that needs a human judge | `DASH-012`, with `DASH-015` naming who judges it and how, as `HOP-021` requires |
 | A premise the builder can rely on | `HOP-006`: Hop runs behind a reverse proxy |
 | Open questions, with what to do meanwhile | `LINK-Q01`, `MNG-Q01` and `STAT-Q01` |
 | A data exhibit used as it stands | `LINK-016` and `reserved-slugs.txt` |
