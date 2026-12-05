@@ -131,9 +131,7 @@ The files of a spec and what goes in them. The format is strict on purpose: a sp
 
 ## Open questions
 
-| ID | Question | Until decided |
-| --- | --- | --- |
-| <a id="FORM-Q01"></a>FORM-Q01 | Can the anchor in a row's first cell be left out, where the Markdown renderer makes one for it? | Every row has its anchor |
+None
 
 [FORM-011]: #FORM-011
 [FORM-013]: #FORM-013

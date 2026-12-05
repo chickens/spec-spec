@@ -76,7 +76,7 @@ Reading it from the top:
 - **`references`** lists the other modules this file relies on, like imports at the top of a source file. The checker fails the spec if the list and the body disagree.
 - **The intent**, the paragraph under the title, says what the module is for.
 - **Scope** says what silence means. Where the spec says nothing about a matter it covers, the builder asks. What it leaves, the builder chooses. Anything else, the builder chooses and records.
-- **Requirements** say what must be true, **Must not** what must never happen, and **Scenarios** are worked cases that must come out as written. Each row is short, at most 200 characters to a cell, and has an ID that is never changed or reused.
+- **Requirements** say what must be true, **Must not** what must never happen, and **Scenarios** are worked cases that must come out as written. Each row is short, at most 200 characters to a cell, and has an ID that is never changed or reused. Where requirements hold under a condition, the table gains a `When` column, and those are the only two shapes a Requirements table has.
 - **Open questions** are the gaps the authors know about, each with what to do until it is decided.
 - **`[CART-004]`** is a reference to a row in another module. It renders as a link straight to that row, and the checker fails the spec if the row is not there.
 
