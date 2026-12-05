@@ -6,6 +6,8 @@ A software factory — some arrangement of AI models, tools and people that turn
 
 **Version 0.1.** A first draft, published for comment. The questions it leaves open are listed [in the standard itself](spec/SPEC.md#open-questions).
 
+Working with an AI agent? Start with the [cheat sheet](CHEATSHEET.md).
+
 ## What a spec looks like
 
 A spec is a tree of directories. Each directory with a `SPEC.md` is a *module* that covers one area of the product. The root holds what is true everywhere, and every module inherits from the modules above it.
@@ -69,7 +71,8 @@ Reading it from the top:
 | --- | --- |
 | [spec/](spec/SPEC.md) | The standard. It is written as a spec in its own format: a root and five modules covering structure, statements, meaning, reuse and tooling. Start at [spec/SPEC.md](spec/SPEC.md); the reasoning behind it is in [spec/rationale.spec.md](spec/rationale.spec.md). |
 | [examples/hop/](examples/hop/README.md) | An example spec for a link shortener, with closed and open areas, a module copied in from elsewhere, and image and data exhibits. Start at its [reading guide](examples/hop/README.md). |
-| [GUIDE.md](GUIDE.md) | The standard on one page, for an AI agent or a person who has to work with a spec without having read the standard. It covers building from a spec, writing one with someone, and writing one for software that already exists. |
+| [CHEATSHEET.md](CHEATSHEET.md) | For people: how to set a project up, and what to ask an agent for, with a prompt for each job. |
+| [GUIDE.md](GUIDE.md) | For agents: the standard on one page. It covers building from a spec, writing one with someone or for software that already exists, changing one, and reusing a module. |
 | [packages/spec-spec/](packages/spec-spec/README.md) | `spec-spec`, a command-line tool and library in TypeScript. It checks a spec against the standard, outlines it, lists what to read for work on one module, and exports it as data. |
 
 ## Checking a spec
@@ -89,7 +92,7 @@ Every problem the checker reports cites the statement of the standard that is vi
 
 ## Versions
 
-The standard is numbered `MAJOR.MINOR.PATCH`, and every spec names the `MAJOR.MINOR` it follows in the `spec-spec` field of its root. Below 1.0 the standard is a draft, and a new minor version can change what an existing spec means. From 1.0 onward, a spec that conforms to one version conforms to every later version with the same major number, and means the same under it. The rules are CORE-030 to CORE-035 in [spec/SPEC.md](spec/SPEC.md), and each version is described in [spec/changes.spec.md](spec/changes.spec.md).
+The standard is numbered `MAJOR.MINOR.PATCH`, and every spec names the `MAJOR.MINOR` it follows in the `spec-spec` field of its root. Below 1.0 the standard is a draft, and a new minor version can change what an existing spec means. From 1.0 onward, a spec that conforms to one version conforms to every later version with the same major number, and means the same under it. The rules are under "Versions of this standard" in [spec/SPEC.md](spec/SPEC.md), and each version is described in [spec/changes.spec.md](spec/changes.spec.md).
 
 ## Licence
 
