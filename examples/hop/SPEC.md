@@ -1,7 +1,7 @@
 ---
 spec-spec: "0.1"
 key: HOP
-references: [LINK, RDR, MNG, STAT, RL, QR]
+references: [LINKS, REDIRECT, MANAGE, STATS, LIMIT, QR]
 ---
 
 # Hop
@@ -13,9 +13,10 @@ Hop is a link shortener for one company's own use. Staff turn long URLs into sho
 This spec follows the Spec Spec, version 0.1. In brief:
 
 - A directory with a `SPEC.md` is a module. It is bound by everything in the modules above it.
-- Every table row with an ID binds. The first paragraph under the title says what the module is for, and settles choices that the rows leave.
-- Requirements say what must be true. Must not says what must never happen. Scenarios are worked cases that must come out as written.
-- An ID in square brackets is a reference, and a link, to the row with that ID. `references`, at the top of a file, lists the other modules it references.
+- Every row under Requirements, Must not and Scenarios binds. The paragraph under the title says what the module is for, and settles choices that the rows leave.
+- Requirements say what must be true, with any condition under When. Must not says what never happens. Scenarios are worked cases that must come out as written.
+- Terms gives words a fixed meaning. Why gives reasons, which explain and do not bind.
+- An ID in square brackets is a link to the row with that ID. `references`, at the top of a file, lists the other modules it links to.
 - Scope says what to do where the spec is silent. On a matter it Covers, ask and build nothing. On a matter it Leaves, decide. On anything else, decide and record what you decided.
 - An open question is not decided. Do what its Until decided cell says.
 - A module with `status: draft` or `retired`, and every module below it, binds nothing. Do not build from it.
@@ -33,11 +34,11 @@ This spec follows the Spec Spec, version 0.1. In brief:
 
 | Module | About |
 | --- | --- |
-| [LINK] | What a link is, and the rules every link obeys |
-| [RDR] | What visitors get when they follow a short URL |
-| [MNG] | How members create links and look after them, through an API and a dashboard |
-| [STAT] | Counting visits without tracking visitors |
-| [RL] | Protection against clients that ask too much |
+| [LINKS] | What a link is, and the rules every link obeys |
+| [REDIRECT] | What visitors get when they follow a short URL |
+| [MANAGE] | How members create links and look after them, through an API and a dashboard |
+| [STATS] | Counting visits without tracking visitors |
+| [LIMIT] | Protection against clients that ask too much |
 | [QR] | QR codes for links: a draft, not in force |
 
 ## Terms
@@ -88,11 +89,18 @@ This spec follows the Spec Spec, version 0.1. In brief:
 
 | ID | Must not |
 | --- | --- |
-| <a id="HOP-N01"></a>HOP-N01 | Write to durable storage or to logs anything that identifies a visitor or could single one out, such as an IP address, a user-agent string, or an identifier derived from them |
-| <a id="HOP-N02"></a>HOP-N02 | Set a cookie for a visitor |
-| <a id="HOP-N03"></a>HOP-N03 | Serve a script to a visitor |
-| <a id="HOP-N04"></a>HOP-N04 | Depend on a stateful service other than PostgreSQL |
-| <a id="HOP-N05"></a>HOP-N05 | Rate limit `/healthz` |
+| <a id="HOP-N01"></a>HOP-N01 | Hop never writes to durable storage or to logs anything that identifies a visitor or could single one out, such as an IP address, a user-agent string, or an identifier derived from them |
+| <a id="HOP-N02"></a>HOP-N02 | Hop never sets a cookie for a visitor |
+| <a id="HOP-N03"></a>HOP-N03 | Hop never serves a script to a visitor |
+| <a id="HOP-N04"></a>HOP-N04 | Hop depends on no stateful service other than PostgreSQL |
+| <a id="HOP-N05"></a>HOP-N05 | `/healthz` is never rate limited |
+
+## Why
+
+| Row | Why |
+| --- | --- |
+| [HOP-N01] | Following a link is not consent to being tracked, and the surest way to honour that is never to hold the data |
+| [HOP-022] | A check against a substitute shows that the substitute works |
 
 ## Open questions
 
@@ -102,9 +110,11 @@ This spec follows the Spec Spec, version 0.1. In brief:
 
 [HOP-001]: #HOP-001
 [HOP-004]: #HOP-004
-[LINK]: links/SPEC.md
-[MNG]: manage/SPEC.md
+[HOP-022]: #HOP-022
+[HOP-N01]: #HOP-N01
+[LIMIT]: rate-limit/SPEC.md
+[LINKS]: links/SPEC.md
+[MANAGE]: manage/SPEC.md
 [QR]: qr-codes/SPEC.md
-[RDR]: redirect/SPEC.md
-[RL]: rate-limit/SPEC.md
-[STAT]: analytics/SPEC.md
+[REDIRECT]: redirect/SPEC.md
+[STATS]: stats/SPEC.md

@@ -1,18 +1,25 @@
 #!/usr/bin/env node
 /** The `spec-spec` command. */
 
-import { readFileSync } from "node:fs";
-import { relative } from "node:path";
-import { closure, exportSpec, findRoot, fixSpec, loadSpec, outline, SpecError, SUPPORTED_VERSIONS } from "./spec.ts";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, realpathSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative } from "node:path";
+import { closure, coverage, diffSpecs, exportSpec, findRoot, fixSpec, loadSpec, outline, show as showModule, SpecError, SUPPORTED_VERSIONS } from "./spec.ts";
+import type { Spec } from "./spec.ts";
 
 const USAGE = `spec-spec: read and check specs written to the Spec Spec
 
 Usage:
   spec-spec check [dir]          Report where the spec breaks the standard
-  spec-spec fix [dir]            Write the anchors, link definitions and
-                                 \`references\` that follow from the rest
+  spec-spec fix [dir]            Number the rows marked ?, and write the anchors,
+                                 link definitions and \`references\`
   spec-spec outline [dir]        Show the module tree and the open questions
+  spec-spec show <KEY> [dir]     Print everything that binds one module
   spec-spec closure <KEY> [dir]  List the files to read for work on one module
+  spec-spec coverage <path>...   Find where code and tests cite rows, and the
+                                 rows that nothing cites
+  spec-spec diff <ref> [dir]     Compare the spec with a git revision, row by row
   spec-spec export [dir]         Print the whole spec as JSON
 
   dir is the directory of the spec's root module. Without it, spec-spec looks
@@ -38,6 +45,21 @@ function check(root: string): number {
   const failures = spec.reports.length;
   write(`${spec.modules.length} modules, ${rows} rows: ${failures === 0 ? "no failures" : failures === 1 ? "1 failure" : `${failures} failures`}`);
   return failures > 0 ? 1 : 0;
+}
+
+/** Reads the spec in `root` as it was at a git revision. */
+function revision(root: string, ref: string): Spec {
+  try {
+    const git = (...args: string[]) => execFileSync("git", ["-C", root, ...args], { maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "pipe"] });
+    const top = git("rev-parse", "--show-toplevel").toString().trim();
+    const path = relative(realpathSync(top), realpathSync(root)) || ".";
+    const copy = mkdtempSync(join(tmpdir(), "spec-spec-"));
+    execFileSync("tar", ["-x", "-C", copy], { input: execFileSync("git", ["-C", top, "archive", ref, "--", path], { maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "pipe"] }) });
+    return loadSpec(join(copy, path));
+  } catch (error) {
+    if (error instanceof SpecError) throw error;
+    throw new SpecError(`cannot read the spec at ${ref}: ${(error as Error).message.split("\n")[0]}`);
+  }
 }
 
 function main(argv: string[]): number {
@@ -73,6 +95,36 @@ function main(argv: string[]): number {
       if (!rest[0]) throw new UsageError("closure needs the key of a module");
       for (const file of closure(loadSpec(root(1)), rest[0])) write(show(file));
       return 0;
+    }
+    case "show": {
+      if (!rest[0]) throw new UsageError("show needs the key of a module");
+      write(showModule(loadSpec(root(1)), rest[0]));
+      return 0;
+    }
+    case "coverage": {
+      if (rest.length === 0) throw new UsageError("coverage needs at least one file or directory to scan");
+      const result = coverage(loadSpec(findRoot(".")), rest);
+      const wrong = result.citations.filter((citation) => citation.problem);
+      for (const citation of wrong) write(`${show(citation.file)}:${citation.line}: cites ${citation.id}, which ${citation.problem}`);
+      if (result.uncited.length > 0) write("Not cited:");
+      for (const row of result.uncited) write(`  ${row.id}  ${row.cells[row.cells.length > 1 && row.kind === "requirement" ? 1 : 0]}`);
+      write(`${result.rows - result.uncited.length} of ${result.rows} rows in force are cited; ${wrong.length} wrong ${wrong.length === 1 ? "citation" : "citations"}`);
+      return wrong.length > 0 ? 1 : 0;
+    }
+    case "diff": {
+      if (!rest[0]) throw new UsageError("diff needs a git revision, such as main");
+      const dir = root(1);
+      const changes = diffSpecs(revision(dir, rest[0]), loadSpec(dir));
+      for (const change of changes) {
+        const sign = { added: "+", removed: "-", reworded: "~", module: "*" }[change.what];
+        write(`${sign} ${change.id}${change.failure ? "  [not retired]" : ""}`);
+        if (change.before !== null) write(`    was: ${change.before}`);
+        if (change.after !== null) write(`    now: ${change.after}`);
+      }
+      const failures = changes.filter((change) => change.failure);
+      for (const change of failures) write(`${change.failure} [FORM-056]`);
+      write(`${changes.length} ${changes.length === 1 ? "change" : "changes"} since ${rest[0]}`);
+      return failures.length > 0 ? 1 : 0;
     }
     case "export":
       write(JSON.stringify(exportSpec(loadSpec(root(0))), null, 2));

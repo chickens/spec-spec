@@ -1,6 +1,6 @@
 ---
-key: RDR
-references: [LINK, RL, STAT, HOP]
+key: REDIRECT
+references: [LINKS, LIMIT, STATS, HOP]
 ---
 
 # Redirect
@@ -18,10 +18,10 @@ What a visitor gets when they follow a short URL. This is the part of Hop that t
 
 | ID | Term | Meaning |
 | --- | --- | --- |
-| <a id="RDR-T01"></a>RDR-T01 | Redirect request | A request for a path of exactly one segment that is not a reserved slug ([LINK-016]) |
-| <a id="RDR-T02"></a>RDR-T02 | The link | The link whose slug equals that segment, once [LINK-015] has been applied |
-| <a id="RDR-T03"></a>RDR-T03 | Gone page | The page that says a link no longer works |
-| <a id="RDR-T04"></a>RDR-T04 | Not-found page | The page that says there is no such link |
+| <a id="REDIRECT-T01"></a>REDIRECT-T01 | Redirect request | A request for a path of exactly one segment that is not a reserved slug ([LINKS-016]) |
+| <a id="REDIRECT-T02"></a>REDIRECT-T02 | The link | The link whose slug equals the segment of a redirect request, once [LINKS-015] has been applied |
+| <a id="REDIRECT-T03"></a>REDIRECT-T03 | Gone page | The page that says a link no longer works |
+| <a id="REDIRECT-T04"></a>REDIRECT-T04 | Not-found page | The page that says there is no such link |
 
 ## Requirements
 
@@ -29,80 +29,88 @@ What a visitor gets when they follow a short URL. This is the part of Hop that t
 
 | ID | When | Requirement |
 | --- | --- | --- |
-| <a id="RDR-001"></a>RDR-001 | The method is `GET` or `HEAD`, and the link is active | Hop answers `302` with `Location` set to the target exactly as stored, `Cache-Control: no-store`, and no body |
-| <a id="RDR-002"></a>RDR-002 | The method is `GET` or `HEAD`, and the link is expired or disabled | Hop answers `410` with `Cache-Control: no-store` and the gone page |
-| <a id="RDR-003"></a>RDR-003 | The method is `GET` or `HEAD`, and the link does not exist or the segment is not a valid slug | Hop answers `404` with `Cache-Control: no-store` and the not-found page |
-| <a id="RDR-004"></a>RDR-004 | The method is any other | Hop answers `405` with `Allow: GET, HEAD` and no body |
+| <a id="REDIRECT-001"></a>REDIRECT-001 | The method is `GET` or `HEAD`, and the link is active | Hop answers `302` with `Location` set to the target exactly as stored, `Cache-Control: no-store`, and no body |
+| <a id="REDIRECT-002"></a>REDIRECT-002 | The method is `GET` or `HEAD`, and the link is expired or disabled | Hop answers `410` with `Cache-Control: no-store` and the gone page |
+| <a id="REDIRECT-003"></a>REDIRECT-003 | The method is `GET` or `HEAD`, and the link does not exist or the segment is not a valid slug | Hop answers `404` with `Cache-Control: no-store` and the not-found page |
+| <a id="REDIRECT-004"></a>REDIRECT-004 | The method is any other | Hop answers `405` with `Allow: GET, HEAD` and no body |
 
 | ID | Requirement |
 | --- | --- |
-| <a id="RDR-005"></a>RDR-005 | A redirect request ([RDR-T01]) is answered as [RDR-001] to [RDR-004] say, unless [RDR-013] or [RL-006] applies |
-| <a id="RDR-006"></a>RDR-006 | A `HEAD` request is answered as the same `GET` request would be, without the body |
-| <a id="RDR-007"></a>RDR-007 | A `GET` request for the path `/` is answered with a `302` to `/app/` |
+| <a id="REDIRECT-005"></a>REDIRECT-005 | A redirect request ([REDIRECT-T01]) is answered as [REDIRECT-001] to [REDIRECT-004] say, unless [REDIRECT-013] or [LIMIT-002] applies |
+| <a id="REDIRECT-006"></a>REDIRECT-006 | A `HEAD` request is answered as the same `GET` request would be, without the body |
+| <a id="REDIRECT-007"></a>REDIRECT-007 | A `GET` request for the path `/` is answered with a `302` to `/app/` |
 
 ### Pages
 
 | ID | Requirement |
 | --- | --- |
-| <a id="RDR-008"></a>RDR-008 | The gone page and the not-found page are complete HTML documents of at most 2 kB |
-| <a id="RDR-009"></a>RDR-009 | Each page says in one sentence what has happened, and names the company |
+| <a id="REDIRECT-008"></a>REDIRECT-008 | The gone page and the not-found page are complete HTML documents of at most 2 kB |
+| <a id="REDIRECT-009"></a>REDIRECT-009 | The gone page and the not-found page each say in one sentence what has happened, and name the company |
 
 ### Speed and resilience
 
 | ID | Requirement |
 | --- | --- |
-| <a id="RDR-010"></a>RDR-010 | 99% of the responses under [RDR-001] are sent within 25 milliseconds of the request arriving, measured at the server |
-| <a id="RDR-020"></a>RDR-020 | [RDR-010] holds with 2 CPU cores and 1 GB of memory, under 200 requests a second sustained for five minutes across 10,000 links |
-| <a id="RDR-011"></a>RDR-011 | A change to the state of a link shows in the responses within 5 seconds |
-| <a id="RDR-012"></a>RDR-012 | If visits ([STAT-002]) cannot be recorded, redirects continue and the failure is logged |
-| <a id="RDR-013"></a>RDR-013 | When Hop cannot reach its database to learn the state of a link, it answers `503` with `Retry-After: 5` and no body |
+| <a id="REDIRECT-011"></a>REDIRECT-011 | A change to the state of a link shows in the responses to redirect requests within 5 seconds |
+
+| ID | When | Requirement |
+| --- | --- | --- |
+| <a id="REDIRECT-010"></a>REDIRECT-010 | Hop has 2 CPU cores and 1 GB of memory, under 200 requests a second sustained for five minutes across 10,000 links | 99% of the responses under [REDIRECT-001] are sent within 25 milliseconds of the request arriving, measured at the server |
+| <a id="REDIRECT-012"></a>REDIRECT-012 | Visits ([STATS-002]) cannot be recorded | Redirects continue and the failure is logged |
+| <a id="REDIRECT-013"></a>REDIRECT-013 | Hop cannot reach its database to learn the state of a link | Hop answers `503` with `Retry-After: 5` and no body |
 
 ### Limits
 
 | ID | Requirement |
 | --- | --- |
-| <a id="RDR-014"></a>RDR-014 | Redirect requests are rate limited as the Rate limiting module ([RL]) specifies |
-| <a id="RDR-015"></a>RDR-015 | `limit` ([RL-001]) is 120 requests |
-| <a id="RDR-016"></a>RDR-016 | `window` ([RL-002]) is 60 seconds |
-| <a id="RDR-017"></a>RDR-017 | The client ([RL-003]) is the address of the original client, as the reverse proxy reports it ([HOP-006]) |
-| <a id="RDR-018"></a>RDR-018 | `headers` ([RL-004]) is no |
-| <a id="RDR-019"></a>RDR-019 | A redirect request that [RL-006] refuses is answered with `Cache-Control: no-store` and no body |
+| <a id="REDIRECT-014"></a>REDIRECT-014 | Redirect requests are rate limited ([LIMIT]) with `limit` ([LIMIT-T03]) 120, `window` ([LIMIT-T04]) 60 and `headers` ([LIMIT-T06]) off |
+| <a id="REDIRECT-015"></a>REDIRECT-015 | The client ([LIMIT-T05]) of a redirect request is the address of the original client, as the reverse proxy reports it ([HOP-006]) |
+| <a id="REDIRECT-016"></a>REDIRECT-016 | A redirect request that [LIMIT-002] refuses is answered with `Cache-Control: no-store` and no body |
 
 ## Must not
 
 | ID | Must not |
 | --- | --- |
-| <a id="RDR-N01"></a>RDR-N01 | Put in either page a script, a resource loaded from elsewhere, or a link other than one to the company's home page |
-| <a id="RDR-N02"></a>RDR-N02 | Delay or prevent a redirect in order to count a visit |
-| <a id="RDR-N03"></a>RDR-N03 | Redirect on information older than [RDR-011] allows |
+| <a id="REDIRECT-N01"></a>REDIRECT-N01 | Neither the gone page nor the not-found page contains a script, a resource loaded from elsewhere, or a link other than one to the company's home page |
+| <a id="REDIRECT-N02"></a>REDIRECT-N02 | Counting a visit never delays or prevents a redirect |
+| <a id="REDIRECT-N03"></a>REDIRECT-N03 | Hop never redirects on information older than [REDIRECT-011] allows |
 
 ## Scenarios
 
 | ID | Given | When | Expected | Exercises |
 | --- | --- | --- | --- | --- |
-| <a id="RDR-S01"></a>RDR-S01 | An active link with the slug `spring-sale` | A visitor requests `GET /Spring-Sale` | `302`, with `Location` equal to the target | [RDR-001], [LINK-015] |
-| <a id="RDR-S02"></a>RDR-S02 | The same link, disabled four seconds ago | A visitor requests it six seconds after it was disabled | `410` and the gone page | [RDR-002], [RDR-011] |
-| <a id="RDR-S03"></a>RDR-S03 | A database that cannot be reached | A visitor requests any short URL | `503` with `Retry-After: 5`, and no redirect | [RDR-013], [RDR-N03] |
+| <a id="REDIRECT-S01"></a>REDIRECT-S01 | An active link with the slug `spring-sale` | A visitor requests `GET /Spring-Sale` | `302`, with `Location` equal to the target | [REDIRECT-001], [LINKS-015] |
+| <a id="REDIRECT-S02"></a>REDIRECT-S02 | A link with the slug `spring-sale` that a member has disabled | A visitor requests `GET /spring-sale` six seconds after it was disabled | `410` and the gone page | [REDIRECT-002], [REDIRECT-011] |
+| <a id="REDIRECT-S03"></a>REDIRECT-S03 | A database that cannot be reached | A visitor requests any short URL | `503` with `Retry-After: 5`, and no redirect | [REDIRECT-013], [REDIRECT-N03] |
+
+## Why
+
+| Row | Why |
+| --- | --- |
+| [REDIRECT-001] | A temporary, uncached redirect means every visit reaches Hop, where it can be counted, and a disabled link stops working at once |
+| [REDIRECT-014] | A visitor's browser has no use for the rate limit headers, and a redirect says nothing it does not need to |
+| [REDIRECT-N02] | Visitors came for the target, and the count is the company's concern, not theirs |
 
 ## Open questions
 
 None
 
 [HOP-006]: ../SPEC.md#HOP-006
-[LINK-015]: ../links/SPEC.md#LINK-015
-[LINK-016]: ../links/SPEC.md#LINK-016
-[RDR-001]: #RDR-001
-[RDR-002]: #RDR-002
-[RDR-004]: #RDR-004
-[RDR-010]: #RDR-010
-[RDR-011]: #RDR-011
-[RDR-013]: #RDR-013
-[RDR-N03]: #RDR-N03
-[RDR-T01]: #RDR-T01
-[RL]: ../rate-limit/SPEC.md
-[RL-001]: ../rate-limit/SPEC.md#RL-001
-[RL-002]: ../rate-limit/SPEC.md#RL-002
-[RL-003]: ../rate-limit/SPEC.md#RL-003
-[RL-004]: ../rate-limit/SPEC.md#RL-004
-[RL-006]: ../rate-limit/SPEC.md#RL-006
-[STAT-002]: ../analytics/SPEC.md#STAT-002
+[LIMIT]: ../rate-limit/SPEC.md
+[LIMIT-002]: ../rate-limit/SPEC.md#LIMIT-002
+[LIMIT-T03]: ../rate-limit/SPEC.md#LIMIT-T03
+[LIMIT-T04]: ../rate-limit/SPEC.md#LIMIT-T04
+[LIMIT-T05]: ../rate-limit/SPEC.md#LIMIT-T05
+[LIMIT-T06]: ../rate-limit/SPEC.md#LIMIT-T06
+[LINKS-015]: ../links/SPEC.md#LINKS-015
+[LINKS-016]: ../links/SPEC.md#LINKS-016
+[REDIRECT-001]: #REDIRECT-001
+[REDIRECT-002]: #REDIRECT-002
+[REDIRECT-004]: #REDIRECT-004
+[REDIRECT-011]: #REDIRECT-011
+[REDIRECT-013]: #REDIRECT-013
+[REDIRECT-014]: #REDIRECT-014
+[REDIRECT-N02]: #REDIRECT-N02
+[REDIRECT-N03]: #REDIRECT-N03
+[REDIRECT-T01]: #REDIRECT-T01
+[STATS-002]: ../stats/SPEC.md#STATS-002

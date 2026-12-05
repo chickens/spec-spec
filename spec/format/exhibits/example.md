@@ -40,13 +40,19 @@ Takes payment for an order. Money is involved, so nothing here is left to chance
 
 | ID | Must not |
 | --- | --- |
-| <a id="PAY-N01"></a>PAY-N01 | Store a card number ([SHOP-N02]) |
+| <a id="PAY-N01"></a>PAY-N01 | A card number is never stored ([SHOP-N02]) |
 
 ## Scenarios
 
 | ID | Given | When | Expected | Exercises |
 | --- | --- | --- | --- | --- |
 | <a id="PAY-S01"></a>PAY-S01 | An unpaid order | The customer pays twice in one second | One charge is made | [PAY-001] |
+
+## Why
+
+| Row | Why |
+| --- | --- |
+| [PAY-001] | A customer who is charged twice loses trust at once |
 
 ## Open questions
 

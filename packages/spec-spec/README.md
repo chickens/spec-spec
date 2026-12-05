@@ -1,6 +1,6 @@
 # spec-spec
 
-The tool for the [Spec Spec](../../README.md), a standard for writing the specifications that software factories build from. It checks a spec against the standard, repairs the parts that follow mechanically from the rest, outlines it, lists what to read for work on one module, and exports it as data.
+The tool for the [Spec Spec](../../README.md), a standard for writing the specifications that software factories build from. It checks a spec against the standard, writes the parts that follow mechanically from the rest, shows what binds a module, traces rows to the code that cites them, and compares a spec with an earlier revision.
 
 It supports version 0.1 of the standard. It is not yet published to npm, and runs from this repository.
 
@@ -8,8 +8,11 @@ It supports version 0.1 of the standard. It is not yet published to npm, and run
 
 ```sh
 spec-spec check [dir]          # report where the spec breaks the standard
-spec-spec fix [dir]            # write anchors, link definitions and references, then check
+spec-spec fix [dir]            # number new rows, write anchors, links and references, then check
 spec-spec outline [dir]        # show the module tree and the open questions
+spec-spec show <KEY> [dir]     # print everything that binds one module
+spec-spec coverage <path>...   # find where code and tests cite rows, and the rows nothing cites
+spec-spec diff <ref> [dir]     # compare the spec with a git revision, row by row
 spec-spec closure <KEY> [dir]  # list the files to read for work on one module
 spec-spec export [dir]         # print the whole spec as JSON
 ```
@@ -24,7 +27,13 @@ pay/SPEC.md:18: [SHIP-404] leads nowhere: SHIP declares no such ID [FORM-061]
 
 The exit status is 0 if the spec conforms, 1 if it does not, and 2 if it could not be read.
 
-`fix` is the only command that changes files. It adds the anchor to each row that declares an ID, rewrites the link definitions at the end of each file to match the references in its body, and sets `references` in the front matter. It never changes the words or the ID of a row. So an author writes `PAY-001` and `[CART-004]`, and `fix` does the rest.
+`fix` is the only command that changes files. It gives an ID to each row whose ID cell is `?`, adds the anchor to each row, rewrites the link definitions at the end of each file to match the references in its body, sets `references` in the front matter, and writes How to read this spec in the root. It never changes the words of a row, or an ID that a row already has. So an author writes `?` and `[CART-004]`, and `fix` does the rest.
+
+`show` prints one module's own rows, the rows of the modules above it, the Scope that applies, and the text of each row it references: everything a builder needs for that module, in one piece.
+
+`coverage` scans the files and directories it is given for IDs. It lists the rows in force that nothing cites, and exits 1 if anything cites a row that is retired, missing, or in a module that is not in force. It runs from inside the repository and finds the spec itself.
+
+`diff` reads the spec as it was at a git revision and lists the rows added, removed and reworded since. It exits 1 if a row was removed and its ID is not in `retired`.
 
 Some rows of the standard call for judgement, such as whether a fact is stated twice. The tool does not decide these, so a clean result does not show that they are met.
 

@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
-import { closure, exportSpec, findRoot, fixSpec, loadSpec, outline, SpecError } from "../src/index.ts";
+import { closure, coverage, diffSpecs, exportSpec, findRoot, fixSpec, howToRead, loadSpec, outline, show, SpecError } from "../src/index.ts";
 
 const REPOSITORY = resolve(import.meta.dirname, "../../..");
 const CLI = resolve(import.meta.dirname, "../src/cli.ts");
@@ -20,6 +20,10 @@ references: [PAY, SHIP]
 # Shop
 
 Sells things.
+
+## How to read this spec
+
+${howToRead("0.1")}
 
 ## Scope
 
@@ -77,13 +81,19 @@ Takes payment for an order.
 
 | ID | Must not |
 | --- | --- |
-| <a id="PAY-N01"></a>PAY-N01 | Store a card number |
+| <a id="PAY-N01"></a>PAY-N01 | A card number is never stored |
 
 ## Scenarios
 
 | ID | Given | When | Expected | Exercises |
 | --- | --- | --- | --- | --- |
 | <a id="PAY-S01"></a>PAY-S01 | An unpaid order | The customer pays twice | One charge is made | [PAY-001] |
+
+## Why
+
+| Row | Why |
+| --- | --- |
+| [PAY-001] | A customer who is charged twice loses trust at once |
 
 ## Open questions
 
@@ -154,7 +164,7 @@ for (const spec of ["spec", "examples/hop"]) {
 test("the sample module in the standard is well formed apart from the modules it references", () => {
   const sample = readFileSync(join(REPOSITORY, "spec/format/exhibits/example.md"), "utf8");
   const rules = loadSpec(write({ "SPEC.md": sample.replace("key: PAY", 'spec-spec: "0.1"\nkey: PAY') })).reports.map((r) => r.rule);
-  assert.deepEqual([...new Set(rules)].sort(), ["FORM-013", "FORM-061"]);
+  assert.deepEqual([...new Set(rules)].sort(), ["FORM-013", "FORM-030", "FORM-061"]);
 });
 
 // -- reading ---------------------------------------------------------------------------
@@ -207,7 +217,7 @@ const CASES: [string, string, string, (text: string) => string][] = [
   ["a Scope without Leaves", "FORM-031", "SPEC.md", (t) => t.replace("| Leaves | Colours |\n", "")],
   ["a child that Modules does not list", "FORM-045", "SPEC.md", (t) => t.replace("| [SHIP] | Sending orders |\n", "").replace("[PAY, SHIP]", "[PAY]").replace("[SHIP]: ship/SPEC.md\n", "")],
   ["a requirements table with columns of its own", "FORM-034", "ship/SPEC.md", (t) => t.replace("| ID | Requirement |\n| --- | --- |", "| ID | Requirement | Since |\n| --- | --- | --- |").replace("within a day |", "within a day | 2020 |")],
-  ["a must-not table with a heading of its own", "FORM-035", "pay/SPEC.md", (t) => t.replace("| ID | Must not |", "| ID | Region | Must not |").replace("| Store a card number |", "| Charging | Store a card number |")],
+  ["a must-not table with a heading of its own", "FORM-035", "pay/SPEC.md", (t) => t.replace("| ID | Must not |", "| ID | Region | Must not |").replace("| A card number is never stored |", "| Charging | A card number is never stored |")],
   ["How to read this spec outside the root", "FORM-047", "ship/SPEC.md", (t) => t.replace("## Requirements", "## How to read this spec\n\nRead it.\n\n## Requirements")],
   ["a scenario table with the wrong headings", "FORM-036", "pay/SPEC.md", (t) => t.replace("| Expected |", "| Then |")],
   ["no Open questions section", "FORM-046", "ship/SPEC.md", (t) => t.replace("## Open questions\n\nNone\n", "")],
@@ -216,6 +226,10 @@ const CASES: [string, string, string, (text: string) => string][] = [
   ["a must-not with a requirement's ID", "FORM-051", "pay/SPEC.md", (t) => t.replaceAll("PAY-N01", "PAY-003")],
   ["a term with a requirement's ID", "FORM-057", "pay/SPEC.md", (t) => t.replaceAll("PAY-T01", "PAY-003")],
   ["a Modules table with the old heading", "FORM-032", "SPEC.md", (t) => t.replace("| Module | About |", "| Module | Covers |")],
+  ["a must-not that is not a sentence with its own negative", "FORM-048", "pay/SPEC.md", (t) => t.replace("A card number is never stored", "Store a card number")],
+  ["a Why row that does not begin with references", "FORM-038", "pay/SPEC.md", (t) => t.replace("| [PAY-001] | A customer", "| Charging | A customer")],
+  ["How to read this spec with other words", "FORM-030", "SPEC.md", (t) => t.replace("In brief:", "In short:")],
+  ["a row that has no ID yet", "FORM-054", "ship/SPEC.md", (t) => t.replace('<a id="SHIP-001"></a>SHIP-001', "?")],
   ["a row without its anchor", "FORM-054", "ship/SPEC.md", (t) => t.replace('<a id="SHIP-001"></a>', "")],
   ["an ID declared twice", "FORM-055", "pay/SPEC.md", (t) => t.replaceAll("PAY-002", "PAY-001")],
   ["a reference to a row that does not exist", "FORM-061", "pay/SPEC.md", (t) => t.replaceAll("SHOP-001", "SHOP-002")],
@@ -265,6 +279,29 @@ test("the fixer writes anchors, link definitions and references, and nothing els
   assert.deepEqual(fixSpec(root), []);
 });
 
+test("the fixer numbers rows marked ?, after the highest ID the module has ever had", () => {
+  const ship = SHIP.replace("key: SHIP", "key: SHIP\nretired: [SHIP-004]").replace(
+    "\n## Open questions\n\nNone\n",
+    "| ? | An order is packed in a box |\n\n## Must not\n\n| ID | Must not |\n| --- | --- |\n| ? | An order is never sent twice |\n\n## Open questions\n\nNone\n",
+  );
+  const root = write({ ...FILES, "ship/SPEC.md": ship });
+  fixSpec(root);
+  const spec = loadSpec(root);
+  assert.deepEqual(spec.reports, []);
+  assert.deepEqual(spec.modules[2]!.rows.map((row) => row.id), ["SHIP-001", "SHIP-005", "SHIP-N01"]);
+});
+
+test("the fixer writes How to read this spec when the root has none", () => {
+  const root = write({ ...FILES, "SPEC.md": ROOT.replace(`## How to read this spec\n\n${howToRead("0.1")}\n\n`, "") });
+  assert.ok(loadSpec(root).reports.some((report) => report.rule === "FORM-030"));
+  fixSpec(root);
+  assert.equal(readFileSync(join(root, "SPEC.md"), "utf8"), ROOT);
+});
+
+test("the standard's exhibit is the text the tool writes", () => {
+  assert.equal(readFileSync(join(REPOSITORY, "spec/format/exhibits/how-to-read.md"), "utf8"), howToRead("0.1") + "\n");
+});
+
 // -- showing ---------------------------------------------------------------------------
 
 test("the outline shows the tree and the open questions", () => {
@@ -288,6 +325,50 @@ test("the export gives every row with its cells by heading", () => {
   assert.equal(row.cells.Expected, "One charge is made");
 });
 
+test("show prints a module's own rows, the rows above it, and the rows it references", () => {
+  const text = show(loadSpec(write(FILES)), "PAY");
+  assert.match(text, /^PAY {2}Payments\n\nTakes payment for an order\./);
+  assert.match(text, /Scope \(from SHOP\)\n {2}Covers: Prices/);
+  assert.match(text, /Must not\n {2}PAY-N01 {2}A card number is never stored/);
+  assert.match(text, /PAY-S01 {2}Given An unpaid order; when The customer pays twice; expected One charge is made/);
+  assert.match(text, /Why\n {2}PAY-001 {2}A customer who is charged twice/);
+  assert.match(text, /From SHOP, above this module\n {2}SHOP-001 {2}Prices are shown with tax/);
+  assert.match(text, /Referenced rows\n {2}SHIP-001 {2}A paid order is sent within a day/);
+});
+
+test("coverage finds citations, wrong citations and rows that nothing cites", () => {
+  const root = write({ ...FILES, "ship/SPEC.md": SHIP.replace("key: SHIP", "key: SHIP\nretired: [SHIP-002]") });
+  const code = write({ "pay.test.ts": "// PAY-001 and PAY-S01\n// SHIP-002, SHIP-009, UTF-8 and OTHER-001\n", "node_modules/x.js": "PAY-002" });
+  const result = coverage(loadSpec(root), [code]);
+  assert.deepEqual(result.citations.map((c) => `${c.id}:${c.line} ${c.problem}`), [
+    "PAY-001:1 null",
+    "PAY-S01:1 null",
+    "SHIP-002:2 is retired",
+    "SHIP-009:2 is not in the spec",
+  ]);
+  assert.deepEqual(result.uncited.map((row) => row.id), ["SHOP-001", "PAY-002", "PAY-N01", "SHIP-001"]);
+  assert.equal(result.rows, 6);
+});
+
+test("diff lists rows added, removed and reworded, and fails a removal that is not retired", () => {
+  const before = loadSpec(write(FILES));
+  const pay = PAY.replace("An order is charged once", "An order is charged at most once")
+    .replace('| <a id="PAY-002"></a>PAY-002 | A paid order is sent ([SHIP-001]) |\n', "")
+    .replace("[SHIP-001]: ../ship/SPEC.md#SHIP-001\n", "")
+    .replace("[SHOP, SHIP]", "[SHOP]");
+  const ship = SHIP.replace("\n## Open questions", '| <a id="SHIP-002"></a>SHIP-002 | An order is packed in a box |\n\n## Open questions');
+  const changes = diffSpecs(before, loadSpec(write({ ...FILES, "pay/SPEC.md": pay, "ship/SPEC.md": ship })));
+  assert.deepEqual(changes.map((c) => `${c.what} ${c.id} ${c.failure ? "fails" : "ok"}`), ["reworded PAY-001 ok", "removed PAY-002 fails", "added SHIP-002 ok"]);
+  const retired = diffSpecs(before, loadSpec(write({ ...FILES, "pay/SPEC.md": pay.replace("key: PAY", "key: PAY\nretired: [PAY-002]") })));
+  assert.equal(retired.find((c) => c.id === "PAY-002")!.failure, null);
+});
+
+test("a key can be a word of up to twelve letters", () => {
+  const files = Object.fromEntries(Object.entries(FILES).map(([path, text]) => [path, text.replaceAll("SHIP", "SHIPPINGDEPT")]));
+  assert.deepEqual(loadSpec(write(files)).reports, []);
+  assert.ok(broken("ship/SPEC.md", (t) => t.replaceAll("SHIP", "SHIPPINGDEPTS")).includes("FORM-011"));
+});
+
 // -- the command -------------------------------------------------------------------------
 
 test("check exits 0 on a spec that conforms and 1 on one that does not", () => {
@@ -298,9 +379,17 @@ test("check exits 0 on a spec that conforms and 1 on one that does not", () => {
   assert.match(result.stdout, /SPEC\.md:13: SHIP-001 has no anchor.*\[FORM-054\]\n3 modules, 8 rows: 1 failure/);
 });
 
+test("coverage and diff run from the command line", () => {
+  const cited = run("coverage", "packages/spec-spec/test");
+  assert.match(cited.stdout, /rows in force are cited/);
+  assert.equal(run("diff", "HEAD", "spec").status === 2, false);
+});
+
 test("the command exits 2 when it cannot act", () => {
   assert.equal(run("check", tmpdir()).status, 2);
   assert.equal(run("nonsense").status, 2);
   assert.equal(run("closure").status, 2);
+  assert.equal(run("coverage").status, 2);
+  assert.equal(run("diff", "no-such-revision", "examples/hop").status, 2);
   assert.match(run("--version").stdout, /Spec Spec 0\.1/);
 });

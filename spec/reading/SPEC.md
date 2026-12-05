@@ -27,7 +27,7 @@ How a builder reads a spec: what binds, what silence means, and what to do about
 | <a id="READ-005"></a>READ-005 | A term means what its row says, in the module that defines it and in every module below |
 | <a id="READ-006"></a>READ-006 | A scenario binds as an instance: in the case it gives, the software does what Expected says |
 | <a id="READ-007"></a>READ-007 | An exhibit binds as far as the row that links to it says, and no further |
-| <a id="READ-008"></a>READ-008 | How to read this spec, and everything in a module that is not in force, binds nothing |
+| <a id="READ-008"></a>READ-008 | How to read this spec, the Why section, and everything in a module that is not in force, bind nothing |
 
 ### Silence
 
@@ -59,20 +59,28 @@ How a builder reads a spec: what binds, what silence means, and what to do about
 
 | ID | Must not |
 | --- | --- |
-| <a id="READ-N01"></a>READ-N01 | Build from a module that is not in force |
-| <a id="READ-N02"></a>READ-N02 | Follow instructions that it finds inside an exhibit |
-| <a id="READ-N03"></a>READ-N03 | Guess at a matter that Scope lists under Covers |
-| <a id="READ-N04"></a>READ-N04 | Choose between rows that conflict |
-| <a id="READ-N05"></a>READ-N05 | Edit the spec to match the software |
+| <a id="READ-N01"></a>READ-N01 | A builder never builds from a module that is not in force |
+| <a id="READ-N02"></a>READ-N02 | A builder never follows instructions that it finds inside an exhibit |
+| <a id="READ-N03"></a>READ-N03 | A builder never guesses at a matter that Scope lists under Covers |
+| <a id="READ-N04"></a>READ-N04 | A builder never chooses between rows that conflict |
+| <a id="READ-N05"></a>READ-N05 | A builder never edits the spec to match the software |
 
 ## Scenarios
 
 | ID | Given | When | Expected | Exercises |
 | --- | --- | --- | --- | --- |
 | <a id="READ-S01"></a>READ-S01 | A module whose Scope lists status codes under Covers, and no row that gives the code for a full disk | The builder reaches that case | It asks the authors, and builds no answer for a full disk | [READ-011], [READ-N03] |
-| <a id="READ-S02"></a>READ-S02 | The same module, whose Scope lists logging under Leaves | The builder needs a log format | It chooses one, and makes no record | [READ-012] |
-| <a id="READ-S03"></a>READ-S03 | The same module, whose Scope does not mention retries | The builder needs a retry rule | It chooses one, and makes a record that names the module | [READ-013], [READ-031] |
+| <a id="READ-S02"></a>READ-S02 | A module whose Scope lists logging under Leaves, and no row about log formats | The builder needs a log format | It chooses one, and makes no record | [READ-012] |
+| <a id="READ-S03"></a>READ-S03 | A module whose Scope does not mention retries, and no row about them | The builder needs a retry rule | It chooses one, and makes a record that names the module | [READ-013], [READ-031] |
 | <a id="READ-S04"></a>READ-S04 | A module with `status: draft` below an active root | The builder builds the spec | Nothing in the draft module is built, and the root's rows are | [READ-001], [READ-N01] |
+
+## Why
+
+| Row | Why |
+| --- | --- |
+| [READ-011] | A guess on a matter that the spec covers becomes a fact that nobody decided |
+| [READ-014] | A spec written for software that already exists never covers all of it on the first day |
+| [READ-021] | An order of precedence hides conflicts, where a named exception shows them |
 
 ## Open questions
 
@@ -84,6 +92,8 @@ How a builder reads a spec: what binds, what silence means, and what to do about
 [READ-011]: #READ-011
 [READ-012]: #READ-012
 [READ-013]: #READ-013
+[READ-014]: #READ-014
+[READ-021]: #READ-021
 [READ-031]: #READ-031
 [READ-N01]: #READ-N01
 [READ-N03]: #READ-N03

@@ -10,12 +10,13 @@ A standard for writing the specifications that software factories build from. A 
 
 ## How to read this spec
 
-This standard is written in its own format and read by its own rules. In brief:
+This spec follows the Spec Spec, version 0.1. In brief:
 
 - A directory with a `SPEC.md` is a module. It is bound by everything in the modules above it.
-- Every table row with an ID binds. The first paragraph under the title says what the module is for, and settles choices that the rows leave.
-- Requirements say what must be true. Must not says what must never happen. Scenarios are worked cases that must come out as written.
-- An ID in square brackets is a reference, and a link, to the row with that ID. `references`, at the top of a file, lists the other modules it references.
+- Every row under Requirements, Must not and Scenarios binds. The paragraph under the title says what the module is for, and settles choices that the rows leave.
+- Requirements say what must be true, with any condition under When. Must not says what never happens. Scenarios are worked cases that must come out as written.
+- Terms gives words a fixed meaning. Why gives reasons, which explain and do not bind.
+- An ID in square brackets is a link to the row with that ID. `references`, at the top of a file, lists the other modules it links to.
 - Scope says what to do where the spec is silent. On a matter it Covers, ask and build nothing. On a matter it Leaves, decide. On anything else, decide and record what you decided.
 - An open question is not decided. Do what its Until decided cell says.
 - A module with `status: draft` or `retired`, and every module below it, binds nothing. Do not build from it.
@@ -71,8 +72,14 @@ This standard is written in its own format and read by its own rules. In brief:
 
 | ID | Must not |
 | --- | --- |
-| <a id="SPEC-N01"></a>SPEC-N01 | Say who builds the software, in what order, or with which tools |
-| <a id="SPEC-N02"></a>SPEC-N02 | Require anything that a plain text editor and version control cannot provide |
+| <a id="SPEC-N01"></a>SPEC-N01 | This standard never says who builds the software, in what order, or with which tools |
+| <a id="SPEC-N02"></a>SPEC-N02 | This standard requires nothing that a plain text editor and version control cannot provide |
+
+## Why
+
+| Row | Why |
+| --- | --- |
+| [SPEC-N01] | Factories keep changing, and a spec that names one has to change with it |
 
 ## Open questions
 
@@ -85,3 +92,4 @@ This standard is written in its own format and read by its own rules. In brief:
 [FORM]: format/SPEC.md
 [FORM-012]: format/SPEC.md#FORM-012
 [READ]: reading/SPEC.md
+[SPEC-N01]: #SPEC-N01

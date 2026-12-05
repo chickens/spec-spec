@@ -52,13 +52,19 @@ Takes payment for an order. Money is involved, so nothing here is left to chance
 
 | ID | Must not |
 | --- | --- |
-| <a id="PAY-N01"></a>PAY-N01 | Store a card number ([SHOP-N02]) |
+| <a id="PAY-N01"></a>PAY-N01 | A card number is never stored ([SHOP-N02]) |
 
 ## Scenarios
 
 | ID | Given | When | Expected | Exercises |
 | --- | --- | --- | --- | --- |
 | <a id="PAY-S01"></a>PAY-S01 | An unpaid order | The customer pays twice in one second | One charge is made | [PAY-001] |
+
+## Why
+
+| Row | Why |
+| --- | --- |
+| [PAY-001] | A customer who is charged twice loses trust at once |
 
 ## Open questions
 
@@ -77,10 +83,11 @@ Reading it from the top:
 - **The intent**, the paragraph under the title, says what the module is for.
 - **Scope** says what silence means. Where the spec says nothing about a matter it covers, the builder asks. What it leaves, the builder chooses. Anything else, the builder chooses and records.
 - **Requirements** say what must be true, **Must not** what must never happen, and **Scenarios** are worked cases that must come out as written. Each row is short, at most 200 characters to a cell, and has an ID that is never changed or reused. Where requirements hold under a condition, the table gains a `When` column, and those are the only two shapes a Requirements table has.
+- **Why** gives the reason for a row. It explains and does not bind, so the rows themselves stay short.
 - **Open questions** are the gaps the authors know about, each with what to do until it is decided.
 - **`[CART-004]`** is a reference to a row in another module. It renders as a link straight to that row, and the checker fails the spec if the row is not there.
 
-The anchors in the ID cells and the link definitions at the end are mechanical: you write `PAY-001` and `[CART-004]`, and `spec-spec fix` writes the rest.
+The anchors in the ID cells and the link definitions at the end are mechanical: you write `?` for a new row's ID and `[CART-004]` for a reference, and `spec-spec fix` numbers the row and writes the rest.
 
 ## In this repository
 
@@ -90,7 +97,7 @@ The anchors in the ID cells and the link definitions at the end are mechanical: 
 | [examples/hop/](examples/hop/README.md) | An example spec for a link shortener, in nine modules. Start at its [reading guide](examples/hop/README.md). |
 | [CHEATSHEET.md](CHEATSHEET.md) | For people: how to set a project up, and what to ask an agent for, with a prompt for each job. |
 | [GUIDE.md](GUIDE.md) | For agents: the standard on one page. |
-| [packages/spec-spec/](packages/spec-spec/README.md) | `spec-spec`, a command-line tool and library in TypeScript that checks a spec, repairs its links, outlines it and exports it as data. |
+| [packages/spec-spec/](packages/spec-spec/README.md) | `spec-spec`, a command-line tool and library in TypeScript that checks a spec, numbers and links its rows, shows what binds a module, and traces rows to the code that cites them. |
 
 ## Checking a spec
 
@@ -100,8 +107,11 @@ The tool needs Node 22.18 or later.
 npm install
 npm run spec-spec -- check spec                 # the standard, checked against itself
 npm run spec-spec -- check examples/hop         # the example
-npm run spec-spec -- fix examples/hop           # write anchors, link definitions and references
+npm run spec-spec -- fix examples/hop           # number new rows, write anchors, links and references
 npm run spec-spec -- outline examples/hop       # the module tree, and every open question
+npm run spec-spec -- show API examples/hop      # everything that binds one module
+npm run spec-spec -- coverage packages          # where code and tests cite rows of the standard
+npm run spec-spec -- diff HEAD~1 spec           # what changed since a git revision, row by row
 npm run spec-spec -- closure API examples/hop   # the files to read for work on one module
 npm run spec-spec -- export examples/hop        # the whole spec as JSON, for other tools
 ```

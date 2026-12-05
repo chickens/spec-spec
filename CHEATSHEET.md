@@ -75,7 +75,7 @@ You get a proposal. Nothing in it binds until you accept it, and whatever it doe
 
 ```text
 Build <module KEY, or everything in force> from spec/. Follow "Building from a
-spec" in the guide. Read the files that `spec-spec closure <KEY>` lists first.
+spec" in the guide. Read what `spec-spec show <KEY>` prints first.
 Cite row IDs in the tests you write, and write a test for every scenario. Do
 not edit the spec. Record in <docs/spec-log.md> every decision the spec left to
 you outside its Scope, and every conflict you find. Finish with what you built,
@@ -105,6 +105,7 @@ change to the spec.
 ```text
 Compare the code with <module KEY> in spec/. For each row in force, say
 whether it is met (and by which test or code), not met, or impossible to tell.
+Start from `spec-spec coverage <src and tests>`, which lists the rows nothing cites.
 Then list what the software does in this area that the spec does not call for.
 Change nothing.
 ```
@@ -115,6 +116,7 @@ Change nothing.
 
 ```text
 Review the changes to spec/ on <branch>. Follow "Changing a spec" in the guide.
+Start from `spec-spec diff <main>`, which lists them by ID.
 Go row by row: added, removed, reworded. Single out anything that changes
 what binds in a few characters: a status, a Scope row, a reworded row that kept
 its ID, an open question that became a requirement. For each, say which modules
@@ -126,8 +128,8 @@ are below it and which rows reference it. Run the checker.
 ```text
 Run `spec-spec outline` and take me through the open questions, one at a
 time: what is undecided, the options, and what each would mean for the
-software. When I decide, write the decision as requirements, remove the
-question, and retire its ID.
+software. When I decide, write the decision as requirements, with my reason
+under Why, remove the question, and retire its ID.
 ```
 
 ### Keep what the agent decided
@@ -169,9 +171,12 @@ The root names the version a spec follows, so nothing changes until you move it.
 
 ```sh
 spec-spec check          # does the spec follow the standard?
-spec-spec fix            # write anchors, link definitions and references, then check
+spec-spec fix            # number new rows, write anchors, links and references, then check
 spec-spec outline        # the module tree, and every open question
+spec-spec show PAY       # everything that binds one module: hand this to an agent
 spec-spec closure PAY    # the files to read for work on one module
+spec-spec coverage src   # where code and tests cite rows, and the rows nothing cites
+spec-spec diff main      # what changed since a git revision, row by row
 spec-spec export         # the whole spec as JSON
 ```
 
@@ -182,13 +187,14 @@ Run them from your repository: they find `spec/` themselves.
 | You write | It means |
 | --- | --- |
 | A directory with a `SPEC.md` | A module: one area of the product. It is bound by the modules above it. |
-| `key: PAY` | The module's key. Every ID in the module starts with it. |
+| `key: PAY` | The module's key, a short word. Every ID in the module starts with it. |
 | `references: [SHOP, CART]` | The other modules this file references, like imports at the top of a source file. |
 | The paragraph under the `#` title | The intent. It settles the choices that the rows leave. |
 | `## Scope`, with `Covers` and `Leaves` | Where the spec is silent: ask about what it covers, choose freely what it leaves, and choose and record the rest. |
 | `## Terms`, row `PAY-T01` | A word with a fixed meaning in this module and the ones below it. |
 | `## Requirements`, row `PAY-012` | Something that must be true. The table is `ID`, `Requirement`, with a `When` column between them where rows hold under a condition. |
-| `## Must not`, row `PAY-N01` | Something that must never happen. |
+| `## Must not`, row `PAY-N01` | Something that never happens, in any situation, written as a full sentence: "A card number is never stored". |
+| `## Why` | A reason for a row. It explains and does not bind. |
 | `## Scenarios`, row `PAY-S01` | A worked case: given, when, expected, and the rows it exercises. |
 | `## Open questions`, row `PAY-Q01` | Undecided. The agent does what `Until decided` says. |
 | `[CART-004]` | A reference, and a link, to that row. `[CART]` references a module. |
@@ -196,6 +202,6 @@ Run them from your repository: they find `spec/` themselves.
 | `retired: [PAY-007]` | IDs of rows that were removed. They are never used again. |
 | `exhibits/` | Images, schemas and data. They bind only as far as the row that links to them says. |
 
-Everything that binds is a table row, with at most 200 characters to a cell. You write the rows; `spec-spec fix` writes the anchors and links.
+Everything that binds is a table row, with at most 200 characters to a cell. You write the rows, with `?` for a new ID; `spec-spec fix` numbers them and writes the anchors and links.
 
 More: the [guide](GUIDE.md), a [worked example](examples/hop/README.md), and the [standard](spec/SPEC.md).

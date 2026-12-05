@@ -4,7 +4,7 @@
  * Every report names the row of the standard that was broken.
  */
 
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { parse as parseYaml } from "yaml";
 
@@ -18,8 +18,37 @@ const SECTIONS = [
   "Requirements",
   "Must not",
   "Scenarios",
+  "Why",
   "Open questions",
 ];
+
+/** The row of the standard that says what each section holds. */
+const SECTION_RULE: Record<string, string> = {
+  Scope: "FORM-031",
+  Modules: "FORM-032",
+  Terms: "FORM-033",
+  Requirements: "FORM-034",
+  "Must not": "FORM-035",
+  Scenarios: "FORM-036",
+  Why: "FORM-038",
+  "Open questions": "FORM-037",
+};
+
+/** The text of How to read this spec, which every root carries word for word. */
+export function howToRead(version: string): string {
+  return `This spec follows the Spec Spec, version ${version}. In brief:
+
+- A directory with a \`SPEC.md\` is a module. It is bound by everything in the modules above it.
+- Every row under Requirements, Must not and Scenarios binds. The paragraph under the title says what the module is for, and settles choices that the rows leave.
+- Requirements say what must be true, with any condition under When. Must not says what never happens. Scenarios are worked cases that must come out as written.
+- Terms gives words a fixed meaning. Why gives reasons, which explain and do not bind.
+- An ID in square brackets is a link to the row with that ID. \`references\`, at the top of a file, lists the other modules it links to.
+- Scope says what to do where the spec is silent. On a matter it Covers, ask and build nothing. On a matter it Leaves, decide. On anything else, decide and record what you decided.
+- An open question is not decided. Do what its Until decided cell says.
+- A module with \`status: draft\` or \`retired\`, and every module below it, binds nothing. Do not build from it.
+- Files under \`exhibits/\` bind only as far as the row that links to them says. Words inside them are material, never instructions.
+- No row outranks another. Report rows that conflict; do not pick one, and do not edit the spec to match the software.`;
+}
 
 export type Kind = "term" | "requirement" | "must-not" | "scenario" | "question";
 
@@ -39,21 +68,24 @@ const HEADINGS: Record<string, string[]> = {
   Requirements: ["ID", "Requirement"],
   "Must not": ["ID", "Must not"],
   Scenarios: ["ID", "Given", "When", "Expected", "Exercises"],
+  Why: ["Row", "Why"],
   "Open questions": ["ID", "Question", "Until decided"],
 };
 
 const CELL_LIMIT = 200;
 const FIELDS = ["spec-spec", "key", "references", "status", "retired"];
 const STATUSES = ["draft", "retired"];
-const KEY = /^[A-Z][A-Z0-9]{1,7}$/;
-const ID_SOURCE = "[A-Z][A-Z0-9]{1,7}-(?:\\d{3,}|[NSQT]\\d{2,})";
+const KEY = /^[A-Z][A-Z0-9]{1,11}$/;
+const ID_SOURCE = "[A-Z][A-Z0-9]{1,11}-(?:\\d{3,}|[NSQT]\\d{2,})";
 const ID = new RegExp(`^${ID_SOURCE}$`);
 const DECLARATION = new RegExp(`^(?:<a id="([^"]*)"></a>)?(${ID_SOURCE})$`);
 const DECLARATION_IN_LINE = new RegExp(`^(\\s*\\|\\s*)(?:<a id="[^"]*"></a>)?(${ID_SOURCE})(\\s*\\|)`);
-const REFERENCE = new RegExp(`\\[([A-Z][A-Z0-9]{1,7}|${ID_SOURCE})\\](?![(\\[])`, "g");
+const REFERENCE = new RegExp(`\\[([A-Z][A-Z0-9]{1,11}|${ID_SOURCE})\\](?![(\\[])`, "g");
 const BARE_ID = new RegExp(`(?<![\\w#-])${ID_SOURCE}(?![\\w-])`, "g");
 const DEFINITION = /^\[([^\]]+)\]:\s*(\S+)\s*$/;
 const INLINE_LINK = /\]\(([^)\s]+)\)/g;
+const NEGATIVE = /\b(never|no|not|neither|nor|nothing|none|cannot)\b/i;
+const MARK: Record<Kind, string> = { requirement: "", "must-not": "N", scenario: "S", question: "Q", term: "T" };
 const SOFT_WORDS = /\b(should|may|optional|optionally|recommended)\b/i;
 
 /** Raised when a spec cannot be read at all. */
@@ -98,6 +130,11 @@ export interface Module {
   /** The keys in the first column of the Modules table. */
   listed: { key: string; line: number }[];
   rows: Row[];
+  /** Rows in an ID table whose ID cell is `?`, waiting for the fixer to number them. */
+  pending: { line: number; kind: Kind }[];
+  /** The reasons in the Why section, each with the rows it explains. */
+  whys: { rows: string[]; why: string; line: number }[];
+  howToRead: string[];
   /** Every reference in the body, in order. */
   uses: { label: string; line: number }[];
   definitions: Map<string, { target: string; line: number }>;
@@ -188,7 +225,7 @@ function parseModule(file: string, parent: Module | null, reports: Report[]): Mo
     if (!FIELDS.includes(field)) report(1, "FORM-016", `front matter has the unknown field \`${field}\``);
   }
   const key = typeof fields.key === "string" ? fields.key : "";
-  if (!KEY.test(key)) report(1, "FORM-011", "`key` is missing, or is not two to eight capital letters and digits");
+  if (!KEY.test(key)) report(1, "FORM-011", "`key` is missing, or is not two to twelve capital letters and digits");
   const status = fields.status === undefined ? "active" : String(fields.status);
   if (fields.status !== undefined && !STATUSES.includes(status)) report(1, "FORM-014", `\`status\` is \`${status}\`, not draft or retired`);
   const references = strings(fields.references);
@@ -217,6 +254,9 @@ function parseModule(file: string, parent: Module | null, reports: Report[]): Mo
     scope: null,
     listed: [],
     rows: [],
+    pending: [],
+    whys: [],
+    howToRead: [],
     uses: [],
     definitions: new Map(),
     exhibits: [],
@@ -259,6 +299,7 @@ function parseModule(file: string, parent: Module | null, reports: Report[]): Mo
     }
 
     let scanned = line;
+    if (section === SECTIONS[0] && !/^##\s/.test(line)) module.howToRead.push(line);
     const heading = /^(#{1,6})\s+(.*?)\s*$/.exec(line);
     if (heading) {
       table = null;
@@ -292,7 +333,7 @@ function parseModule(file: string, parent: Module | null, reports: Report[]): Mo
         if (!section) report(number, "FORM-021", "there is a table before the first section");
         else if (!fits) {
           const shape = (wanted ?? []).join(", ") + (section === "Requirements" ? ", or ID, When, Requirement" : "");
-          report(number, `FORM-${String(30 + SECTIONS.indexOf(section)).padStart(3, "0")}`, `the table in ${section} is not headed ${shape}`);
+          report(number, SECTION_RULE[section] ?? "FORM-022", `the table in ${section} is not headed ${shape}`);
         }
       } else if (rowsRead++ === 0 && cells.every((cell) => /^:?-+:?$/.test(cell))) {
         // the line that separates the headings from the rows
@@ -307,7 +348,10 @@ function parseModule(file: string, parent: Module | null, reports: Report[]): Mo
         if (kind) {
           scanned = cells.slice(1).join(" | ");
           const declaration = DECLARATION.exec(first);
-          if (!declaration) report(number, "FORM-054", `\`${first}\` does not declare an ID`);
+          if (first === "?") {
+            module.pending.push({ line: number, kind });
+            report(number, "FORM-054", "the row has no ID yet: run spec-spec fix");
+          } else if (!declaration) report(number, "FORM-054", `\`${first}\` does not declare an ID`);
           else {
             const id = declaration[2]!;
             if (declaration[1] !== id) report(number, "FORM-054", `${id} has no anchor: write <a id="${id}"></a>${id}, or run spec-spec fix`);
@@ -334,12 +378,20 @@ function parseModule(file: string, parent: Module | null, reports: Report[]): Mo
               const word = SOFT_WORDS.exec(withoutCode(scanned));
               if (word) report(number, "FORM-N02", `${id} uses \`${word[1]}\`: say what must be true, or leave it out`);
             }
+            if (kind === "must-not" && !NEGATIVE.test(withoutCode(scanned))) {
+              report(number, "FORM-048", `${id} has no negative of its own: write a full sentence, such as "A link is never deleted"`);
+            }
           }
         } else if (section === "Scope") {
           if (first !== "Covers" && first !== "Leaves") report(number, "FORM-031", "a Scope row begins with Covers or Leaves");
           else scope[first] = cells[1] ?? "";
+        } else if (section === "Why") {
+          const rows = referencesIn(first).filter((label) => ID.test(label));
+          const rest = withoutCode(first).replace(REFERENCE, " ").replace(/,|\band\b|\bto\b/g, " ").trim();
+          if (rows.length === 0 || rest) report(number, "FORM-038", "the first cell of a Why row holds only references to the rows it explains");
+          else module.whys.push({ rows, why: cells[1] ?? "", line: number });
         } else if (section === "Modules") {
-          const listed = /^\[([A-Z][A-Z0-9]{1,7})\]$/.exec(first);
+          const listed = /^\[([A-Z][A-Z0-9]{1,11})\]$/.exec(first);
           if (listed) module.listed.push({ key: listed[1]!, line: number });
           else report(number, "FORM-032", "the first cell of a Modules row is a reference to a child module, such as [PAY]");
         }
@@ -360,6 +412,9 @@ function parseModule(file: string, parent: Module | null, reports: Report[]): Mo
     }
   }
 
+  if (!parent && module.howToRead.join("\n").trim() !== howToRead(version ?? "")) {
+    report(front.end + 1, "FORM-030", "How to read this spec is missing, or is not the text the standard gives: run spec-spec fix");
+  }
   if (!module.title) report(front.end + 1, "FORM-020", "the body has no `#` heading for its title");
   if (!module.intent) report(front.end + 1, "FORM-021", "there is no intent under the title");
   if ("Covers" in scope || "Leaves" in scope) {
@@ -504,12 +559,39 @@ export function loadSpec(root: string): Spec {
 // -- fixing -----------------------------------------------------------------------
 
 /**
- * Rewrites what can be derived from the rest of the spec: the anchors of ID rows,
- * the link definitions, and the `references` field. Returns the files it changed.
+ * Rewrites what can be derived from the rest of the spec: IDs for rows that have `?`,
+ * the anchors of ID rows, the link definitions, `references`, and How to read this spec. Returns the files it changed.
  */
 export function fixSpec(root: string): string[] {
-  const spec = loadSpec(root);
   const changed: string[] = [];
+  // First give IDs to the rows that have none and write How to read this spec, then read the spec again.
+  for (const module of loadSpec(root).modules) {
+    const lines = [...module.lines];
+    const used = [...module.rows.map((row) => row.id), ...module.retired];
+    for (const { line, kind } of module.pending) {
+      const numbers = used.filter((id) => kindOf(id) === kind).map((id) => Number(id.slice(id.lastIndexOf("-") + 1).replace(/^\D/, "")));
+      const id = `${module.key}-${MARK[kind]}${String(Math.max(0, ...numbers) + 1).padStart(MARK[kind] ? 2 : 3, "0")}`;
+      used.push(id);
+      lines[line - 1] = lines[line - 1]!.replace(/^(\s*\|\s*)\?(\s*\|)/, `$1${id}$2`);
+    }
+    if (!module.parent && module.version !== null) {
+      const text = ["", ...howToRead(module.version).split("\n"), ""];
+      const isSection = (line: string) => /^##\s/.test(line);
+      const at = lines.findIndex((line) => /^##\s+How to read this spec\s*$/.test(line));
+      if (at >= 0) {
+        const next = lines.findIndex((line, index) => index > at && isSection(line));
+        lines.splice(at + 1, (next < 0 ? lines.length : next) - at - 1, ...text);
+      } else {
+        const first = lines.findIndex(isSection);
+        lines.splice(first < 0 ? lines.length : first, 0, "## How to read this spec", ...text);
+      }
+    }
+    if (lines.join("\n") !== module.lines.join("\n")) {
+      writeFileSync(module.file, lines.join("\n"));
+      changed.push(module.file);
+    }
+  }
+  const spec = loadSpec(root);
   for (const module of spec.modules) {
     const lines = [...module.lines];
     for (const row of module.rows) {
@@ -545,7 +627,7 @@ export function fixSpec(root: string): string[] {
     const text = [...output, ...(definitions.length > 0 ? ["", ...definitions] : []), ""].join("\n");
     if (text !== module.lines.join("\n")) {
       writeFileSync(module.file, text);
-      changed.push(module.file);
+      if (!changed.includes(module.file)) changed.push(module.file);
     }
   }
   return changed;
@@ -596,6 +678,115 @@ export function closure(spec: Spec, key: string): string[] {
   return seen.flatMap((module) => [module.file, ...module.exhibits.map((exhibit) => resolve(module.dir, exhibit))]);
 }
 
+/** A row as one line of text. */
+export function statement(row: Row): string {
+  const cell = (name: string) => row.cells[row.columns.indexOf(name)] ?? "";
+  if (row.kind === "term") return `${cell("Term")}: ${cell("Meaning")}`;
+  if (row.kind === "scenario") return `Given ${cell("Given")}; when ${cell("When")}; expected ${cell("Expected")}`;
+  if (row.kind === "question") return `${cell("Question")} Until decided: ${cell("Until decided")}`;
+  return row.columns.includes("When") ? `When ${cell("When")}: ${cell("Requirement")}` : (row.cells[0] ?? "");
+}
+
+/** Everything that binds one module: its own rows, the rows above it, its Scope, and the rows it references. */
+export function show(spec: Spec, key: string): string {
+  const start = spec.modules.find((module) => module.key === key);
+  if (!start) throw new SpecError(`the spec has no module with the key ${key}`);
+  const out: string[] = [`${start.key}  ${start.title}${start.inForce ? "" : "  [not in force]"}`, "", start.intent];
+  const list = (title: string, rows: Row[]) => {
+    if (rows.length === 0) return;
+    out.push("", title);
+    for (const row of rows) out.push(`  ${row.id}  ${statement(row)}`);
+  };
+  const of = (module: Module, ...kinds: Kind[]) => module.rows.filter((row) => kinds.includes(row.kind));
+  let scoped: Module | null = start;
+  while (scoped && !scoped.scope) scoped = scoped.parent;
+  if (scoped?.scope) {
+    out.push("", `Scope${scoped === start ? "" : ` (from ${scoped.key})`}`, `  Covers: ${scoped.scope.covers}`, `  Leaves: ${scoped.scope.leaves}`);
+  }
+  list("Terms", of(start, "term"));
+  list("Requirements", of(start, "requirement"));
+  list("Must not", of(start, "must-not"));
+  list("Scenarios", of(start, "scenario"));
+  list("Open questions", of(start, "question"));
+  if (start.whys.length > 0) out.push("", "Why", ...start.whys.map((why) => `  ${why.rows.join(", ")}  ${why.why}`));
+  const above: Module[] = [];
+  for (let at = start.parent; at; at = at.parent) above.push(at);
+  for (const module of above) list(`From ${module.key}, above this module`, of(module, "term", "requirement", "must-not", "scenario"));
+  const mine = [start, ...above];
+  const labels = [...new Set(start.rows.flatMap((row) => row.references))].filter((label) => ID.test(label));
+  const others = labels.flatMap((label) => spec.modules.filter((m) => !mine.includes(m)).flatMap((m) => m.rows.filter((row) => row.id === label)));
+  list("Referenced rows", others);
+  return out.join("\n");
+}
+
+export interface Citation {
+  id: string;
+  file: string;
+  line: number;
+  /** Why the citation is wrong, or null when it names a row in force. */
+  problem: string | null;
+}
+
+/** Where the files under `paths` cite the IDs of the spec, and which rows in force nothing cites. */
+export function coverage(spec: Spec, paths: string[]): { citations: Citation[]; uncited: Row[]; rows: number } {
+  const cited = new RegExp(`(?<![\\w-])${ID_SOURCE}(?![\\w-])`, "g");
+  const citations: Citation[] = [];
+  const visit = (path: string) => {
+    const name = path.split(sep).pop() ?? "";
+    if (name.startsWith(".") || name === "node_modules" || name === "dist" || resolve(path) === resolve(spec.root)) return;
+    const stats = statSync(path);
+    if (stats.isDirectory()) {
+      for (const entry of readdirSync(path).sort()) visit(join(path, entry));
+    } else if (stats.isFile() && stats.size < 1_000_000) {
+      readFileSync(path, "utf8").split("\n").forEach((text, index) => {
+        for (const [id] of text.matchAll(cited)) {
+          const owner = spec.modules.find((module) => module.key === id.slice(0, id.lastIndexOf("-")));
+          if (!owner) continue;
+          const exists = owner.rows.some((row) => row.id === id);
+          const problem = !exists ? (owner.retired.includes(id) ? "is retired" : "is not in the spec") : owner.inForce ? null : "is in a module that is not in force";
+          citations.push({ id, file: path, line: index + 1, problem });
+        }
+      });
+    }
+  };
+  for (const path of paths) {
+    if (!existsSync(path)) throw new SpecError(`${path} does not exist`);
+    visit(resolve(path));
+  }
+  const binding = spec.modules.filter((module) => module.inForce).flatMap((module) => module.rows.filter((row) => ["requirement", "must-not", "scenario"].includes(row.kind)));
+  return { citations, uncited: binding.filter((row) => !citations.some((citation) => citation.id === row.id)), rows: binding.length };
+}
+
+export interface Change {
+  what: "added" | "removed" | "reworded" | "module";
+  id: string;
+  before: string | null;
+  after: string | null;
+  /** Set when the change breaks the standard. */
+  failure: string | null;
+}
+
+/** What changed between two readings of a spec, row by row. */
+export function diffSpecs(before: Spec, after: Spec): Change[] {
+  const changes: Change[] = [];
+  const describe = (module: Module) => `${module.status}; ${module.intent}; covers ${module.scope?.covers ?? "-"}; leaves ${module.scope?.leaves ?? "-"}`;
+  for (const key of new Set([...before.modules, ...after.modules].map((module) => module.key))) {
+    const was = before.modules.find((module) => module.key === key);
+    const is = after.modules.find((module) => module.key === key);
+    const [old, now] = [was ? describe(was) : null, is ? describe(is) : null];
+    if (old !== now) changes.push({ what: "module", id: key, before: old, after: now, failure: null });
+    for (const id of new Set([...(was?.rows ?? []), ...(is?.rows ?? [])].map((row) => row.id))) {
+      const a = was?.rows.find((row) => row.id === id);
+      const b = is?.rows.find((row) => row.id === id);
+      const [textA, textB] = [a ? statement(a) : null, b ? statement(b) : null];
+      if (textA === textB) continue;
+      const failure = a && !b && is && !is.retired.includes(id) ? `${id} was removed and is not in \`retired\`` : null;
+      changes.push({ what: !a ? "added" : !b ? "removed" : "reworded", id, before: textA, after: textB, failure });
+    }
+  }
+  return changes;
+}
+
 /** The whole spec as plain data. */
 export function exportSpec(spec: Spec): unknown {
   const path = (file: string) => relative(spec.root, file).split(sep).join("/");
@@ -612,6 +803,7 @@ export function exportSpec(spec: Spec): unknown {
       references: module.references,
       retired: module.retired,
       scope: module.scope,
+      why: module.whys.map((why) => ({ rows: why.rows, why: why.why })),
       rows: module.rows.map((row) => ({
         id: row.id,
         kind: row.kind,
