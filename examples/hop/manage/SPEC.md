@@ -9,7 +9,7 @@ How members create links and look after them. There are two ways in, an API for 
 
 ## Modules
 
-| Module | Covers |
+| Module | About |
 | --- | --- |
 | [API] | The HTTP interface for scripts and other systems |
 | [DASH] | The web interface for people |
@@ -46,10 +46,10 @@ How members create links and look after them. There are two ways in, an API for 
 
 ## Must not
 
-| ID | Region | Must not |
-| --- | --- | --- |
-| <a id="MNG-N01"></a>MNG-N01 | Access | Keep passwords |
-| <a id="MNG-N02"></a>MNG-N02 | Operations | Offer, through the API or the dashboard, an operation that changes a link and is not one of [MNG-005] to [MNG-009] |
+| ID | Must not |
+| --- | --- |
+| <a id="MNG-N01"></a>MNG-N01 | Keep passwords |
+| <a id="MNG-N02"></a>MNG-N02 | Offer, through the API or the dashboard, an operation that changes a link and is not one of [MNG-005] to [MNG-009] |
 
 ## Open questions
 

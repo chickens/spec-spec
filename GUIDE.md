@@ -27,9 +27,9 @@ Takes payment for an order. Money is involved, so nothing here is left to chance
 
 ## Terms
 
-| Term | Meaning |
-| --- | --- |
-| Charge | One attempt to take the total of an order from a card |
+| ID | Term | Meaning |
+| --- | --- | --- |
+| <a id="PAY-T01"></a>PAY-T01 | Charge | One attempt to take the total of an order from a card |
 
 ## Requirements
 
@@ -48,9 +48,9 @@ Takes payment for an order. Money is involved, so nothing here is left to chance
 
 ## Must not
 
-| ID | Region | Must not |
-| --- | --- | --- |
-| <a id="PAY-N01"></a>PAY-N01 | Charging | Store a card number ([SHOP-N02]) |
+| ID | Must not |
+| --- | --- |
+| <a id="PAY-N01"></a>PAY-N01 | Store a card number ([SHOP-N02]) |
 
 ## Scenarios
 
@@ -75,10 +75,10 @@ Takes payment for an order. Money is involved, so nothing here is left to chance
 | Title and intent | One `#` heading, then prose that says what the module is for. The intent settles choices that the rows leave. |
 | Sections | `How to read this spec` (root only, prose), `Scope`, `Modules`, `Terms`, `Requirements`, `Must not`, `Scenarios`, `Open questions`. Only these, in this order. Leave out the ones with nothing in them, except `Open questions`, which says `None`. |
 | Scope | Required in the root. A module without one has its parent's. |
-| Modules | One row for each child module, with a reference to it: `[PAY]`. Required when there are children. |
+| Modules | Headed `Module`, `About`. One row for each child module, with a reference to it: `[PAY]`. Required when there are children. |
 | Tables | Everything in a section is a table. No prose, lists or code blocks. At most 200 characters to a cell, and no empty cells: split a long row in two. |
 | Requirements | Tables headed `ID`, `Requirement`, or `ID`, `When`, `Requirement` where the rows hold under a condition. `###` headings group tables. |
-| IDs | The key, a hyphen, then `001` for a requirement, `N01` for a must-not, `S01` for a scenario, `Q01` for an open question. Never change or reuse one. When you remove a row, add its ID to `retired`. |
+| IDs | The key, a hyphen, then `001` for a requirement, `N01` for a must-not, `S01` for a scenario, `Q01` for an open question, `T01` for a term. Never change or reuse one. When you remove a row, add its ID to `retired`. |
 | References | An ID or a key in square brackets: `[CART-004]`, `[SHOP]`. Never write an ID bare, except inside code. Each needs a link definition at the end of the file. |
 | Words | No `should`, `may`, `optional` or `recommended` in a requirement or a must-not. Decide it, leave it out, or make it an open question. |
 | Kept out | Reasons at length, the state of the work, who builds it and how, and secrets. |

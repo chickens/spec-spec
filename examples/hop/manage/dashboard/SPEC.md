@@ -43,10 +43,10 @@ The web interface, served at `/app/`, where members create links and look after 
 
 ## Must not
 
-| ID | Region | Must not |
-| --- | --- | --- |
-| <a id="DASH-N01"></a>DASH-N01 | What it offers | Offer anything that changes a link and is not a management operation ([MNG-N02]) |
-| <a id="DASH-N02"></a>DASH-N02 | What it offers | Show the state of a link by colour alone |
+| ID | Must not |
+| --- | --- |
+| <a id="DASH-N01"></a>DASH-N01 | Offer anything that changes a link and is not a management operation ([MNG-N02]) |
+| <a id="DASH-N02"></a>DASH-N02 | Show the state of a link by colour alone |
 
 ## Open questions
 

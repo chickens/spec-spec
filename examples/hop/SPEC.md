@@ -31,7 +31,7 @@ This spec follows the Spec Spec, version 0.1. In brief:
 
 ## Modules
 
-| Module | Covers |
+| Module | About |
 | --- | --- |
 | [LINK] | What a link is, and the rules every link obeys |
 | [RDR] | What visitors get when they follow a short URL |
@@ -42,16 +42,16 @@ This spec follows the Spec Spec, version 0.1. In brief:
 
 ## Terms
 
-| Term | Meaning |
-| --- | --- |
-| Link | A pairing of one slug with one target, made by a member |
-| Slug | The short text that identifies a link |
-| Target | The URL that a link sends visitors to |
-| Base URL | The public address that Hop is served at, set when Hop is deployed |
-| Short URL | The base URL followed by `/` and a link's slug, as in `https://go.example.com/spring-sale` |
-| Member | A person who has signed in through the company's identity provider |
-| Admin | A member whom the identity provider marks as an administrator of Hop |
-| Visitor | Anyone who requests a short URL, who is not signed in and is never identified |
+| ID | Term | Meaning |
+| --- | --- | --- |
+| <a id="HOP-T01"></a>HOP-T01 | Link | A pairing of one slug with one target, made by a member |
+| <a id="HOP-T02"></a>HOP-T02 | Slug | The short text that identifies a link |
+| <a id="HOP-T03"></a>HOP-T03 | Target | The URL that a link sends visitors to |
+| <a id="HOP-T04"></a>HOP-T04 | Base URL | The public address that Hop is served at, set when Hop is deployed |
+| <a id="HOP-T05"></a>HOP-T05 | Short URL | The base URL followed by `/` and a link's slug, as in `https://go.example.com/spring-sale` |
+| <a id="HOP-T06"></a>HOP-T06 | Member | A person who has signed in through the company's identity provider |
+| <a id="HOP-T07"></a>HOP-T07 | Admin | A member whom the identity provider marks as an administrator of Hop |
+| <a id="HOP-T08"></a>HOP-T08 | Visitor | Anyone who requests a short URL, who is not signed in and is never identified |
 
 ## Requirements
 
@@ -86,13 +86,13 @@ This spec follows the Spec Spec, version 0.1. In brief:
 
 ## Must not
 
-| ID | Region | Must not |
-| --- | --- | --- |
-| <a id="HOP-N01"></a>HOP-N01 | Privacy | Write to durable storage or to logs anything that identifies a visitor or could single one out, such as an IP address, a user-agent string, or an identifier derived from them |
-| <a id="HOP-N02"></a>HOP-N02 | Privacy | Set a cookie for a visitor |
-| <a id="HOP-N03"></a>HOP-N03 | Privacy | Serve a script to a visitor |
-| <a id="HOP-N04"></a>HOP-N04 | Delivery | Depend on a stateful service other than PostgreSQL |
-| <a id="HOP-N05"></a>HOP-N05 | Delivery | Rate limit `/healthz` |
+| ID | Must not |
+| --- | --- |
+| <a id="HOP-N01"></a>HOP-N01 | Write to durable storage or to logs anything that identifies a visitor or could single one out, such as an IP address, a user-agent string, or an identifier derived from them |
+| <a id="HOP-N02"></a>HOP-N02 | Set a cookie for a visitor |
+| <a id="HOP-N03"></a>HOP-N03 | Serve a script to a visitor |
+| <a id="HOP-N04"></a>HOP-N04 | Depend on a stateful service other than PostgreSQL |
+| <a id="HOP-N05"></a>HOP-N05 | Rate limit `/healthz` |
 
 ## Open questions
 

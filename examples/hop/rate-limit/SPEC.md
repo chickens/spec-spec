@@ -15,10 +15,10 @@ Caps how many requests one client can make to a protected surface in a period of
 
 ## Terms
 
-| Term | Meaning |
-| --- | --- |
-| Protected surface | The requests that another module puts under this limiter |
-| Limiter | The part of the software that counts and refuses requests |
+| ID | Term | Meaning |
+| --- | --- | --- |
+| <a id="RL-T01"></a>RL-T01 | Protected surface | The requests that another module puts under this limiter |
+| <a id="RL-T02"></a>RL-T02 | Limiter | The part of the software that counts and refuses requests |
 
 ## Requirements
 
@@ -48,9 +48,9 @@ Caps how many requests one client can make to a protected surface in a period of
 
 ## Must not
 
-| ID | Region | Must not |
-| --- | --- | --- |
-| <a id="RL-N01"></a>RL-N01 | Behaviour | Count a request that it refused |
+| ID | Must not |
+| --- | --- |
+| <a id="RL-N01"></a>RL-N01 | Count a request that it refused |
 
 ## Scenarios
 

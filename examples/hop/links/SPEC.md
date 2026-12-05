@@ -66,10 +66,10 @@ What a link is, and the rules every link obeys, whichever part of Hop creates or
 
 ## Must not
 
-| ID | Region | Must not |
-| --- | --- | --- |
-| <a id="LINK-N01"></a>LINK-N01 | Fields | Delete a link |
-| <a id="LINK-N02"></a>LINK-N02 | Slugs | Change the slug of a link |
+| ID | Must not |
+| --- | --- |
+| <a id="LINK-N01"></a>LINK-N01 | Delete a link |
+| <a id="LINK-N02"></a>LINK-N02 | Change the slug of a link |
 
 ## Scenarios
 

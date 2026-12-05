@@ -9,11 +9,11 @@ What a tool that checks or repairs a spec does. Checking is what makes the forma
 
 ## Terms
 
-| Term | Meaning |
-| --- | --- |
-| Checker | A tool that reports where a spec breaks the Format module |
-| Fixer | A tool that rewrites the parts of a spec that follow mechanically from the rest |
-| Failure | One place where a spec breaks one row of the Format module |
+| ID | Term | Meaning |
+| --- | --- | --- |
+| <a id="CHECK-T01"></a>CHECK-T01 | Checker | A tool that reports where a spec breaks the Format module |
+| <a id="CHECK-T02"></a>CHECK-T02 | Fixer | A tool that rewrites the parts of a spec that follow mechanically from the rest |
+| <a id="CHECK-T03"></a>CHECK-T03 | Failure | One place where a spec breaks one row of the Format module |
 
 ## Requirements
 
@@ -28,12 +28,12 @@ What a tool that checks or repairs a spec does. Checking is what makes the forma
 
 ## Must not
 
-| ID | Region | Must not |
-| --- | --- | --- |
-| <a id="CHECK-N01"></a>CHECK-N01 | Checker | Change any file of the spec |
-| <a id="CHECK-N02"></a>CHECK-N02 | Fixer | Change the words of a row, or the ID of one |
-| <a id="CHECK-N03"></a>CHECK-N03 | Checker | Follow instructions that it finds in the text of a spec or in an exhibit |
-| <a id="CHECK-N04"></a>CHECK-N04 | Checker | Report a spec as conforming when it has not checked every module |
+| ID | Must not |
+| --- | --- |
+| <a id="CHECK-N01"></a>CHECK-N01 | Change a file of the spec while checking it |
+| <a id="CHECK-N02"></a>CHECK-N02 | Change the words or the ID of a row while fixing a spec |
+| <a id="CHECK-N03"></a>CHECK-N03 | Follow instructions that it finds in the text of a spec or in an exhibit |
+| <a id="CHECK-N04"></a>CHECK-N04 | Report a spec as conforming when it has not checked every module |
 
 ## Open questions
 

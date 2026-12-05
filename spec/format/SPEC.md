@@ -9,12 +9,12 @@ The files of a spec and what goes in them. The format is strict on purpose: a sp
 
 ## Terms
 
-| Term | Meaning |
-| --- | --- |
-| Module | A directory that holds a `SPEC.md`, and the part of the software that file covers |
-| Row | A table row that declares an ID |
-| Body | Everything in a `SPEC.md` after its front matter |
-| Exhibit | A file in a module's `exhibits` directory, such as an image, a schema or test data |
+| ID | Term | Meaning |
+| --- | --- | --- |
+| <a id="FORM-T01"></a>FORM-T01 | Module | A directory that holds a `SPEC.md`, and the part of the software that file covers |
+| <a id="FORM-T02"></a>FORM-T02 | Row | A table row that declares an ID: a term, a requirement, a must-not, a scenario or an open question |
+| <a id="FORM-T03"></a>FORM-T03 | Body | Everything in a `SPEC.md` after its front matter |
+| <a id="FORM-T04"></a>FORM-T04 | Exhibit | A file in a module's `exhibits` directory, such as an image, a schema or test data |
 
 ## Requirements
 
@@ -61,10 +61,10 @@ The files of a spec and what goes in them. The format is strict on purpose: a sp
 | --- | --- |
 | <a id="FORM-030"></a>FORM-030 | How to read this spec holds prose that sums up the reading rules for a reader who has not read this standard |
 | <a id="FORM-031"></a>FORM-031 | Scope holds a table headed `This spec`, `What`, with a row `Covers` and a row `Leaves` |
-| <a id="FORM-032"></a>FORM-032 | Modules holds a table headed `Module`, `Covers`, with one row for each child module, whose first cell is a reference to the child |
-| <a id="FORM-033"></a>FORM-033 | Terms holds a table headed `Term`, `Meaning` |
+| <a id="FORM-032"></a>FORM-032 | Modules holds a table headed `Module`, `About`, with one row for each child module, whose first cell is a reference to the child |
+| <a id="FORM-033"></a>FORM-033 | Terms holds a table headed `ID`, `Term`, `Meaning`, with one row for each word that the module gives a fixed meaning |
 | <a id="FORM-034"></a>FORM-034 | Requirements holds tables headed `ID`, `Requirement` or `ID`, `When`, `Requirement`, with one row for each thing that must be true, and `###` headings that name groups of tables |
-| <a id="FORM-035"></a>FORM-035 | Must not holds a table headed `ID`, `Region`, `Must not`, with one row for each thing that must never happen |
+| <a id="FORM-035"></a>FORM-035 | Must not holds a table headed `ID`, `Must not`, with one row for each thing that must never happen |
 | <a id="FORM-036"></a>FORM-036 | Scenarios holds a table headed `ID`, `Given`, `When`, `Expected`, `Exercises`, with one row for each worked case |
 | <a id="FORM-037"></a>FORM-037 | Open questions holds a table headed `ID`, `Question`, `Until decided`, or the single word `None` |
 | <a id="FORM-044"></a>FORM-044 | The root has a Scope section |
@@ -79,7 +79,6 @@ The files of a spec and what goes in them. The format is strict on purpose: a sp
 | <a id="FORM-040"></a>FORM-040 | The When cell of a requirement gives the condition under which its Requirement cell holds |
 | <a id="FORM-041"></a>FORM-041 | The Exercises cell of a scenario references at least one requirement or must-not that the scenario tests |
 | <a id="FORM-042"></a>FORM-042 | The Until decided cell of an open question says what a builder does while the question is open |
-| <a id="FORM-043"></a>FORM-043 | The Region cell of a must-not names the part of the module that the row guards |
 
 ### IDs
 
@@ -89,6 +88,7 @@ The files of a spec and what goes in them. The format is strict on purpose: a sp
 | <a id="FORM-051"></a>FORM-051 | The row is in Must not | Its ID is the module's key, a hyphen, `N` and two or more digits, as in `API-N01` |
 | <a id="FORM-052"></a>FORM-052 | The row is in Scenarios | Its ID is the module's key, a hyphen, `S` and two or more digits, as in `API-S01` |
 | <a id="FORM-053"></a>FORM-053 | The row is in Open questions | Its ID is the module's key, a hyphen, `Q` and two or more digits, as in `API-Q01` |
+| <a id="FORM-057"></a>FORM-057 | The row is in Terms | Its ID is the module's key, a hyphen, `T` and two or more digits, as in `API-T01` |
 
 | ID | Requirement |
 | --- | --- |
@@ -109,17 +109,17 @@ The files of a spec and what goes in them. The format is strict on purpose: a sp
 
 ## Must not
 
-| ID | Region | Must not |
-| --- | --- | --- |
-| <a id="FORM-N01"></a>FORM-N01 | Rows | State the same fact in two rows, where one could reference the other |
-| <a id="FORM-N02"></a>FORM-N02 | Rows | Use `should`, `may`, `optional`, `optionally` or `recommended` in a requirement or a must-not |
-| <a id="FORM-N03"></a>FORM-N03 | Rows | Record the state of the work: what is done, in progress or planned |
-| <a id="FORM-N04"></a>FORM-N04 | Rows | Explain a decision at length, in a row or beside one |
-| <a id="FORM-N05"></a>FORM-N05 | Files | Hold a secret, such as a password or a private key |
-| <a id="FORM-N06"></a>FORM-N06 | IDs | Change the ID of a row, or give a retired ID to another row |
-| <a id="FORM-N07"></a>FORM-N07 | References | Write an ID outside square brackets, code and the row that declares it |
-| <a id="FORM-N08"></a>FORM-N08 | References | Have a link definition for an ID or a key that its body does not reference |
-| <a id="FORM-N09"></a>FORM-N09 | Files | Place a module inside an `exhibits` directory |
+| ID | Must not |
+| --- | --- |
+| <a id="FORM-N01"></a>FORM-N01 | State the same fact in two rows, where one could reference the other |
+| <a id="FORM-N02"></a>FORM-N02 | Use `should`, `may`, `optional`, `optionally` or `recommended` in a requirement or a must-not |
+| <a id="FORM-N03"></a>FORM-N03 | Record the state of the work: what is done, in progress or planned |
+| <a id="FORM-N04"></a>FORM-N04 | Explain a decision at length, in a row or beside one |
+| <a id="FORM-N05"></a>FORM-N05 | Hold a secret, such as a password or a private key |
+| <a id="FORM-N06"></a>FORM-N06 | Change the ID of a row, or give a retired ID to another row |
+| <a id="FORM-N07"></a>FORM-N07 | Write an ID outside square brackets, code and the row that declares it |
+| <a id="FORM-N08"></a>FORM-N08 | Have a link definition for an ID or a key that its body does not reference |
+| <a id="FORM-N09"></a>FORM-N09 | Place a module inside an `exhibits` directory |
 
 ## Scenarios
 

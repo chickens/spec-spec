@@ -21,9 +21,10 @@ const SECTIONS = [
   "Open questions",
 ];
 
-export type Kind = "requirement" | "must-not" | "scenario" | "question";
+export type Kind = "term" | "requirement" | "must-not" | "scenario" | "question";
 
 const KIND_OF_SECTION: Record<string, Kind> = {
+  Terms: "term",
   Requirements: "requirement",
   "Must not": "must-not",
   Scenarios: "scenario",
@@ -33,10 +34,10 @@ const KIND_OF_SECTION: Record<string, Kind> = {
 /** The headings a section's table must have. Requirements can also have a When column. */
 const HEADINGS: Record<string, string[]> = {
   Scope: ["This spec", "What"],
-  Modules: ["Module", "Covers"],
-  Terms: ["Term", "Meaning"],
+  Modules: ["Module", "About"],
+  Terms: ["ID", "Term", "Meaning"],
   Requirements: ["ID", "Requirement"],
-  "Must not": ["ID", "Region", "Must not"],
+  "Must not": ["ID", "Must not"],
   Scenarios: ["ID", "Given", "When", "Expected", "Exercises"],
   "Open questions": ["ID", "Question", "Until decided"],
 };
@@ -45,7 +46,7 @@ const CELL_LIMIT = 200;
 const FIELDS = ["spec-spec", "key", "references", "status", "retired"];
 const STATUSES = ["draft", "retired"];
 const KEY = /^[A-Z][A-Z0-9]{1,7}$/;
-const ID_SOURCE = "[A-Z][A-Z0-9]{1,7}-(?:\\d{3,}|[NSQ]\\d{2,})";
+const ID_SOURCE = "[A-Z][A-Z0-9]{1,7}-(?:\\d{3,}|[NSQT]\\d{2,})";
 const ID = new RegExp(`^${ID_SOURCE}$`);
 const DECLARATION = new RegExp(`^(?:<a id="([^"]*)"></a>)?(${ID_SOURCE})$`);
 const DECLARATION_IN_LINE = new RegExp(`^(\\s*\\|\\s*)(?:<a id="[^"]*"></a>)?(${ID_SOURCE})(\\s*\\|)`);
@@ -94,7 +95,6 @@ export interface Module {
   intent: string;
   sections: string[];
   scope: { covers: string; leaves: string } | null;
-  terms: { term: string; meaning: string }[];
   /** The keys in the first column of the Modules table. */
   listed: { key: string; line: number }[];
   rows: Row[];
@@ -173,7 +173,7 @@ const strings = (value: unknown): string[] | null =>
 
 export function kindOf(id: string): Kind {
   const mark = id.slice(id.lastIndexOf("-") + 1)[0];
-  return mark === "N" ? "must-not" : mark === "S" ? "scenario" : mark === "Q" ? "question" : "requirement";
+  return mark === "N" ? "must-not" : mark === "S" ? "scenario" : mark === "Q" ? "question" : mark === "T" ? "term" : "requirement";
 }
 
 function parseModule(file: string, parent: Module | null, reports: Report[]): Module {
@@ -215,7 +215,6 @@ function parseModule(file: string, parent: Module | null, reports: Report[]): Mo
     intent: "",
     sections: [],
     scope: null,
-    terms: [],
     listed: [],
     rows: [],
     uses: [],
@@ -314,7 +313,7 @@ function parseModule(file: string, parent: Module | null, reports: Report[]): Mo
             if (declaration[1] !== id) report(number, "FORM-054", `${id} has no anchor: write <a id="${id}"></a>${id}, or run spec-spec fix`);
             if (id.slice(0, id.lastIndexOf("-")) !== key) report(number, "FORM-050", `${id} does not begin with the module's key, ${key}`);
             else if (kindOf(id) !== kind) {
-              const rule = { requirement: "FORM-050", "must-not": "FORM-051", scenario: "FORM-052", question: "FORM-053" }[kind];
+              const rule = { requirement: "FORM-050", "must-not": "FORM-051", scenario: "FORM-052", question: "FORM-053", term: "FORM-057" }[kind];
               report(number, rule, `${id} is not the kind of ID that a row in ${section} has`);
             }
             if (declared.has(id)) report(number, "FORM-055", `${id} is declared twice`);
@@ -339,8 +338,7 @@ function parseModule(file: string, parent: Module | null, reports: Report[]): Mo
         } else if (section === "Scope") {
           if (first !== "Covers" && first !== "Leaves") report(number, "FORM-031", "a Scope row begins with Covers or Leaves");
           else scope[first] = cells[1] ?? "";
-        } else if (section === "Terms") module.terms.push({ term: first, meaning: cells[1] ?? "" });
-        else if (section === "Modules") {
+        } else if (section === "Modules") {
           const listed = /^\[([A-Z][A-Z0-9]{1,7})\]$/.exec(first);
           if (listed) module.listed.push({ key: listed[1]!, line: number });
           else report(number, "FORM-032", "the first cell of a Modules row is a reference to a child module, such as [PAY]");
@@ -614,7 +612,6 @@ export function exportSpec(spec: Spec): unknown {
       references: module.references,
       retired: module.retired,
       scope: module.scope,
-      terms: module.terms,
       rows: module.rows.map((row) => ({
         id: row.id,
         kind: row.kind,

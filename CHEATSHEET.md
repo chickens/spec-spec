@@ -186,6 +186,7 @@ Run them from your repository: they find `spec/` themselves.
 | `references: [SHOP, CART]` | The other modules this file references, like imports at the top of a source file. |
 | The paragraph under the `#` title | The intent. It settles the choices that the rows leave. |
 | `## Scope`, with `Covers` and `Leaves` | Where the spec is silent: ask about what it covers, choose freely what it leaves, and choose and record the rest. |
+| `## Terms`, row `PAY-T01` | A word with a fixed meaning in this module and the ones below it. |
 | `## Requirements`, row `PAY-012` | Something that must be true. The table is `ID`, `Requirement`, with a `When` column between them where rows hold under a condition. |
 | `## Must not`, row `PAY-N01` | Something that must never happen. |
 | `## Scenarios`, row `PAY-S01` | A worked case: given, when, expected, and the rows it exercises. |

@@ -30,7 +30,7 @@ Sells things.
 
 ## Modules
 
-| Module | Covers |
+| Module | About |
 | --- | --- |
 | [PAY] | Taking payment |
 | [SHIP] | Sending orders |
@@ -58,6 +58,12 @@ references: [SHOP, SHIP]
 
 Takes payment for an order.
 
+## Terms
+
+| ID | Term | Meaning |
+| --- | --- | --- |
+| <a id="PAY-T01"></a>PAY-T01 | Charge | One attempt to take payment |
+
 ## Requirements
 
 ### Charging
@@ -69,9 +75,9 @@ Takes payment for an order.
 
 ## Must not
 
-| ID | Region | Must not |
-| --- | --- | --- |
-| <a id="PAY-N01"></a>PAY-N01 | Charging | Store a card number |
+| ID | Must not |
+| --- | --- |
+| <a id="PAY-N01"></a>PAY-N01 | Store a card number |
 
 ## Scenarios
 
@@ -160,14 +166,16 @@ test("the small spec conforms and is read in full", () => {
   const pay = spec.modules[1]!;
   assert.equal(pay.parent?.key, "SHOP");
   assert.deepEqual(pay.rows.map((row) => `${row.id} ${row.kind}`), [
+    "PAY-T01 term",
     "PAY-001 requirement",
     "PAY-002 requirement",
     "PAY-N01 must-not",
     "PAY-S01 scenario",
     "PAY-Q01 question",
   ]);
-  assert.equal(pay.rows[0]!.group, "Charging");
-  assert.deepEqual(pay.rows[0]!.references, ["SHOP-001"]);
+  assert.equal(pay.rows[1]!.group, "Charging");
+  assert.deepEqual(pay.rows[1]!.references, ["SHOP-001"]);
+  assert.deepEqual(pay.rows[0]!.cells, ["Charge", "One attempt to take payment"]);
   assert.deepEqual(spec.modules[0]!.scope, { covers: "Prices", leaves: "Colours" });
 });
 
@@ -199,13 +207,15 @@ const CASES: [string, string, string, (text: string) => string][] = [
   ["a Scope without Leaves", "FORM-031", "SPEC.md", (t) => t.replace("| Leaves | Colours |\n", "")],
   ["a child that Modules does not list", "FORM-045", "SPEC.md", (t) => t.replace("| [SHIP] | Sending orders |\n", "").replace("[PAY, SHIP]", "[PAY]").replace("[SHIP]: ship/SPEC.md\n", "")],
   ["a requirements table with columns of its own", "FORM-034", "ship/SPEC.md", (t) => t.replace("| ID | Requirement |\n| --- | --- |", "| ID | Requirement | Since |\n| --- | --- | --- |").replace("within a day |", "within a day | 2020 |")],
-  ["a must-not table with a heading of its own", "FORM-035", "pay/SPEC.md", (t) => t.replace("| Region | Must not |", "| Region | Payments must not |")],
+  ["a must-not table with a heading of its own", "FORM-035", "pay/SPEC.md", (t) => t.replace("| ID | Must not |", "| ID | Region | Must not |").replace("| Store a card number |", "| Charging | Store a card number |")],
   ["How to read this spec outside the root", "FORM-047", "ship/SPEC.md", (t) => t.replace("## Requirements", "## How to read this spec\n\nRead it.\n\n## Requirements")],
   ["a scenario table with the wrong headings", "FORM-036", "pay/SPEC.md", (t) => t.replace("| Expected |", "| Then |")],
   ["no Open questions section", "FORM-046", "ship/SPEC.md", (t) => t.replace("## Open questions\n\nNone\n", "")],
   ["a scenario that exercises nothing", "FORM-041", "pay/SPEC.md", (t) => t.replace("| [PAY-001] |\n", "| Nothing |\n").replace("[PAY-001]: #PAY-001\n", "")],
   ["an ID with another module's key", "FORM-050", "ship/SPEC.md", (t) => t.replaceAll("SHIP-001", "PAY-009")],
   ["a must-not with a requirement's ID", "FORM-051", "pay/SPEC.md", (t) => t.replaceAll("PAY-N01", "PAY-003")],
+  ["a term with a requirement's ID", "FORM-057", "pay/SPEC.md", (t) => t.replaceAll("PAY-T01", "PAY-003")],
+  ["a Modules table with the old heading", "FORM-032", "SPEC.md", (t) => t.replace("| Module | About |", "| Module | Covers |")],
   ["a row without its anchor", "FORM-054", "ship/SPEC.md", (t) => t.replace('<a id="SHIP-001"></a>', "")],
   ["an ID declared twice", "FORM-055", "pay/SPEC.md", (t) => t.replaceAll("PAY-002", "PAY-001")],
   ["a reference to a row that does not exist", "FORM-061", "pay/SPEC.md", (t) => t.replaceAll("SHOP-001", "SHOP-002")],
@@ -285,7 +295,7 @@ test("check exits 0 on a spec that conforms and 1 on one that does not", () => {
   const root = write({ ...FILES, "ship/SPEC.md": SHIP.replace('<a id="SHIP-001"></a>', "") });
   const result = run("check", root);
   assert.equal(result.status, 1);
-  assert.match(result.stdout, /SPEC\.md:13: SHIP-001 has no anchor.*\[FORM-054\]\n3 modules, 7 rows: 1 failure/);
+  assert.match(result.stdout, /SPEC\.md:13: SHIP-001 has no anchor.*\[FORM-054\]\n3 modules, 8 rows: 1 failure/);
 });
 
 test("the command exits 2 when it cannot act", () => {

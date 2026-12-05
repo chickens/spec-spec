@@ -16,11 +16,11 @@ Lets scripts and other systems carry out the management operations over HTTP. Ot
 
 ## Terms
 
-| Term | Meaning |
-| --- | --- |
-| Contract | The OpenAPI 3.1 document [openapi.yaml](exhibits/openapi.yaml), whose `summary` and `description` texts explain and do not bind |
-| Problem | A response body in the form that RFC 9457 defines |
-| Client | The party whose requests are counted together for rate limiting |
+| ID | Term | Meaning |
+| --- | --- | --- |
+| <a id="API-T01"></a>API-T01 | Contract | The OpenAPI 3.1 document [openapi.yaml](exhibits/openapi.yaml), whose `summary` and `description` texts explain and do not bind |
+| <a id="API-T02"></a>API-T02 | Problem | A response body in the form that RFC 9457 defines |
+| <a id="API-T03"></a>API-T03 | Client | The party whose requests are counted together for rate limiting |
 
 ## Requirements
 
@@ -28,7 +28,7 @@ Lets scripts and other systems carry out the management operations over HTTP. Ot
 
 | ID | Requirement |
 | --- | --- |
-| <a id="API-001"></a>API-001 | The API serves every path, method, parameter, schema and status code that the contract describes |
+| <a id="API-001"></a>API-001 | The API serves every path, method, parameter, schema and status code that the contract ([API-T01]) describes |
 | <a id="API-002"></a>API-002 | Create a link ([MNG-005]) is carried out by `createLink` |
 | <a id="API-003"></a>API-003 | Find links ([MNG-006]) is carried out by `listLinks` |
 | <a id="API-004"></a>API-004 | See a link ([MNG-007]) is carried out by `getLink` for its fields and state, and by `getLinkStats` for its visits |
@@ -48,7 +48,7 @@ Lets scripts and other systems carry out the management operations over HTTP. Ot
 
 | ID | Requirement |
 | --- | --- |
-| <a id="API-011"></a>API-011 | Every response with a status of 400 or above is a problem, with the media type `application/problem+json` |
+| <a id="API-011"></a>API-011 | Every response with a status of 400 or above is a problem ([API-T02]), with the media type `application/problem+json` |
 | <a id="API-012"></a>API-012 | A problem has the members `status`, `title`, `detail` and `code` |
 | <a id="API-013"></a>API-013 | `detail` says what was wrong, in words that a member can act on |
 
@@ -96,11 +96,11 @@ Lets scripts and other systems carry out the management operations over HTTP. Ot
 
 ## Must not
 
-| ID | Region | Must not |
-| --- | --- | --- |
-| <a id="API-N01"></a>API-N01 | Contract | Serve anything under `/api/` that the contract does not describe |
-| <a id="API-N02"></a>API-N02 | Paging | Skip or repeat a link because another was created while a client was paging |
-| <a id="API-N03"></a>API-N03 | Creating a link | Create a link when it refuses the request |
+| ID | Must not |
+| --- | --- |
+| <a id="API-N01"></a>API-N01 | Serve anything under `/api/` that the contract does not describe |
+| <a id="API-N02"></a>API-N02 | Skip or repeat a link because another was created while a client was paging |
+| <a id="API-N03"></a>API-N03 | Create a link when it refuses the request |
 
 ## Scenarios
 
@@ -121,6 +121,8 @@ Lets scripts and other systems carry out the management operations over HTTP. Ot
 [API-021]: #API-021
 [API-035]: #API-035
 [API-N03]: #API-N03
+[API-T01]: #API-T01
+[API-T02]: #API-T02
 [HOP-006]: ../../SPEC.md#HOP-006
 [LINK-011]: ../../links/SPEC.md#LINK-011
 [LINK-013]: ../../links/SPEC.md#LINK-013

@@ -16,12 +16,12 @@ What a visitor gets when they follow a short URL. This is the part of Hop that t
 
 ## Terms
 
-| Term | Meaning |
-| --- | --- |
-| Redirect request | A request for a path of exactly one segment that is not a reserved slug ([LINK-016]) |
-| The link | The link whose slug equals that segment, once [LINK-015] has been applied |
-| Gone page | The page that says a link no longer works |
-| Not-found page | The page that says there is no such link |
+| ID | Term | Meaning |
+| --- | --- | --- |
+| <a id="RDR-T01"></a>RDR-T01 | Redirect request | A request for a path of exactly one segment that is not a reserved slug ([LINK-016]) |
+| <a id="RDR-T02"></a>RDR-T02 | The link | The link whose slug equals that segment, once [LINK-015] has been applied |
+| <a id="RDR-T03"></a>RDR-T03 | Gone page | The page that says a link no longer works |
+| <a id="RDR-T04"></a>RDR-T04 | Not-found page | The page that says there is no such link |
 
 ## Requirements
 
@@ -36,7 +36,7 @@ What a visitor gets when they follow a short URL. This is the part of Hop that t
 
 | ID | Requirement |
 | --- | --- |
-| <a id="RDR-005"></a>RDR-005 | A redirect request is answered as [RDR-001] to [RDR-004] say, unless [RDR-013] or [RL-006] applies |
+| <a id="RDR-005"></a>RDR-005 | A redirect request ([RDR-T01]) is answered as [RDR-001] to [RDR-004] say, unless [RDR-013] or [RL-006] applies |
 | <a id="RDR-006"></a>RDR-006 | A `HEAD` request is answered as the same `GET` request would be, without the body |
 | <a id="RDR-007"></a>RDR-007 | A `GET` request for the path `/` is answered with a `302` to `/app/` |
 
@@ -70,11 +70,11 @@ What a visitor gets when they follow a short URL. This is the part of Hop that t
 
 ## Must not
 
-| ID | Region | Must not |
-| --- | --- | --- |
-| <a id="RDR-N01"></a>RDR-N01 | Pages | Put in either page a script, a resource loaded from elsewhere, or a link other than one to the company's home page |
-| <a id="RDR-N02"></a>RDR-N02 | Speed and resilience | Delay or prevent a redirect in order to count a visit |
-| <a id="RDR-N03"></a>RDR-N03 | Speed and resilience | Redirect on information older than [RDR-011] allows |
+| ID | Must not |
+| --- | --- |
+| <a id="RDR-N01"></a>RDR-N01 | Put in either page a script, a resource loaded from elsewhere, or a link other than one to the company's home page |
+| <a id="RDR-N02"></a>RDR-N02 | Delay or prevent a redirect in order to count a visit |
+| <a id="RDR-N03"></a>RDR-N03 | Redirect on information older than [RDR-011] allows |
 
 ## Scenarios
 
@@ -98,6 +98,7 @@ None
 [RDR-011]: #RDR-011
 [RDR-013]: #RDR-013
 [RDR-N03]: #RDR-N03
+[RDR-T01]: #RDR-T01
 [RL]: ../rate-limit/SPEC.md
 [RL-001]: ../rate-limit/SPEC.md#RL-001
 [RL-002]: ../rate-limit/SPEC.md#RL-002

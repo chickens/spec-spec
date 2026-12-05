@@ -16,9 +16,9 @@ Takes payment for an order. Money is involved, so nothing here is left to chance
 
 ## Terms
 
-| Term | Meaning |
-| --- | --- |
-| Charge | One attempt to take the total of an order from a card |
+| ID | Term | Meaning |
+| --- | --- | --- |
+| <a id="PAY-T01"></a>PAY-T01 | Charge | One attempt to take the total of an order from a card |
 
 ## Requirements
 
@@ -38,9 +38,9 @@ Takes payment for an order. Money is involved, so nothing here is left to chance
 
 ## Must not
 
-| ID | Region | Must not |
-| --- | --- | --- |
-| <a id="PAY-N01"></a>PAY-N01 | Charging | Store a card number ([SHOP-N02]) |
+| ID | Must not |
+| --- | --- |
+| <a id="PAY-N01"></a>PAY-N01 | Store a card number ([SHOP-N02]) |
 
 ## Scenarios
 

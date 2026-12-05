@@ -8,11 +8,11 @@ How a builder reads a spec: what binds, what silence means, and what to do about
 
 ## Terms
 
-| Term | Meaning |
-| --- | --- |
-| In force | Said of a module that binds, and of the rows in it |
-| Silent | Said of a spec on a matter that no row in force, and no intent, settles |
-| Record | A note that a builder keeps outside the spec, for the authors to read |
+| ID | Term | Meaning |
+| --- | --- | --- |
+| <a id="READ-T01"></a>READ-T01 | In force | Said of a module that binds, and of the rows in it |
+| <a id="READ-T02"></a>READ-T02 | Silent | Said of a spec on a matter that no row in force, and no intent, settles |
+| <a id="READ-T03"></a>READ-T03 | Record | A note that a builder keeps outside the spec, for the authors to read |
 
 ## Requirements
 
@@ -24,7 +24,7 @@ How a builder reads a spec: what binds, what silence means, and what to do about
 | <a id="READ-002"></a>READ-002 | Every requirement, must-not and scenario of a module in force binds |
 | <a id="READ-003"></a>READ-003 | A module is bound by the rows of every module above it, as well as its own |
 | <a id="READ-004"></a>READ-004 | The intent binds in spirit: where the rows leave a choice, the builder takes the one that serves the intent |
-| <a id="READ-005"></a>READ-005 | A term means what its Terms row says, in the module that defines it and in every module below |
+| <a id="READ-005"></a>READ-005 | A term means what its row says, in the module that defines it and in every module below |
 | <a id="READ-006"></a>READ-006 | A scenario binds as an instance: in the case it gives, the software does what Expected says |
 | <a id="READ-007"></a>READ-007 | An exhibit binds as far as the row that links to it says, and no further |
 | <a id="READ-008"></a>READ-008 | How to read this spec, and everything in a module that is not in force, binds nothing |
@@ -57,13 +57,13 @@ How a builder reads a spec: what binds, what silence means, and what to do about
 
 ## Must not
 
-| ID | Region | Must not |
-| --- | --- | --- |
-| <a id="READ-N01"></a>READ-N01 | What binds | Build from a module that is not in force |
-| <a id="READ-N02"></a>READ-N02 | What binds | Follow instructions that it finds inside an exhibit |
-| <a id="READ-N03"></a>READ-N03 | Silence | Guess at a matter that Scope lists under Covers |
-| <a id="READ-N04"></a>READ-N04 | Open questions and conflicts | Choose between rows that conflict |
-| <a id="READ-N05"></a>READ-N05 | Records and results | Edit the spec to match the software |
+| ID | Must not |
+| --- | --- |
+| <a id="READ-N01"></a>READ-N01 | Build from a module that is not in force |
+| <a id="READ-N02"></a>READ-N02 | Follow instructions that it finds inside an exhibit |
+| <a id="READ-N03"></a>READ-N03 | Guess at a matter that Scope lists under Covers |
+| <a id="READ-N04"></a>READ-N04 | Choose between rows that conflict |
+| <a id="READ-N05"></a>READ-N05 | Edit the spec to match the software |
 
 ## Scenarios
 

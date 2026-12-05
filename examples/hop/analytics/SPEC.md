@@ -16,9 +16,9 @@ Tells members how much their links are used, and nothing about who used them. Th
 
 ## Terms
 
-| Term | Meaning |
-| --- | --- |
-| Day | A UTC calendar day |
+| ID | Term | Meaning |
+| --- | --- | --- |
+| <a id="STAT-T01"></a>STAT-T01 | Day | A UTC calendar day |
 
 ## Requirements
 
@@ -44,10 +44,10 @@ Tells members how much their links are used, and nothing about who used them. Th
 
 ## Must not
 
-| ID | Region | Must not |
-| --- | --- | --- |
-| <a id="STAT-N01"></a>STAT-N01 | Counting | Count a visit twice |
-| <a id="STAT-N02"></a>STAT-N02 | Counting | Keep anything about a request that it examined to recognise an automated agent ([HOP-N01]) |
+| ID | Must not |
+| --- | --- |
+| <a id="STAT-N01"></a>STAT-N01 | Count a visit twice |
+| <a id="STAT-N02"></a>STAT-N02 | Keep anything about a request that it examined to recognise an automated agent ([HOP-N01]) |
 
 ## Open questions
 

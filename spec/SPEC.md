@@ -31,7 +31,7 @@ This standard is written in its own format and read by its own rules. In brief:
 
 ## Modules
 
-| Module | Covers |
+| Module | About |
 | --- | --- |
 | [FORM] | The files of a spec and what goes in them: front matter, sections, tables, IDs and references |
 | [READ] | How a builder reads a spec: what binds, silence, open questions and conflicts |
@@ -39,12 +39,12 @@ This standard is written in its own format and read by its own rules. In brief:
 
 ## Terms
 
-| Term | Meaning |
-| --- | --- |
-| Spec | A tree of modules that says what must be true of some software |
-| Author | A person who decides what a spec says |
-| Builder | Whoever builds or maintains software from a spec: a person, a model, a factory, or a mix |
-| Software | What a builder makes from a spec |
+| ID | Term | Meaning |
+| --- | --- | --- |
+| <a id="SPEC-T01"></a>SPEC-T01 | Spec | A tree of modules that says what must be true of some software |
+| <a id="SPEC-T02"></a>SPEC-T02 | Author | A person who decides what a spec says |
+| <a id="SPEC-T03"></a>SPEC-T03 | Builder | Whoever builds or maintains software from a spec: a person, a model, a factory, or a mix |
+| <a id="SPEC-T04"></a>SPEC-T04 | Software | What a builder makes from a spec |
 
 ## Requirements
 
@@ -69,10 +69,10 @@ This standard is written in its own format and read by its own rules. In brief:
 
 ## Must not
 
-| ID | Region | Must not |
-| --- | --- | --- |
-| <a id="SPEC-N01"></a>SPEC-N01 | Scope | Say who builds the software, in what order, or with which tools |
-| <a id="SPEC-N02"></a>SPEC-N02 | Scope | Require anything that a plain text editor and version control cannot provide |
+| ID | Must not |
+| --- | --- |
+| <a id="SPEC-N01"></a>SPEC-N01 | Say who builds the software, in what order, or with which tools |
+| <a id="SPEC-N02"></a>SPEC-N02 | Require anything that a plain text editor and version control cannot provide |
 
 ## Open questions
 
