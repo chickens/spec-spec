@@ -69,7 +69,7 @@ Takes payment for an order.
 
 ## Must not
 
-| ID | Region | Payments must not |
+| ID | Region | Must not |
 | --- | --- | --- |
 | <a id="PAY-N01"></a>PAY-N01 | Charging | Store a card number |
 
@@ -197,9 +197,12 @@ const CASES: [string, string, string, (text: string) => string][] = [
   ["a row with an empty cell", "FORM-024", "ship/SPEC.md", (t) => t.replace("A paid order is sent within a day", " ")],
   ["a cell of more than 200 characters", "FORM-025", "ship/SPEC.md", (t) => t.replace("within a day", "within a day" + " and a day".repeat(20))],
   ["a Scope without Leaves", "FORM-031", "SPEC.md", (t) => t.replace("| Leaves | Colours |\n", "")],
-  ["a child that Modules does not list", "FORM-032", "SPEC.md", (t) => t.replace("| [SHIP] | Sending orders |\n", "").replace("[PAY, SHIP]", "[PAY]").replace("[SHIP]: ship/SPEC.md\n", "")],
+  ["a child that Modules does not list", "FORM-045", "SPEC.md", (t) => t.replace("| [SHIP] | Sending orders |\n", "").replace("[PAY, SHIP]", "[PAY]").replace("[SHIP]: ship/SPEC.md\n", "")],
+  ["a requirements table with columns of its own", "FORM-034", "ship/SPEC.md", (t) => t.replace("| ID | Requirement |\n| --- | --- |", "| ID | Requirement | Since |\n| --- | --- | --- |").replace("within a day |", "within a day | 2020 |")],
+  ["a must-not table with a heading of its own", "FORM-035", "pay/SPEC.md", (t) => t.replace("| Region | Must not |", "| Region | Payments must not |")],
+  ["How to read this spec outside the root", "FORM-047", "ship/SPEC.md", (t) => t.replace("## Requirements", "## How to read this spec\n\nRead it.\n\n## Requirements")],
   ["a scenario table with the wrong headings", "FORM-036", "pay/SPEC.md", (t) => t.replace("| Expected |", "| Then |")],
-  ["no Open questions section", "FORM-037", "ship/SPEC.md", (t) => t.replace("## Open questions\n\nNone\n", "")],
+  ["no Open questions section", "FORM-046", "ship/SPEC.md", (t) => t.replace("## Open questions\n\nNone\n", "")],
   ["a scenario that exercises nothing", "FORM-041", "pay/SPEC.md", (t) => t.replace("| [PAY-001] |\n", "| Nothing |\n").replace("[PAY-001]: #PAY-001\n", "")],
   ["an ID with another module's key", "FORM-050", "ship/SPEC.md", (t) => t.replaceAll("SHIP-001", "PAY-009")],
   ["a must-not with a requirement's ID", "FORM-051", "pay/SPEC.md", (t) => t.replaceAll("PAY-N01", "PAY-003")],

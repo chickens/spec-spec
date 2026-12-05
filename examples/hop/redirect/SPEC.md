@@ -27,12 +27,12 @@ What a visitor gets when they follow a short URL. This is the part of Hop that t
 
 ### Responses
 
-| ID | Method | The link | Status | Headers | Body |
-| --- | --- | --- | --- | --- | --- |
-| <a id="RDR-001"></a>RDR-001 | `GET`, `HEAD` | Is active | `302` | `Location` with the target exactly as stored, and `Cache-Control: no-store` | None |
-| <a id="RDR-002"></a>RDR-002 | `GET`, `HEAD` | Is expired or disabled | `410` | `Cache-Control: no-store` | The gone page |
-| <a id="RDR-003"></a>RDR-003 | `GET`, `HEAD` | Does not exist, or the segment is not a valid slug | `404` | `Cache-Control: no-store` | The not-found page |
-| <a id="RDR-004"></a>RDR-004 | Any other | Is in any state, or does not exist | `405` | `Allow: GET, HEAD` | None |
+| ID | When | Requirement |
+| --- | --- | --- |
+| <a id="RDR-001"></a>RDR-001 | The method is `GET` or `HEAD`, and the link is active | Hop answers `302` with `Location` set to the target exactly as stored, `Cache-Control: no-store`, and no body |
+| <a id="RDR-002"></a>RDR-002 | The method is `GET` or `HEAD`, and the link is expired or disabled | Hop answers `410` with `Cache-Control: no-store` and the gone page |
+| <a id="RDR-003"></a>RDR-003 | The method is `GET` or `HEAD`, and the link does not exist or the segment is not a valid slug | Hop answers `404` with `Cache-Control: no-store` and the not-found page |
+| <a id="RDR-004"></a>RDR-004 | The method is any other | Hop answers `405` with `Allow: GET, HEAD` and no body |
 
 | ID | Requirement |
 | --- | --- |
@@ -70,7 +70,7 @@ What a visitor gets when they follow a short URL. This is the part of Hop that t
 
 ## Must not
 
-| ID | Region | Redirect must not |
+| ID | Region | Must not |
 | --- | --- | --- |
 | <a id="RDR-N01"></a>RDR-N01 | Pages | Put in either page a script, a resource loaded from elsewhere, or a link other than one to the company's home page |
 | <a id="RDR-N02"></a>RDR-N02 | Speed and resilience | Delay or prevent a redirect in order to count a visit |

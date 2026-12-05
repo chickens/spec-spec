@@ -24,12 +24,13 @@ Caps how many requests one client can make to a protected surface in a period of
 
 ### Settings
 
-| ID | Setting | Meaning | Default |
-| --- | --- | --- | --- |
-| <a id="RL-001"></a>RL-001 | `limit` | The number of requests a client can make in one window: a whole number of at least 1 | None, so each surface sets it |
-| <a id="RL-002"></a>RL-002 | `window` | The length of the window in seconds: a whole number from 1 to 3,600 | 60 |
-| <a id="RL-003"></a>RL-003 | `client` | The rule by which a request is attributed to a client | None, so each surface sets it |
-| <a id="RL-004"></a>RL-004 | `headers` | Whether responses carry the headers of [RL-008] and [RL-013]: yes or no | Yes |
+| ID | Requirement |
+| --- | --- |
+| <a id="RL-001"></a>RL-001 | `limit` is the number of requests a client can make in one window: a whole number of at least 1, with no default |
+| <a id="RL-002"></a>RL-002 | `window` is the length of the window in seconds: a whole number from 1 to 3,600, with a default of 60 |
+| <a id="RL-003"></a>RL-003 | `client` is the rule by which a request is attributed to a client, with no default |
+| <a id="RL-004"></a>RL-004 | `headers` says whether responses carry the headers of [RL-008] and [RL-013]: yes or no, with a default of yes |
+| <a id="RL-014"></a>RL-014 | A module that protects a surface gives a value for every setting that has no default |
 
 ### Behaviour
 
@@ -47,7 +48,7 @@ Caps how many requests one client can make to a protected surface in a period of
 
 ## Must not
 
-| ID | Region | The limiter must not |
+| ID | Region | Must not |
 | --- | --- | --- |
 | <a id="RL-N01"></a>RL-N01 | Behaviour | Count a request that it refused |
 

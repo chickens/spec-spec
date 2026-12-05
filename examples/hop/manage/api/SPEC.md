@@ -54,19 +54,19 @@ Lets scripts and other systems carry out the management operations over HTTP. Ot
 
 ### Error codes
 
-| ID | When | Status | `code` |
-| --- | --- | --- | --- |
-| <a id="API-014"></a>API-014 | The request does not have the shape the contract gives for the operation | `400` | `malformed` |
-| <a id="API-015"></a>API-015 | There is no valid access token | `401` | `unauthenticated` |
-| <a id="API-016"></a>API-016 | The member is not allowed to change this link ([MNG-004]) | `403` | `forbidden` |
-| <a id="API-017"></a>API-017 | No link has the slug in the path, or the contract describes no such path or method | `404` | `not-found` |
-| <a id="API-018"></a>API-018 | The slug already belongs to a link ([LINK-017]) | `409` | `slug-taken` |
-| <a id="API-019"></a>API-019 | The slug breaks [LINK-011], [LINK-013] or [LINK-014] | `422` | `invalid-slug` |
-| <a id="API-020"></a>API-020 | The slug is reserved ([LINK-016]) | `422` | `reserved-slug` |
-| <a id="API-021"></a>API-021 | The target breaks a row from [LINK-022] to [LINK-027] | `422` | `invalid-target` |
-| <a id="API-022"></a>API-022 | `expires_at` is not a time in the future | `422` | `invalid-expiry` |
-| <a id="API-023"></a>API-023 | The client has made too many requests | `429` | `rate-limited` |
-| <a id="API-024"></a>API-024 | Hop cannot reach its database | `503` | `unavailable` |
+| ID | When | Requirement |
+| --- | --- | --- |
+| <a id="API-014"></a>API-014 | The request does not have the shape the contract gives for the operation | The API answers `400` with the `code` `malformed` |
+| <a id="API-015"></a>API-015 | There is no valid access token | The API answers `401` with the `code` `unauthenticated` |
+| <a id="API-016"></a>API-016 | The member is not allowed to change this link ([MNG-004]) | The API answers `403` with the `code` `forbidden` |
+| <a id="API-017"></a>API-017 | No link has the slug in the path, or the contract describes no such path or method | The API answers `404` with the `code` `not-found` |
+| <a id="API-018"></a>API-018 | The slug already belongs to a link ([LINK-017]) | The API answers `409` with the `code` `slug-taken` |
+| <a id="API-019"></a>API-019 | The slug breaks [LINK-011], [LINK-013] or [LINK-014] | The API answers `422` with the `code` `invalid-slug` |
+| <a id="API-020"></a>API-020 | The slug is reserved ([LINK-016]) | The API answers `422` with the `code` `reserved-slug` |
+| <a id="API-021"></a>API-021 | The target breaks a row from [LINK-022] to [LINK-027] | The API answers `422` with the `code` `invalid-target` |
+| <a id="API-022"></a>API-022 | `expires_at` is not a time in the future | The API answers `422` with the `code` `invalid-expiry` |
+| <a id="API-023"></a>API-023 | The client has made too many requests | The API answers `429` with the `code` `rate-limited` |
+| <a id="API-024"></a>API-024 | Hop cannot reach its database | The API answers `503` with the `code` `unavailable` |
 
 ### Rate limiting
 
@@ -96,7 +96,7 @@ Lets scripts and other systems carry out the management operations over HTTP. Ot
 
 ## Must not
 
-| ID | Region | The API must not |
+| ID | Region | Must not |
 | --- | --- | --- |
 | <a id="API-N01"></a>API-N01 | Contract | Serve anything under `/api/` that the contract does not describe |
 | <a id="API-N02"></a>API-N02 | Paging | Skip or repeat a link because another was created while a client was paging |

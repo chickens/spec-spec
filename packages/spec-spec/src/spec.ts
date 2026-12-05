@@ -30,19 +30,20 @@ const KIND_OF_SECTION: Record<string, Kind> = {
   "Open questions": "question",
 };
 
-/** The headings a section's table must have. `*` stands for any heading. */
+/** The headings a section's table must have. Requirements can also have a When column. */
 const HEADINGS: Record<string, string[]> = {
   Scope: ["This spec", "What"],
   Modules: ["Module", "Covers"],
   Terms: ["Term", "Meaning"],
-  "Must not": ["ID", "Region", "*"],
+  Requirements: ["ID", "Requirement"],
+  "Must not": ["ID", "Region", "Must not"],
   Scenarios: ["ID", "Given", "When", "Expected", "Exercises"],
   "Open questions": ["ID", "Question", "Until decided"],
 };
 
 const CELL_LIMIT = 200;
 const FIELDS = ["spec-spec", "key", "references", "status", "retired"];
-const STATUSES = ["active", "draft", "retired"];
+const STATUSES = ["draft", "retired"];
 const KEY = /^[A-Z][A-Z0-9]{1,7}$/;
 const ID_SOURCE = "[A-Z][A-Z0-9]{1,7}-(?:\\d{3,}|[NSQ]\\d{2,})";
 const ID = new RegExp(`^${ID_SOURCE}$`);
@@ -189,7 +190,7 @@ function parseModule(file: string, parent: Module | null, reports: Report[]): Mo
   const key = typeof fields.key === "string" ? fields.key : "";
   if (!KEY.test(key)) report(1, "FORM-011", "`key` is missing, or is not two to eight capital letters and digits");
   const status = fields.status === undefined ? "active" : String(fields.status);
-  if (!STATUSES.includes(status)) report(1, "FORM-014", `\`status\` is \`${status}\`, not active, draft or retired`);
+  if (fields.status !== undefined && !STATUSES.includes(status)) report(1, "FORM-014", `\`status\` is \`${status}\`, not draft or retired`);
   const references = strings(fields.references);
   if (!references) report(1, "FORM-013", "`references` is not a list of keys");
   const retired = strings(fields.retired);
@@ -274,7 +275,7 @@ function parseModule(file: string, parent: Module | null, reports: Report[]): Mo
         else if (module.sections.some((earlier) => SECTIONS.indexOf(earlier) > place)) {
           report(number, "FORM-022", `the section ${name} is out of order`);
         }
-        if (place === 0 && parent) report(number, "FORM-030", "only the root has How to read this spec");
+        if (place === 0 && parent) report(number, "FORM-047", "only the root has How to read this spec");
         section = name;
         module.sections.push(name);
       } else if (marks.length === 3 && section === "Requirements") group = name;
@@ -286,12 +287,12 @@ function parseModule(file: string, parent: Module | null, reports: Report[]): Mo
         rowsRead = 0;
         const wanted = section ? HEADINGS[section] : undefined;
         const fits =
-          section === "Requirements"
-            ? cells[0] === "ID" && cells.length > 1
-            : !wanted || (wanted.length === cells.length && wanted.every((name, i) => name === "*" || name === cells[i]));
+          !wanted ||
+          wanted.join("|") === cells.join("|") ||
+          (section === "Requirements" && cells.join("|") === "ID|When|Requirement");
         if (!section) report(number, "FORM-021", "there is a table before the first section");
         else if (!fits) {
-          const shape = wanted ? wanted.map((name) => (name === "*" ? "a third heading" : name)).join(", ") : "ID, then others";
+          const shape = (wanted ?? []).join(", ") + (section === "Requirements" ? ", or ID, When, Requirement" : "");
           report(number, `FORM-${String(30 + SECTIONS.indexOf(section)).padStart(3, "0")}`, `the table in ${section} is not headed ${shape}`);
         }
       } else if (rowsRead++ === 0 && cells.every((cell) => /^:?-+:?$/.test(cell))) {
@@ -368,7 +369,7 @@ function parseModule(file: string, parent: Module | null, reports: Report[]): Mo
     if (!("Covers" in scope && "Leaves" in scope)) report(1, "FORM-031", "Scope needs both a Covers row and a Leaves row");
   }
   if (!module.sections.includes("Open questions")) {
-    report(lines.length, "FORM-037", "there is no Open questions section: write `None` under it if there are none");
+    report(lines.length, "FORM-046", "there is no Open questions section: write `None` under it if there are none");
   } else if (noQuestions === module.rows.some((row) => row.kind === "question")) {
     report(lines.length, "FORM-037", "Open questions holds either a table of questions or the word `None`");
   }
@@ -437,12 +438,12 @@ export function loadSpec(root: string): Spec {
     if (byKey.has(module.key)) report(1, "FORM-011", `the key ${module.key} is also used by ${byKey.get(module.key)!.file}`);
     else byKey.set(module.key, module);
     if (module.parent && module.version !== null) report(1, "FORM-012", "only the root has `spec-spec`");
-    if (!module.parent && !module.scope) report(1, "FORM-031", "the root has no Scope section");
+    if (!module.parent && !module.scope) report(1, "FORM-044", "the root has no Scope section");
     if (module.file.split(sep).includes("exhibits")) report(1, "FORM-N09", "a module is inside an exhibits directory");
 
     for (const child of module.children) {
       if (!module.listed.some((listed) => listed.key === child.key)) {
-        report(1, "FORM-032", `the Modules section does not list the child module [${child.key}]`);
+        report(1, "FORM-045", `the Modules section does not list the child module [${child.key}]`);
       }
     }
     for (const listed of module.listed) {

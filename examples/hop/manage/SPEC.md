@@ -27,16 +27,13 @@ How members create links and look after them. There are two ways in, an API for 
 
 ### Operations
 
-| ID | Operation | Who | Effect |
-| --- | --- | --- | --- |
-| <a id="MNG-005"></a>MNG-005 | Create a link | Any member | A new link, owned by that member, with the slug supplied or else a generated one ([LINK-018]), and with an expiry if one is supplied |
-| <a id="MNG-006"></a>MNG-006 | Find links | Any member | The links whose slug or target contains a given text, newest first |
-| <a id="MNG-007"></a>MNG-007 | See a link | Any member | Every field of the link, its state, and its visits per day ([STAT-001]) |
-| <a id="MNG-008"></a>MNG-008 | Disable or enable a link | Its owner, or an admin | Sets or clears `disabled` |
-| <a id="MNG-009"></a>MNG-009 | Set or clear expiry | Its owner, or an admin | Sets `expires_at` to a time in the future, or removes it |
-
 | ID | Requirement |
 | --- | --- |
+| <a id="MNG-005"></a>MNG-005 | Any member can create a link: a new link, owned by that member, with the slug supplied or else a generated one ([LINK-018]), and with an expiry if one is supplied |
+| <a id="MNG-006"></a>MNG-006 | Any member can find links: the links whose slug or target contains a given text, newest first |
+| <a id="MNG-007"></a>MNG-007 | Any member can see a link: every field of the link, its state, and its visits per day ([STAT-001]) |
+| <a id="MNG-008"></a>MNG-008 | The owner of a link, or an admin, can disable or enable it, which sets or clears `disabled` |
+| <a id="MNG-009"></a>MNG-009 | The owner of a link, or an admin, can set or clear its expiry, which sets `expires_at` to a time in the future or removes it |
 | <a id="MNG-010"></a>MNG-010 | Each operation is available through both the API and the dashboard |
 | <a id="MNG-011"></a>MNG-011 | An operation that would break a row of the Links module ([LINK]) is refused, and the refusal says which rule was broken in words that a member can act on |
 
@@ -49,7 +46,7 @@ How members create links and look after them. There are two ways in, an API for 
 
 ## Must not
 
-| ID | Region | Hop must not |
+| ID | Region | Must not |
 | --- | --- | --- |
 | <a id="MNG-N01"></a>MNG-N01 | Access | Keep passwords |
 | <a id="MNG-N02"></a>MNG-N02 | Operations | Offer, through the API or the dashboard, an operation that changes a link and is not one of [MNG-005] to [MNG-009] |

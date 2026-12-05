@@ -86,7 +86,7 @@ This spec follows the Spec Spec, version 0.1. In brief:
 
 ## Must not
 
-| ID | Region | Hop must not |
+| ID | Region | Must not |
 | --- | --- | --- |
 | <a id="HOP-N01"></a>HOP-N01 | Privacy | Write to durable storage or to logs anything that identifies a visitor or could single one out, such as an IP address, a user-agent string, or an identifier derived from them |
 | <a id="HOP-N02"></a>HOP-N02 | Privacy | Set a cookie for a visitor |

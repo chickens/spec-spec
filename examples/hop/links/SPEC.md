@@ -18,26 +18,23 @@ What a link is, and the rules every link obeys, whichever part of Hop creates or
 
 ### Fields
 
-| ID | Field | Type | Meaning |
-| --- | --- | --- | --- |
-| <a id="LINK-001"></a>LINK-001 | `slug` | Text | Identifies the link |
-| <a id="LINK-002"></a>LINK-002 | `target` | URL | Where visitors are sent |
-| <a id="LINK-003"></a>LINK-003 | `owner` | Member | The member who created the link |
-| <a id="LINK-004"></a>LINK-004 | `created_at` | Time | When the link was created |
-| <a id="LINK-005"></a>LINK-005 | `expires_at` | Time, or nothing | When the link stops working, if it ever does |
-| <a id="LINK-006"></a>LINK-006 | `disabled` | Yes or no | Whether a member has switched the link off |
-
 | ID | Requirement |
 | --- | --- |
+| <a id="LINK-001"></a>LINK-001 | A link has a `slug`: text that identifies the link |
+| <a id="LINK-002"></a>LINK-002 | A link has a `target`: the URL where visitors are sent |
+| <a id="LINK-003"></a>LINK-003 | A link has an `owner`: the member who created the link |
+| <a id="LINK-004"></a>LINK-004 | A link has a `created_at`: the time when the link was created |
+| <a id="LINK-005"></a>LINK-005 | A link has an `expires_at`: the time when the link stops working, or nothing if it never does |
+| <a id="LINK-006"></a>LINK-006 | A link has a `disabled`: yes or no, whether a member has switched the link off |
 | <a id="LINK-007"></a>LINK-007 | A link has no field other than those of [LINK-001] to [LINK-006] |
 
 ### States
 
-| ID | A link is | When |
+| ID | When | Requirement |
 | --- | --- | --- |
-| <a id="LINK-008"></a>LINK-008 | Disabled | `disabled` is yes |
-| <a id="LINK-009"></a>LINK-009 | Expired | It is not disabled, and it has an `expires_at` that is not in the future |
-| <a id="LINK-010"></a>LINK-010 | Active | It is neither disabled nor expired |
+| <a id="LINK-008"></a>LINK-008 | `disabled` is yes | The link is disabled |
+| <a id="LINK-009"></a>LINK-009 | The link is not disabled, and has an `expires_at` that is not in the future | The link is expired |
+| <a id="LINK-010"></a>LINK-010 | The link is neither disabled nor expired | The link is active |
 
 ### Slugs
 
@@ -69,7 +66,7 @@ What a link is, and the rules every link obeys, whichever part of Hop creates or
 
 ## Must not
 
-| ID | Region | Hop must not |
+| ID | Region | Must not |
 | --- | --- | --- |
 | <a id="LINK-N01"></a>LINK-N01 | Fields | Delete a link |
 | <a id="LINK-N02"></a>LINK-N02 | Slugs | Change the slug of a link |

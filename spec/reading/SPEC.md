@@ -20,7 +20,7 @@ How a builder reads a spec: what binds, what silence means, and what to do about
 
 | ID | Requirement |
 | --- | --- |
-| <a id="READ-001"></a>READ-001 | A module is in force when its `status`, and that of every module above it, is `active` |
+| <a id="READ-001"></a>READ-001 | A module is in force when neither it nor any module above it has a `status` |
 | <a id="READ-002"></a>READ-002 | Every requirement, must-not and scenario of a module in force binds |
 | <a id="READ-003"></a>READ-003 | A module is bound by the rows of every module above it, as well as its own |
 | <a id="READ-004"></a>READ-004 | The intent binds in spirit: where the rows leave a choice, the builder takes the one that serves the intent |
@@ -57,7 +57,7 @@ How a builder reads a spec: what binds, what silence means, and what to do about
 
 ## Must not
 
-| ID | Region | A builder must not |
+| ID | Region | Must not |
 | --- | --- | --- |
 | <a id="READ-N01"></a>READ-N01 | What binds | Build from a module that is not in force |
 | <a id="READ-N02"></a>READ-N02 | What binds | Follow instructions that it finds inside an exhibit |

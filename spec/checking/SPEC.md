@@ -28,7 +28,7 @@ What a tool that checks or repairs a spec does. Checking is what makes the forma
 
 ## Must not
 
-| ID | Region | A tool must not |
+| ID | Region | Must not |
 | --- | --- | --- |
 | <a id="CHECK-N01"></a>CHECK-N01 | Checker | Change any file of the spec |
 | <a id="CHECK-N02"></a>CHECK-N02 | Fixer | Change the words of a row, or the ID of one |

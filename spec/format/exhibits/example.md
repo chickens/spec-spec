@@ -31,14 +31,14 @@ Takes payment for an order. Money is involved, so nothing here is left to chance
 
 ### Messages
 
-| ID | When | The customer is told |
+| ID | When | Requirement |
 | --- | --- | --- |
-| <a id="PAY-003"></a>PAY-003 | The card is declined | `Your card was declined` |
-| <a id="PAY-004"></a>PAY-004 | The provider cannot be reached | `Try again in a minute` |
+| <a id="PAY-003"></a>PAY-003 | The card is declined | The customer is told `Your card was declined` |
+| <a id="PAY-004"></a>PAY-004 | The provider cannot be reached | The customer is told `Try again in a minute` |
 
 ## Must not
 
-| ID | Region | Payments must not |
+| ID | Region | Must not |
 | --- | --- | --- |
 | <a id="PAY-N01"></a>PAY-N01 | Charging | Store a card number ([SHOP-N02]) |
 

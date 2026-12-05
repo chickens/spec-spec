@@ -42,13 +42,13 @@ Takes payment for an order. Money is involved, so nothing here is left to chance
 
 ### Messages
 
-| ID | When | The customer is told |
+| ID | When | Requirement |
 | --- | --- | --- |
-| <a id="PAY-003"></a>PAY-003 | The card is declined | `Your card was declined` |
+| <a id="PAY-003"></a>PAY-003 | The card is declined | The customer is told `Your card was declined` |
 
 ## Must not
 
-| ID | Region | Payments must not |
+| ID | Region | Must not |
 | --- | --- | --- |
 | <a id="PAY-N01"></a>PAY-N01 | Charging | Store a card number ([SHOP-N02]) |
 
@@ -71,13 +71,13 @@ Takes payment for an order. Money is involved, so nothing here is left to chance
 
 | Part | Rules |
 | --- | --- |
-| Front matter | `key`: 2 to 8 capitals and digits, unique in the spec. `references`: the key of every other module the body references, and no other. `status`: `draft` or `retired` when not active. `retired`: IDs of removed rows. The root also has `spec-spec: "0.1"`. No other fields. |
+| Front matter | `key`: 2 to 8 capitals and digits, unique in the spec. `references`: the key of every other module the body references, and no other. `status`: `draft` or `retired`, and otherwise left out. `retired`: IDs of removed rows. The root also has `spec-spec: "0.1"`. No other fields. |
 | Title and intent | One `#` heading, then prose that says what the module is for. The intent settles choices that the rows leave. |
 | Sections | `How to read this spec` (root only, prose), `Scope`, `Modules`, `Terms`, `Requirements`, `Must not`, `Scenarios`, `Open questions`. Only these, in this order. Leave out the ones with nothing in them, except `Open questions`, which says `None`. |
 | Scope | Required in the root. A module without one has its parent's. |
 | Modules | One row for each child module, with a reference to it: `[PAY]`. Required when there are children. |
 | Tables | Everything in a section is a table. No prose, lists or code blocks. At most 200 characters to a cell, and no empty cells: split a long row in two. |
-| Requirements | Any headings after `ID`, chosen so that each row reads as one complete statement. `###` headings group tables. |
+| Requirements | Tables headed `ID`, `Requirement`, or `ID`, `When`, `Requirement` where the rows hold under a condition. `###` headings group tables. |
 | IDs | The key, a hyphen, then `001` for a requirement, `N01` for a must-not, `S01` for a scenario, `Q01` for an open question. Never change or reuse one. When you remove a row, add its ID to `retired`. |
 | References | An ID or a key in square brackets: `[CART-004]`, `[SHOP]`. Never write an ID bare, except inside code. Each needs a link definition at the end of the file. |
 | Words | No `should`, `may`, `optional` or `recommended` in a requirement or a must-not. Decide it, leave it out, or make it an open question. |
@@ -87,7 +87,7 @@ Write rows with plain IDs and bracketed references, then run `spec-spec fix`: it
 
 ## Reading a spec
 
-- **What binds.** Every requirement, must-not and scenario in a module that is in force, and in every module above it. A module is in force when its `status`, and that of every module above it, is active. Never build from a draft or retired module.
+- **What binds.** Every requirement, must-not and scenario in a module that is in force, and in every module above it. A module is in force when neither it nor any module above it has a `status`. Never build from a draft or retired module.
 - **Silence.** Find the nearest Scope. If the matter is under `Covers`, ask the authors and build nothing for it. If it is under `Leaves`, decide. If it is under neither, decide and record what you decided, naming the module.
 - **Open questions.** Do what `Until decided` says. Do not build your own answer.
 - **Existing software.** What it already does, and the spec does not cover, stays as it is.

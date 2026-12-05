@@ -69,7 +69,7 @@ This standard is written in its own format and read by its own rules. In brief:
 
 ## Must not
 
-| ID | Region | This standard must not |
+| ID | Region | Must not |
 | --- | --- | --- |
 | <a id="SPEC-N01"></a>SPEC-N01 | Scope | Say who builds the software, in what order, or with which tools |
 | <a id="SPEC-N02"></a>SPEC-N02 | Scope | Require anything that a plain text editor and version control cannot provide |

@@ -36,13 +36,13 @@ The files of a spec and what goes in them. The format is strict on purpose: a sp
 | <a id="FORM-010"></a>FORM-010 | `SPEC.md` begins with front matter: YAML fields between two lines of `---` |
 | <a id="FORM-016"></a>FORM-016 | Front matter has no field other than the five that [FORM-011] to [FORM-015] define |
 
-| ID | Field | Value | Present |
-| --- | --- | --- | --- |
-| <a id="FORM-011"></a>FORM-011 | `key` | Two to eight capital letters and digits, starting with a letter, that no other module in the spec uses | In every module |
-| <a id="FORM-012"></a>FORM-012 | `spec-spec` | The version of this standard that the spec follows, as a quoted string such as `"0.1"` | In the root, and in no other module |
-| <a id="FORM-013"></a>FORM-013 | `references` | A list of the key of every other module that the body references ([FORM-060]), and of no other key | When the body references another module |
-| <a id="FORM-014"></a>FORM-014 | `status` | `active`, `draft` or `retired` | When the status is not `active` |
-| <a id="FORM-015"></a>FORM-015 | `retired` | A list of every ID that the module once declared and has since removed | When there is such an ID |
+| ID | When | Requirement |
+| --- | --- | --- |
+| <a id="FORM-011"></a>FORM-011 | In every module | `key` is two to eight capital letters and digits, starting with a letter, that no other module in the spec uses |
+| <a id="FORM-012"></a>FORM-012 | In the root, and in no other module | `spec-spec` is the version of this standard that the spec follows, as a quoted string such as `"0.1"` |
+| <a id="FORM-013"></a>FORM-013 | The body references another module | `references` lists the key of every other module that the body references ([FORM-060]), and no other key |
+| <a id="FORM-014"></a>FORM-014 | The module is a draft, or is retired | `status` is `draft` or `retired` |
+| <a id="FORM-015"></a>FORM-015 | A row has been removed from the module | `retired` lists every ID that the module once declared and has since removed |
 
 ### Body
 
@@ -51,40 +51,44 @@ The files of a spec and what goes in them. The format is strict on purpose: a sp
 | <a id="FORM-020"></a>FORM-020 | The body begins with one `#` heading, which is the module's title |
 | <a id="FORM-021"></a>FORM-021 | The intent follows the title: plain prose that says what the module is for |
 | <a id="FORM-022"></a>FORM-022 | After the intent come sections: `##` headings named as [FORM-030] to [FORM-037] name them, in that order, each at most once |
-| <a id="FORM-023"></a>FORM-023 | A section other than How to read this spec holds only what its row here describes, and no other text |
+| <a id="FORM-023"></a>FORM-023 | A section other than How to read this spec holds only what [FORM-031] to [FORM-037] say it holds, and no other text |
 | <a id="FORM-024"></a>FORM-024 | Every row of a table has as many cells as the table has headings, and no cell is empty |
 | <a id="FORM-025"></a>FORM-025 | A cell holds at most 200 characters |
 
 ### Sections
 
-| ID | Section | Holds | Present |
-| --- | --- | --- | --- |
-| <a id="FORM-030"></a>FORM-030 | How to read this spec | Prose that sums up the reading rules for someone who has not read this standard, and binds nothing | In the root only |
-| <a id="FORM-031"></a>FORM-031 | Scope | A table headed `This spec`, `What`, with a row `Covers` and a row `Leaves` | In the root, and wherever a module's scope differs from its parent's |
-| <a id="FORM-032"></a>FORM-032 | Modules | A table headed `Module`, `Covers`, with one row for each child module, whose first cell is a reference to the child | When the module has children |
-| <a id="FORM-033"></a>FORM-033 | Terms | A table headed `Term`, `Meaning` | When the module defines terms |
-| <a id="FORM-034"></a>FORM-034 | Requirements | Tables whose first heading is `ID`, with one row for each thing that must be true, and `###` headings that name groups of tables | When the module requires anything |
-| <a id="FORM-035"></a>FORM-035 | Must not | A table headed `ID`, `Region` and a third heading that says who must not, with one row for each thing that must never happen | When there is such a thing |
-| <a id="FORM-036"></a>FORM-036 | Scenarios | A table headed `ID`, `Given`, `When`, `Expected`, `Exercises`, with one row for each worked case | When the module has worked cases |
-| <a id="FORM-037"></a>FORM-037 | Open questions | A table headed `ID`, `Question`, `Until decided`, or the single word `None` | In every module |
+| ID | Requirement |
+| --- | --- |
+| <a id="FORM-030"></a>FORM-030 | How to read this spec holds prose that sums up the reading rules for a reader who has not read this standard |
+| <a id="FORM-031"></a>FORM-031 | Scope holds a table headed `This spec`, `What`, with a row `Covers` and a row `Leaves` |
+| <a id="FORM-032"></a>FORM-032 | Modules holds a table headed `Module`, `Covers`, with one row for each child module, whose first cell is a reference to the child |
+| <a id="FORM-033"></a>FORM-033 | Terms holds a table headed `Term`, `Meaning` |
+| <a id="FORM-034"></a>FORM-034 | Requirements holds tables headed `ID`, `Requirement` or `ID`, `When`, `Requirement`, with one row for each thing that must be true, and `###` headings that name groups of tables |
+| <a id="FORM-035"></a>FORM-035 | Must not holds a table headed `ID`, `Region`, `Must not`, with one row for each thing that must never happen |
+| <a id="FORM-036"></a>FORM-036 | Scenarios holds a table headed `ID`, `Given`, `When`, `Expected`, `Exercises`, with one row for each worked case |
+| <a id="FORM-037"></a>FORM-037 | Open questions holds a table headed `ID`, `Question`, `Until decided`, or the single word `None` |
+| <a id="FORM-044"></a>FORM-044 | The root has a Scope section |
+| <a id="FORM-045"></a>FORM-045 | A module with children has a Modules section |
+| <a id="FORM-046"></a>FORM-046 | Every module has an Open questions section |
+| <a id="FORM-047"></a>FORM-047 | Only the root has a How to read this spec section |
 
 ### Rows
 
 | ID | Requirement |
 | --- | --- |
-| <a id="FORM-040"></a>FORM-040 | The headings of a Requirements table are chosen so that each row reads as one complete statement |
+| <a id="FORM-040"></a>FORM-040 | The When cell of a requirement gives the condition under which its Requirement cell holds |
 | <a id="FORM-041"></a>FORM-041 | The Exercises cell of a scenario references at least one requirement or must-not that the scenario tests |
 | <a id="FORM-042"></a>FORM-042 | The Until decided cell of an open question says what a builder does while the question is open |
 | <a id="FORM-043"></a>FORM-043 | The Region cell of a must-not names the part of the module that the row guards |
 
 ### IDs
 
-| ID | A row in | Has an ID made of the module's key, a hyphen, and |
+| ID | When | Requirement |
 | --- | --- | --- |
-| <a id="FORM-050"></a>FORM-050 | Requirements | Three or more digits, as in `API-018` |
-| <a id="FORM-051"></a>FORM-051 | Must not | `N` and two or more digits, as in `API-N01` |
-| <a id="FORM-052"></a>FORM-052 | Scenarios | `S` and two or more digits, as in `API-S01` |
-| <a id="FORM-053"></a>FORM-053 | Open questions | `Q` and two or more digits, as in `API-Q01` |
+| <a id="FORM-050"></a>FORM-050 | The row is in Requirements | Its ID is the module's key, a hyphen, and three or more digits, as in `API-018` |
+| <a id="FORM-051"></a>FORM-051 | The row is in Must not | Its ID is the module's key, a hyphen, `N` and two or more digits, as in `API-N01` |
+| <a id="FORM-052"></a>FORM-052 | The row is in Scenarios | Its ID is the module's key, a hyphen, `S` and two or more digits, as in `API-S01` |
+| <a id="FORM-053"></a>FORM-053 | The row is in Open questions | Its ID is the module's key, a hyphen, `Q` and two or more digits, as in `API-Q01` |
 
 | ID | Requirement |
 | --- | --- |
@@ -105,7 +109,7 @@ The files of a spec and what goes in them. The format is strict on purpose: a sp
 
 ## Must not
 
-| ID | Region | A spec must not |
+| ID | Region | Must not |
 | --- | --- | --- |
 | <a id="FORM-N01"></a>FORM-N01 | Rows | State the same fact in two rows, where one could reference the other |
 | <a id="FORM-N02"></a>FORM-N02 | Rows | Use `should`, `may`, `optional`, `optionally` or `recommended` in a requirement or a must-not |
@@ -135,6 +139,7 @@ The files of a spec and what goes in them. The format is strict on purpose: a sp
 [FORM-013]: #FORM-013
 [FORM-015]: #FORM-015
 [FORM-030]: #FORM-030
+[FORM-031]: #FORM-031
 [FORM-037]: #FORM-037
 [FORM-056]: #FORM-056
 [FORM-060]: #FORM-060

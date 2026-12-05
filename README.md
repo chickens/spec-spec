@@ -50,7 +50,7 @@ Takes payment for an order. Money is involved, so nothing here is left to chance
 
 ## Must not
 
-| ID | Region | Payments must not |
+| ID | Region | Must not |
 | --- | --- | --- |
 | <a id="PAY-N01"></a>PAY-N01 | Charging | Store a card number ([SHOP-N02]) |
 
