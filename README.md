@@ -2,13 +2,16 @@
 
 **A way to write, extract and manage software specs in Markdown, through a small set of reusable Markdown components.**
 
-Write your documents however you like: any headings, any text, any diagrams. Where something has to be exact, use one of the components below. An AI agent, or the CLI, can then find every requirement, follow every reference, and report what is missing.
+- **Plain Markdown in git.** There is no new language and no platform. A spec renders in any Markdown reader, and you review a change to it in a pull request.
+- **Any document structure.** You choose the headings, the text and the diagrams. Where something has to be exact, you use one of seven components, and the CLI finds them wherever they are.
+- **Every requirement has a named ID.** Each requirement is one table row with an ID such as `PAY-charged-once`. The ID never changes. Code and tests cite it, and `spec-spec coverage` lists each requirement with the places that cite it, and marks the ones that nothing cites.
+- **Modular.** A spec is a folder of modules, one Markdown file per area of the product. A module names each row it uses from another module, like an import. `spec-spec show` prints what applies to one module, so an agent can be given that and nothing else.
+- **Checked in CI.** The CLI is a single executable with no dependencies. It fails on a reference to a row that does not exist, an ID declared twice, or a requirement that says `should`.
+- **Separate from the code.** The CLI fails a spec that links to a file outside its own folder, unless the spec allows that directory. A spec cannot come to depend on its implementation.
+- **Defined handling of gaps.** A Scope lists what the spec covers and what it leaves to the builder. An open question says what to do until it is decided. When the spec does not answer something, the agent knows whether to ask, decide or wait.
+- **Works on existing software.** An agent can extract a spec from code or documents you already have. Existing documents can become modules as they are.
 
-- **Write.** Draft a spec with your agent, one decision at a time. What you have not decided yet goes in as an open question, so the spec is usable from the first day.
-- **Extract.** Point your agent at code or documents you already have. It proposes requirements for what is plainly intended, and asks you about the rest.
-- **Manage.** A spec is Markdown in git, so you review a change to it in a pull request. The CLI checks it, and your code and tests cite requirement IDs, so you can see what is covered.
-
-The format does not say how the software gets built. The models, tools and people that build it can change without changing the spec.
+The format does not say how the software gets built. The models, tools and people that build it (the "software factory") can change without changing the spec.
 
 ## The components
 
