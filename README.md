@@ -5,6 +5,7 @@
 You will rebuild your software factory (the AI models, tools and people that turn a spec into working software) many times. You should not have to rewrite the spec each time. So the Spec Spec fixes only the spec:
 
 - **Markdown in git.** No new language and no platform. A spec is files you review in a pull request.
+- **Made from modules.** A spec is a tree of modules, one for each area of the product. A module says at its top which others it relies on, so modules compose: one can be used by several others, and shared between projects by copying its directory.
 - **Every rule is a table row with an ID.** Tests, commits and questions cite `PAY-001`, and the ID never changes.
 - **References are checked like imports.** `[CART-004]` is a link to that row, and the spec fails if the row is gone.
 - **Silence has a meaning.** Each spec says what it covers and what it leaves, so an agent knows when to ask and when to decide.
