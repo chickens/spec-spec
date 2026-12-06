@@ -1,7 +1,3 @@
----
-key: LINKS
----
-
 # Links
 
 What a link is, and the rules every link obeys, whichever part of Hop creates or reads it. Slugs are printed on posters and packaging, where they cannot be changed afterwards, so their rules are exact.

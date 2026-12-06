@@ -9,7 +9,7 @@ The CLI supports version 0.1 of the standard. It is not on npm. Install it from 
 ```sh
 spec-spec check [dir]          # validate the spec
 spec-spec format [dir]         # write anchors and link definitions into the spec files, then validate
-spec-spec show <KEY> [dir]     # print every requirement that applies to one module
+spec-spec show <KEY> [dir]     # print every requirement that applies to one module, named by its key or its path
 spec-spec coverage <path>...   # list each row with the places in the code and tests that cite it
 spec-spec build <out> [dir]    # write the whole spec into <out> as one Markdown file, plus the files it links to
 ```

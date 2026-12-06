@@ -16,7 +16,7 @@ The standard is at version 0.1 and the CLI is at [0.1.0](https://github.com/chic
 
 ## What a spec looks like
 
-A spec is a folder of Markdown files. Each file that begins with front matter is a module, and covers one area of the product. `SPEC.md` is the root: its requirements apply to the whole product, and it lists the other modules. You choose the file names and the subdirectories.
+A spec is a folder of Markdown files. `SPEC.md` is the root: its requirements apply to the whole product, and its Modules table lists the other modules. Each module is one file, and covers one area of the product. You choose the file names and the subdirectories.
 
 ```text
 spec/
@@ -30,10 +30,6 @@ spec/
 A module is arranged by subject. Each `##` section can hold any Markdown. Three kinds of table have fixed headings, and the CLI checks them: requirements, terms and open questions. Here is a complete module:
 
 ````markdown
----
-key: PAY
----
-
 # Payments
 
 Takes payment for an order. A wrong charge costs more than a slow one, so correctness comes first.
@@ -80,7 +76,7 @@ A double charge has to be found and refunded by hand. This is the reason for [PA
 
 | Part | Purpose |
 | --- | --- |
-| Front matter | `key`, a short word that starts every ID in the module. |
+| Key | The capitals that start every ID in the module, such as `PAY`. Each module has its own. There is no front matter. |
 | Description | The paragraph under the title. It says what the module is for. The builder uses it to make choices that the requirements do not cover. |
 | Scope | Two sections, `### Covers` and `### Leaves`. They say what the builder does when the spec does not answer a question. If the topic is under `Covers`, the builder asks the authors. If it is under `Leaves`, the builder decides. |
 | Sections | One `##` section for each subject, with a name you choose. The text, examples and other tables in it explain the requirements. They add none. |

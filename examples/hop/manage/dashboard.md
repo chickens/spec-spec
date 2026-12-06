@@ -1,7 +1,3 @@
----
-key: DASHBOARD
----
-
 # Dashboard
 
 The web interface, served at `/app/`, where members create links and look after them. Its users are not engineers and open it only a few times a month, so it must be usable without remembering how it works.

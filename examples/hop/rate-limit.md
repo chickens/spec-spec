@@ -1,7 +1,3 @@
----
-key: LIMIT
----
-
 # Rate limiting
 
 Caps how many requests one client can make to a protected surface in a period of time, so that a client that asks too much, by accident or on purpose, cannot degrade the service for other clients. A module that protects a surface references this one and gives a value for each setting.

@@ -11,7 +11,8 @@ Usage:
   spec-spec check [dir]          Report where the spec breaks the standard
   spec-spec format [dir]         Write the anchors and link definitions into
                                  the spec files, then check
-  spec-spec show <KEY> [dir]     Print everything that applies to one module
+  spec-spec show <KEY> [dir]     Print everything that applies to one module,
+                                 named by its key or by its path in the spec
   spec-spec coverage <path>...   List each row with the places in the code and
                                  tests that cite it
   spec-spec build <out> [dir]    Write the whole spec into the directory <out> as
@@ -75,7 +76,7 @@ function main(argv: string[]): number {
       return check(dir);
     }
     case "show": {
-      if (!rest[0]) throw new UsageError("show needs the key of a module");
+      if (!rest[0]) throw new UsageError("show needs the key or the path of a module");
       write(showModule(loadSpec(root(1)), rest[0]));
       return 0;
     }

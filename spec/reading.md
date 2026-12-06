@@ -1,7 +1,3 @@
----
-key: READ
----
-
 # Reading
 
 How a builder reads a spec: what must be met, what to do where the spec says nothing, and what to do about open questions and conflicts. The rules exist so that every builder reads a spec the same way, and so that no builder fills a gap with a guess without saying so.

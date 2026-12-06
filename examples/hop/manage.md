@@ -1,7 +1,3 @@
----
-key: MANAGE
----
-
 # Management
 
 How members create links and look after them. There are two interfaces, an API for scripts and a dashboard for people. This module holds what applies to both, so that they offer the same operations.

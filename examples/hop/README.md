@@ -18,7 +18,7 @@ hop/
 └── assets/                          reserved slugs, test cases, the OpenAPI document, a wireframe
 ```
 
-The file names and the `manage/` subdirectory are a choice. The CLI treats every Markdown file with front matter as a module, wherever it is.
+The file names and the `manage/` subdirectory are a choice. A module is any file that the root's Modules table lists, wherever it is.
 
 ## Where to find each feature
 

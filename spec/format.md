@@ -1,7 +1,3 @@
----
-key: FORM
----
-
 # Format
 
 The files of a spec and what goes in them. A spec is written for people and checked by programs. People get sections arranged by subject, with any text, tables and examples that help. Programs get three kinds of table with fixed headings, an ID for every row in them, and references that can be followed and checked.
@@ -11,15 +7,15 @@ The files of a spec and what goes in them. A spec is written for people and chec
 | Term | Meaning | ID |
 | --- | --- | --- |
 | Spec folder | The directory that holds a spec: the root, the other modules, and the files they link to | <a id="FORM-spec-folder"></a>FORM-spec-folder |
-| Module | A Markdown file of a spec that begins with front matter, and the part of the software that the file covers | <a id="FORM-module"></a>FORM-module |
+| Module | The root, or a file that the root's Modules table lists, and the part of the software that the file covers | <a id="FORM-module"></a>FORM-module |
 | Root | The module in the file `SPEC.md` at the top of the spec folder | <a id="FORM-root"></a>FORM-root |
 | Row | A table row that declares an ID: a term, a requirement or an open question | <a id="FORM-row"></a>FORM-row |
-| Body | Everything in a module after its front matter | <a id="FORM-body"></a>FORM-body |
+| Key | The capital letters and digits before the first hyphen of an ID, such as `API` in `API-slug-taken` | <a id="FORM-key"></a>FORM-key |
 | Asset | A file that a module links to and that is not a module, such as an image, a schema or test data | <a id="FORM-asset"></a>FORM-asset |
 
 ## Files
 
-A spec is a folder of Markdown files. The file names and the subdirectories are the authors' choice. Keeping assets in a directory named `assets` is a convention, and nothing checks it.
+A spec is a folder of Markdown files. The root, `SPEC.md`, lists the other modules. The file names and the subdirectories are the authors' choice. Keeping assets in a directory named `assets` is a convention, and nothing checks it.
 
 ```text
 spec/
@@ -35,22 +31,9 @@ spec/
 | ID | Requirement |
 | --- | --- |
 | <a id="FORM-root-file"></a>FORM-root-file | A spec folder has a file named `SPEC.md` at its top, which is the root |
-| <a id="FORM-module-files"></a>FORM-module-files | Every Markdown file in the spec folder that begins with front matter is a module, whatever its name and whichever directory it is in |
+| <a id="FORM-module-files"></a>FORM-module-files | The modules of a spec are the root and every file that the root's Modules table lists, whatever its name and whichever directory it is in |
 | <a id="FORM-markdown"></a>FORM-markdown | A module is UTF-8 text in GitHub Flavored Markdown |
-
-## Front matter
-
-```yaml
----
-key: SHOP
----
-```
-
-| ID | Requirement |
-| --- | --- |
-| <a id="FORM-front-matter"></a>FORM-front-matter | A module begins with front matter: YAML fields between two lines of `---` |
-| <a id="FORM-no-other-fields"></a>FORM-no-other-fields | Front matter has no field other than `key` |
-| <a id="FORM-key-field"></a>FORM-key-field | `key` is two to twelve capital letters and digits, starting with a letter, that no other module in the spec uses |
+| <a id="FORM-no-front-matter"></a>FORM-no-front-matter | A module has no front matter: it begins with its title |
 
 ## Config file
 
@@ -80,15 +63,15 @@ A spec says what the software does, so it does not depend on the code that imple
 | <a id="FORM-file-links"></a>FORM-file-links | A link to a file gives a relative path to a file that exists, spelt in the same upper and lower case as the file's name |
 | <a id="FORM-path-allowed"></a>FORM-path-allowed | Every path in a module leads to a file in the spec folder, or to a file under a directory that `allow` in the config file lists ([FORM-config-allow]) |
 | <a id="FORM-source-link-refused"></a>FORM-source-link-refused | When a module in `spec/` links to `../src/limiter.ts`, and the spec has no config file, the spec does not conform ([FORM-path-allowed]) |
-| <a id="FORM-shared-module-allowed"></a>FORM-shared-module-allowed | When the config file has `"allow": ["../shared"]` and the root's Modules table lists `../shared/rate-limit.md`, `rate-limit.md` is a module of the spec ([FORM-path-allowed], [FORM-outside-modules]) |
+| <a id="FORM-shared-module-allowed"></a>FORM-shared-module-allowed | When the config file has `"allow": ["../shared"]` and the root's Modules table lists `../shared/rate-limit.md`, `rate-limit.md` is a module of the spec ([FORM-path-allowed], [FORM-module-files]) |
 
-## Body
+## Title and sections
 
-The body is arranged by subject. Each `##` section covers one subject and holds everything about it: the text that explains it, examples, the terms it defines, its requirements and its open questions. A section can then be read alone, and moved to another module in one piece.
+A module is arranged by subject. Each `##` section covers one subject and holds everything about it: the text that explains it, examples, the terms it defines, its requirements and its open questions. A section can then be read alone, and moved to another module in one piece.
 
 | ID | Requirement |
 | --- | --- |
-| <a id="FORM-title"></a>FORM-title | The body begins with one `#` heading, which is the module's title |
+| <a id="FORM-title"></a>FORM-title | A module begins with one `#` heading, which is its title |
 | <a id="FORM-description"></a>FORM-description | The description follows the title: plain prose that says what the module is for |
 | <a id="FORM-sections"></a>FORM-sections | After the description come sections, each a `##` heading, with names and an order that the authors choose |
 | <a id="FORM-free-content"></a>FORM-free-content | A section holds any Markdown: text, lists, code blocks, images, tables and headings below `##` |
@@ -102,8 +85,8 @@ Two section names are fixed. They hold what applies to a whole module or a whole
 | --- | --- |
 | <a id="FORM-root-has-scope"></a>FORM-root-has-scope | The root has a section named `Scope` |
 | <a id="FORM-scope-sections"></a>FORM-scope-sections | A section named `Scope` has one section headed `### Covers` and one headed `### Leaves`, and each holds text |
-| <a id="FORM-modules-table"></a>FORM-modules-table | The root, and only the root, has a section named `Modules`, with a table headed `Module`, `About`, whose rows each begin with a link to a module |
-| <a id="FORM-modules-lists-all"></a>FORM-modules-lists-all | The Modules table has one row for every module of the spec other than the root |
+| <a id="FORM-modules-table"></a>FORM-modules-table | The root, and only the root, has a section named `Modules`, with a table headed `Module`, `About`, whose rows each begin with a link to a file, and no file is listed twice |
+| <a id="FORM-modules-lists-all"></a>FORM-modules-lists-all | Every Markdown file in the spec folder that declares an ID is the root, or is listed in the root's Modules table |
 
 ## Tables with IDs
 
@@ -150,7 +133,9 @@ An ID is a name, like the name of a function or a test. It says what the row is 
 
 | ID | Requirement |
 | --- | --- |
-| <a id="FORM-id-shape"></a>FORM-id-shape | An ID is the module's key, a hyphen, and a name of one to five words joined by hyphens, as in `API-slug-taken` |
+| <a id="FORM-id-shape"></a>FORM-id-shape | An ID is a key, a hyphen, and a name of one to five words joined by hyphens, as in `API-slug-taken` |
+| <a id="FORM-key-shape"></a>FORM-key-shape | A key is two to twelve capital letters and digits, starting with a letter |
+| <a id="FORM-module-key"></a>FORM-module-key | Every ID that a module declares has the same key, and no ID of another module has that key |
 | <a id="FORM-id-name"></a>FORM-id-name | The name in an ID uses lower-case letters and digits only, and starts with a letter |
 | <a id="FORM-id-anchor"></a>FORM-id-anchor | A row declares its ID in the cell under `ID`, as an anchor followed by the ID: `<a id="API-slug-taken"></a>API-slug-taken` |
 | <a id="FORM-id-unique"></a>FORM-id-unique | An ID is declared by one row only |
@@ -158,11 +143,13 @@ An ID is a name, like the name of a function or a test. It says what the row is 
 
 A Markdown renderer makes no anchor for a table row, so the row carries its own. This is the reason for [FORM-id-anchor].
 
+The key shows which module a row is in wherever the ID is written: in another module, in code or in a commit. This is the reason for [FORM-module-key].
+
 Code, tests and commits cite a row by its ID. If an ID changed, or was given to another row, those citations would point at the wrong row. The history in version control is the record of the rows that were removed. This is the reason for [FORM-ids-never-change].
 
 ## References
 
-In the body, a reference is the ID of a row in square brackets, such as `[LINKS-owner-field]`. At the end of the file, a link definition gives the file that declares the ID:
+In a module, a reference is the ID of a row in square brackets, such as `[LINKS-owner-field]`. At the end of the file, a link definition gives the file that declares the ID:
 
 ```markdown
 [LINKS-owner-field]: ../links.md#LINKS-owner-field
@@ -173,13 +160,12 @@ The link definitions work like imports in source code. A file can use a row of a
 
 | ID | Requirement |
 | --- | --- |
-| <a id="FORM-reference-form"></a>FORM-reference-form | A reference is an ID in square brackets, such as `[LINKS-owner-field]`, anywhere in the body outside code |
+| <a id="FORM-reference-form"></a>FORM-reference-form | A reference is an ID in square brackets, such as `[LINKS-owner-field]`, anywhere in a module outside code |
 | <a id="FORM-reference-exists"></a>FORM-reference-exists | A reference names a row that a module of the spec declares |
-| <a id="FORM-outside-modules"></a>FORM-outside-modules | A module outside the spec folder is a module of the spec when the root's Modules table lists it |
-| <a id="FORM-link-definitions"></a>FORM-link-definitions | A file has one link definition for each ID that its body references: the relative path to the file that declares the ID, then `#` and the ID: `[LINKS-slug-length]: ../links.md#LINKS-slug-length` |
+| <a id="FORM-link-definitions"></a>FORM-link-definitions | A file has one link definition for each ID that the file references: the relative path to the file that declares the ID, then `#` and the ID: `[LINKS-slug-length]: ../links.md#LINKS-slug-length` |
 | <a id="FORM-local-link-definition"></a>FORM-local-link-definition | The link definition for an ID that the same file declares gives `#` and the ID alone: `[API-slug-taken]: #API-slug-taken` |
 | <a id="FORM-no-bare-ids"></a>FORM-no-bare-ids | An ID is never written outside square brackets, code and the row that declares it |
-| <a id="FORM-no-unused-definitions"></a>FORM-no-unused-definitions | A file has no link definition for an ID that its body does not reference |
+| <a id="FORM-no-unused-definitions"></a>FORM-no-unused-definitions | A file has no link definition for an ID that the file does not reference |
 
 A reader sees at the end of a file what it relies on, as with the imports in source code, and a checker can follow every reference without searching. This is the reason for [FORM-link-definitions] and [FORM-no-unused-definitions].
 
@@ -192,13 +178,9 @@ A reader sees at the end of a file what it relies on, as with the imports in sou
 
 ## A sample module
 
-This is the file `payments.md` of a spec for a shop. Its root is `SPEC.md`, with the key `SHOP`, and `cart.md` is another module.
+This is the file `payments.md` of a spec for a shop. Its root is `SPEC.md`, whose IDs have the key `SHOP`, and `cart.md` is another module.
 
 ````markdown
----
-key: PAY
----
-
 # Payments
 
 Takes payment for an order. A wrong charge costs more than a slow one, so correctness comes first.
@@ -263,8 +245,9 @@ Your card was declined
 [FORM-id-anchor]: #FORM-id-anchor
 [FORM-ids-never-change]: #FORM-ids-never-change
 [FORM-link-definitions]: #FORM-link-definitions
+[FORM-module-files]: #FORM-module-files
+[FORM-module-key]: #FORM-module-key
 [FORM-no-soft-words]: #FORM-no-soft-words
 [FORM-no-unused-definitions]: #FORM-no-unused-definitions
-[FORM-outside-modules]: #FORM-outside-modules
 [FORM-path-allowed]: #FORM-path-allowed
 [FORM-rows-stand-alone]: #FORM-rows-stand-alone

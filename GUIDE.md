@@ -4,15 +4,11 @@ This is a one-page summary of the [Spec Spec](spec/SPEC.md), version 0.1. Read i
 
 ## The format
 
-A spec is a folder of Markdown files. Each file that begins with front matter is a module, and covers one area of the software. `SPEC.md` at the top of the folder is the root: its rows apply to every module, and its Modules table lists the other modules. File names and subdirectories are free. By convention, other files that a module needs (images, schemas, data) go in `assets/`.
+A spec is a folder of Markdown files. `SPEC.md` at the top of the folder is the root: its rows apply to every module, and its Modules table lists the other modules. Each module is one file, and covers one area of the software. A Markdown file that the table does not list is not part of the spec. File names and subdirectories are free. By convention, other files that a module needs (images, schemas, data) go in `assets/`.
 
 A module is arranged by subject. This is a complete module, `payments.md`:
 
 ````markdown
----
-key: PAY
----
-
 # Payments
 
 Takes payment for an order. A wrong charge costs more than a slow one, so correctness comes first.
@@ -73,7 +69,7 @@ Your card was declined
 
 | Part | How to write it |
 | --- | --- |
-| Front matter | `key`: 2 to 12 capitals and digits, unique in the spec, and a word where one fits: `PAYMENTS`, not `PMT`. No other fields. |
+| Key | Every ID in a module starts with the module's key: 2 to 12 capitals and digits, used by no other module, and a word where one fits: `PAYMENTS`, not `PMT`. A module has no front matter: it begins with its title. |
 | Title and description | One `#` heading, then a paragraph that says what the module is for (the description). Use the description to make choices that the rows do not cover. |
 | Sections | One `##` section for each subject, with a name that says what it covers. Put everything about the subject in it: explanation, examples, terms, requirements, reasons and open questions. A section can hold any Markdown. |
 | Requirements | A table headed `ID`, `Requirement`. Each row is one full sentence that says what is true of the software. If it applies only in some case, start the sentence with the case: "When the card is declined, the customer is told ...". Write something that must never happen with its negative: "A card number is never stored", not "Store a card number". |
@@ -125,7 +121,7 @@ Write a new row with its ID and with references in brackets, then run `spec-spec
 ## Writing a spec with someone
 
 1. Ask what the software is for, and write the root: the description, the Scope, and the terms that every module uses.
-2. Agree the areas, and make each a module: a file with a key, a title and a description. Keys are short and say what the area is: `PAY`, not `MOD3`.
+2. Agree the areas, and make each a module: a file with a title and a description, listed in the root's Modules table, and a key for its IDs. Keys are short and say what the area is: `PAY`, not `MOD3`.
 3. Take one module at a time, and one subject at a time within it. Give each subject a section. Write a row only for something the person has decided. Write anything undecided as an open question, and say what to do in the meantime.
 4. Write what must never happen as requirements too, next to the others on the same subject. Cover each edge case with a requirement that gives a concrete case and its result, in the same table as the requirements it is a case of.
 5. Ask what a builder is free to choose, and write it under `Leaves`.

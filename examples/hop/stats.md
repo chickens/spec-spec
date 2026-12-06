@@ -1,7 +1,3 @@
----
-key: STATS
----
-
 # Analytics
 
 Tells members how much their links are used, and nothing about who used them. The counts answer one question: whether a link is working for the company. Nothing here depends on recognising a visitor from one request to the next.

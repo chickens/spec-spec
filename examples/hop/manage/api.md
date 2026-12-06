@@ -1,7 +1,3 @@
----
-key: API
----
-
 # API
 
 Lets scripts and other systems carry out the management operations over HTTP. Other teams build on it and are hard to ask for changes, so the API does only what this module specifies.

@@ -1,7 +1,3 @@
----
-key: REDIRECT
----
-
 # Redirect
 
 What a visitor gets when they follow a short URL. This is the only part of Hop that the public uses, on every kind of device and network, so its behaviour is specified exactly, and it must be fast and keep working when other parts of Hop fail.

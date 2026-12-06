@@ -1,7 +1,3 @@
----
-key: CHECK
----
-
 # Checking
 
 What a tool that checks or formats a spec does. The format is strict so that a program can check it: a broken reference or a missing link definition is reported with the row of the standard that it breaks.

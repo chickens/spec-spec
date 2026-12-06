@@ -11,11 +11,7 @@ const CLI = resolve(import.meta.dirname, "../src/cli.ts");
 
 // -- a small spec that conforms, and ways of changing it -------------------------
 
-const ROOT = `---
-key: SHOP
----
-
-# Shop
+const ROOT = `# Shop
 
 Sells things.
 
@@ -43,11 +39,7 @@ Sells things.
 | <a id="SHOP-prices-with-tax"></a>SHOP-prices-with-tax | Prices are shown with tax |
 `;
 
-const PAY = `---
-key: PAY
----
-
-# Payments
+const PAY = `# Payments
 
 Takes payment for an order.
 
@@ -77,11 +69,7 @@ A double charge has to be found and refunded by hand. This is the reason for [PA
 [SHOP-prices-with-tax]: SPEC.md#SHOP-prices-with-tax
 `;
 
-const SHIP = `---
-key: SHIP
----
-
-# Shipping
+const SHIP = `# Shipping
 
 Sends orders.
 
@@ -133,7 +121,7 @@ test("the sample module in the standard conforms", () => {
   const sample = /^````markdown\n([\s\S]*?)^````$/m.exec(format)![1]!;
   const root = ROOT.replace("| [Payments](pay.md) | Taking payment |\n| [Shipping](orders/ship.md) | Sending orders |", "| [Payments](payments.md) | Taking payment |\n| [Cart](cart.md) | The cart |")
     .replace("SHOP-prices-with-tax", "SHOP-no-card-data").replace("SHOP-prices-with-tax", "SHOP-no-card-data");
-  const cart = SHIP.replace("key: SHIP", "key: CART").replaceAll("SHIP-sent-within-day", "CART-order-total");
+  const cart = SHIP.replaceAll("SHIP-sent-within-day", "CART-order-total");
   assert.deepEqual(loadSpec(write({ "SPEC.md": root, "payments.md": sample, "cart.md": cart })).reports, []);
 });
 
@@ -179,10 +167,17 @@ test("the root is found from a directory inside it, and from the directory that 
   assert.throws(() => findRoot(tmpdir()), SpecError);
 });
 
-test("a Markdown file without front matter is not a module", () => {
+test("a Markdown file that the Modules table does not list is not a module", () => {
   const spec = loadSpec(write({ ...FILES, "README.md": "# Notes\n\nSee PAY-charged-once.\n", "assets/notes.md": "Notes.\n" }));
   assert.deepEqual(spec.reports, []);
   assert.equal(spec.modules.length, 3);
+});
+
+test("the key of a module is read from its IDs", () => {
+  const spec = loadSpec(write({ ...FILES, "notes.md": "# Notes\n\nNothing is decided yet.\n", "SPEC.md": ROOT.replace("| [Shipping]", "| [Notes](notes.md) | Notes |\n| [Shipping]") }));
+  assert.deepEqual(spec.reports, []);
+  assert.deepEqual(spec.modules.map((module) => module.key), ["SHOP", "PAY", "", "SHIP"]);
+  assert.match(show(spec, "notes.md"), /^Notes {2}\(notes\.md\)\n\nNothing is decided yet\./);
 });
 
 test("a section holds any Markdown, and only the three tables declare rows", () => {
@@ -217,13 +212,10 @@ test("a section holds any Markdown, and only the three tables declare rows", () 
 type Case = [name: string, rule: string, path: string, change: (text: string) => string, more?: Files];
 const TABLE = "| ID | Requirement |\n| --- | --- |";
 const CASES: Case[] = [
-  ["front matter that is not closed", "FORM-front-matter", "orders/ship.md", (t) => t.replace("key: SHIP\n---", "key: SHIP\n")],
-  ["a field that the standard does not have", "FORM-no-other-fields", "orders/ship.md", (t) => t.replace("key: SHIP", "key: SHIP\nowner: Sam")],
-  ["a key in lower case", "FORM-key-field", "orders/ship.md", (t) => t.replaceAll("SHIP", "ship")],
-  ["a key that two modules use", "FORM-key-field", "orders/ship.md", (t) => t.replaceAll("SHIP", "PAY")],
-  ["spec-spec in front matter", "FORM-no-other-fields", "SPEC.md", (t) => t.replace("key: SHOP", 'key: SHOP\nspec-spec: "0.1"')],
+  ["a module with front matter", "FORM-no-front-matter", "orders/ship.md", (t) => "---\nkey: SHIP\n---\n\n" + t],
+  ["a key in lower case", "FORM-id-shape", "orders/ship.md", (t) => t.replaceAll("SHIP", "ship")],
+  ["a key that two modules use", "FORM-module-key", "orders/ship.md", (t) => t.replaceAll("SHIP", "PAY")],
   ["a version that is not a string", "FORM-config-version", "SPEC.md", (t) => t, { ".spec-config.json": '{"spec-spec": 0.1}' }],
-  ["references in front matter", "FORM-no-other-fields", "pay.md", (t) => t.replace("key: PAY", "key: PAY\nreferences:\n  - SPEC.md")],
   ["a link definition that leads to no file", "FORM-file-links", "pay.md", (t) => t.replace("orders/ship.md#SHIP", "orders/sent.md#SHIP")],
   ["a link definition that leads outside the spec folder", "FORM-path-allowed", "pay.md", (t) => t.replace("orders/ship.md#SHIP", "../shared/ship.md#SHIP")],
   ["a link definition that leads to another module than the one that declares the ID", "FORM-link-definitions", "pay.md", (t) => t.replace("orders/ship.md#SHIP", "SPEC.md#SHIP")],
@@ -231,7 +223,6 @@ const CASES: Case[] = [
   ["a link definition for a file outside the spec folder", "FORM-path-allowed", "orders/ship.md", (t) => t + "\nSee [the code][code].\n\n[code]: ../../src/ship.ts\n"],
   ["a link to a file that does not exist", "FORM-file-links", "orders/ship.md", (t) => t.replace("within a day", "within [a day](assets/day.txt)")],
   ["a link with an absolute path", "FORM-file-links", "orders/ship.md", (t) => t.replace("within a day", "within [a day](/etc/hosts)")],
-  ["allow in front matter", "FORM-no-other-fields", "SPEC.md", (t) => t.replace("key: SHOP", "key: SHOP\nallow: [../shared]")],
   ["a config file that is not JSON", "FORM-config-file", "SPEC.md", (t) => t, { ".spec-config.json": "allow: none" }],
   ["a config file that is not an object", "FORM-config-file", "SPEC.md", (t) => t, { ".spec-config.json": "[]" }],
   ["a config file with a member that the standard does not have", "FORM-config-file", "SPEC.md", (t) => t, { ".spec-config.json": '{"strict": true}' }],
@@ -248,7 +239,9 @@ const CASES: Case[] = [
   ["a Scope with two Covers sections", "FORM-scope-sections", "SPEC.md", (t) => t.replace("- Colours\n", "- Colours\n\n### Covers\n\n- Sizes\n")],
   ["a Scope written as one list", "FORM-scope-sections", "SPEC.md", (t) => t.replace("### Covers\n\n- Prices\n\n### Leaves\n\n- Colours\n", "- Covers: prices\n- Leaves: colours\n")],
   ["a module that Modules does not list", "FORM-modules-lists-all", "SPEC.md", (t) => t.replace("| [Shipping](orders/ship.md) | Sending orders |\n", "")],
-  ["a Modules row that links to a file that is not a module", "FORM-modules-table", "SPEC.md", (t) => t.replace("| [Shipping]", "| [Notes](notes.txt) | Notes |\n| [Shipping]"), { "notes.txt": "Notes.\n" }],
+  ["a Modules row for a file that is listed already", "FORM-modules-table", "SPEC.md", (t) => t.replace("| [Shipping]", "| [Payments again](pay.md) | Again |\n| [Shipping]")],
+  ["a Modules row for the root", "FORM-modules-table", "SPEC.md", (t) => t.replace("| [Shipping]", "| [Shop](SPEC.md) | The root |\n| [Shipping]")],
+  ["a Modules row that links to no file", "FORM-file-links", "SPEC.md", (t) => t.replace("| [Shipping]", "| [Notes](notes.md) | Notes |\n| [Shipping]")],
   ["a Modules row that does not begin with a link", "FORM-modules-table", "SPEC.md", (t) => t.replace("| [Payments](pay.md) |", "| Payments |")],
   ["a Modules section outside the root", "FORM-modules-table", "orders/ship.md", (t) => t.replace("## Sending", "## Modules\n\n## Sending")],
   ["a table with an ID column and headings of its own", "FORM-id-tables", "orders/ship.md", (t) => t.replace(TABLE, "| ID | Rule |\n| --- | --- |")],
@@ -258,7 +251,7 @@ const CASES: Case[] = [
   ["a term without a meaning", "FORM-cells-filled", "pay.md", (t) => t.replace("| Charge | One attempt to take payment |", "| Charge | |")],
   ["a cell of more than 300 characters", "FORM-cell-length", "orders/ship.md", (t) => t.replace("within a day", "within a day" + " and a day".repeat(30))],
   ["a requirement that uses should", "FORM-no-soft-words", "orders/ship.md", (t) => t.replace("is sent", "should be sent")],
-  ["an ID with another module's key", "FORM-id-shape", "orders/ship.md", (t) => t.replaceAll("SHIP-sent-within-day", "PAY-sent-within-day")],
+  ["two keys in one module", "FORM-module-key", "pay.md", (t) => t.replaceAll("PAY-no-card-numbers", "CARD-no-card-numbers")],
   ["an ID whose name has six words", "FORM-id-shape", "orders/ship.md", (t) => t.replaceAll("SHIP-sent-within-day", "SHIP-sent-within-one-day-of-payment")],
   ["an ID whose name is a number", "FORM-id-shape", "orders/ship.md", (t) => t.replaceAll("SHIP-sent-within-day", "SHIP-001")],
   ["a row whose first cell is not an ID", "FORM-id-shape", "orders/ship.md", (t) => t.replace('<a id="SHIP-sent-within-day"></a>SHIP-sent-within-day', "?")],
@@ -316,7 +309,7 @@ test("the config file is optional, and max-cell-length replaces the limit of 300
 });
 
 test("a module outside the spec folder is read only when allow lists a directory that holds it", () => {
-  const limit = SHIP.replace("key: SHIP", "key: LIMIT").replaceAll("SHIP-sent-within-day", "LIMIT-refuse-at-limit");
+  const limit = SHIP.replaceAll("SHIP-sent-within-day", "LIMIT-refuse-at-limit");
   const pay = PAY.replace("A card number is never stored", "A card number is never stored ([LIMIT-refuse-at-limit])")
     .replace("[PAY-charged-once]: #", "[LIMIT-refuse-at-limit]: ../shared/limit.md#LIMIT-refuse-at-limit\n[PAY-charged-once]: #");
   const files = (root: string): Files => ({ "spec/SPEC.md": root, "spec/pay.md": pay, "spec/orders/ship.md": SHIP, "shared/limit.md": limit, "src/pay.ts": "// code\n" });
@@ -372,12 +365,12 @@ test("show prints a module's own rows, the root's rows, and the rows it referenc
   const text = show(loadSpec(write(FILES)), "PAY");
   assert.match(text, /^PAY {2}Payments {2}\(pay\.md\)\n\nTakes payment for an order\./);
   assert.match(text, /Uses\n {2}SHOP {2}Shop {2}\(SPEC\.md\)\n {2}SHIP {2}Shipping {2}\(orders\/ship\.md\)\n/);
-  assert.match(text, /Scope \(from the root, SHOP\)\n {2}Covers\n {4}- Prices\n {2}Leaves\n {4}- Colours/);
+  assert.match(text, /Scope \(from the root\)\n {2}Covers\n {4}- Prices\n {2}Leaves\n {4}- Colours/);
   assert.match(text, /Terms\n {2}PAY-charge {2}Charge: One attempt to take payment/);
   assert.match(text, / {2}PAY-no-card-numbers {2}A card number is never stored/);
   assert.match(text, /PAY-double-payment {2}When the customer pays for an unpaid order twice, one charge is made/);
   assert.match(text, /Open questions\n {2}PAY-refunds {2}Are refunds made from here\? Until decided: No refund is built/);
-  assert.match(text, /From the root, SHOP\n {2}SHOP-prices-with-tax {2}Prices are shown with tax/);
+  assert.match(text, /From the root\n {2}SHOP-prices-with-tax {2}Prices are shown with tax/);
   assert.match(text, /Referenced rows\n {2}SHIP-sent-within-day {2}A paid order is sent within a day/);
   assert.throws(() => show(loadSpec(write(FILES)), "CART"), SpecError);
 });
@@ -398,7 +391,7 @@ test("coverage finds citations, wrong citations and rows that nothing cites", ()
 test("a key can be a word of up to twelve letters", () => {
   const files = Object.fromEntries(Object.entries(FILES).map(([path, text]) => [path, text.replaceAll("SHIP", "SHIPPINGDEPT")]));
   assert.deepEqual(loadSpec(write(files)).reports, []);
-  assert.ok(broken("orders/ship.md", (t) => t.replaceAll("SHIP", "SHIPPINGDEPTS")).includes("FORM-key-field"));
+  assert.ok(broken("orders/ship.md", (t) => t.replaceAll("SHIP", "SHIPPINGDEPTS")).includes("FORM-id-shape"));
 });
 
 // -- building ---------------------------------------------------------------------------
@@ -426,6 +419,13 @@ test("a spec builds into one file in which every reference and every link to a m
     }
     assert.equal(text, readFileSync(buildSpec(spec, out)[0]!, "utf8"));
   }
+});
+
+test("a file that build wrote is not taken for the root of a spec", () => {
+  const out = mkdtempSync(join(tmpdir(), "spec-spec-"));
+  buildSpec(loadSpec(write(FILES)), out);
+  assert.throws(() => loadSpec(out), /written by spec-spec build/);
+  assert.throws(() => findRoot(out), SpecError);
 });
 
 test("a built spec holds a file from outside the spec folder under outside/", () => {
@@ -457,7 +457,7 @@ test("check exits 0 on a spec that conforms and 1 on one that does not", () => {
   const root = write({ ...FILES, "orders/ship.md": SHIP.replace('<a id="SHIP-sent-within-day"></a>', "") });
   const result = run("check", root);
   assert.equal(result.status, 1);
-  assert.match(result.stdout, /ship\.md:13: SHIP-sent-within-day has no anchor.*\[FORM-id-anchor\]\n3 modules, 8 rows, 1 open question: 1 failure/);
+  assert.match(result.stdout, /ship\.md:9: SHIP-sent-within-day has no anchor.*\[FORM-id-anchor\]\n3 modules, 8 rows, 1 open question: 1 failure/);
 });
 
 test("coverage runs from the command line", () => {

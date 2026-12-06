@@ -6,7 +6,6 @@
 
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { parse as parseYaml } from "yaml";
 
 /** The text of a file, with Windows line endings read as plain ones. */
 const readText = (file: string): string => readFileSync(file, "utf8").replace(/\r\n/g, "\n");
@@ -30,11 +29,9 @@ const MODULES_HEADINGS = "Module|About";
 
 /** The most characters in a cell of a table with IDs, unless the config file gives another number. */
 const CELL_LIMIT = 300;
-const FIELDS = ["key"];
 /** The optional file at the top of a spec folder that holds the settings of the spec. */
 export const CONFIG_FILE = ".spec-config.json";
 const CONFIG_MEMBERS = ["spec-spec", "allow", "max-cell-length"];
-const KEY = /^[A-Z][A-Z0-9]{1,11}$/;
 const ID_SOURCE = "[A-Z][A-Z0-9]{1,11}-[a-z][a-z0-9]*(?:-[a-z0-9]+){0,4}";
 const ID = new RegExp(`^${ID_SOURCE}$`);
 const DECLARATION = new RegExp(`^(?:<a id="([^"]*)"></a>)?(${ID_SOURCE})$`);
@@ -112,23 +109,12 @@ export interface Spec {
 
 // -- finding and loading --------------------------------------------------------
 
-function frontMatter(text: string): { fields: Record<string, unknown>; end: number; error: string | null } {
-  const lines = text.split("\n");
-  if (lines[0]?.trim() !== "---") return { fields: {}, end: 0, error: "the file does not begin with front matter" };
-  const end = lines.findIndex((line, index) => index > 0 && line.trim() === "---");
-  if (end < 0) return { fields: {}, end: 0, error: "the front matter is not closed with ---" };
-  try {
-    const fields = parseYaml(lines.slice(1, end).join("\n")) ?? {};
-    if (typeof fields !== "object" || Array.isArray(fields)) throw new Error("it is not a set of fields");
-    return { fields: fields as Record<string, unknown>, end, error: null };
-  } catch (error) {
-    return { fields: {}, end, error: `the front matter is not valid YAML: ${(error as Error).message.split("\n")[0]}` };
-  }
-}
+/** The first line of a file that `build` wrote. Such a file is named SPEC.md, and is not the root of a spec. */
+const BUILT = "<!-- Built by spec-spec";
 
 function isRoot(dir: string): boolean {
   const file = join(dir, "SPEC.md");
-  return existsSync(file) && "key" in frontMatter(readText(file)).fields;
+  return existsSync(file) && !readText(file).startsWith(BUILT);
 }
 
 /** Finds the spec folder: `start`, `start/spec`, then the same in each directory above. */
@@ -190,19 +176,12 @@ function parseModule(file: string, root: string, limit: number, reports: Report[
   const text = readText(file);
   const lines = text.split("\n");
   const report = (line: number, rule: string, message: string) => reports.push({ file, line, rule, message });
-  const front = frontMatter(text);
-  if (front.error) report(1, "FORM-front-matter", front.error);
-  const fields = front.fields;
   const isRootFile = file === join(root, "SPEC.md");
-
-  for (const field of Object.keys(fields)) {
-    if (!FIELDS.includes(field)) report(1, "FORM-no-other-fields", `front matter has the unknown field \`${field}\``);
-  }
-  const key = typeof fields.key === "string" ? fields.key : "";
-  if (!KEY.test(key)) report(1, "FORM-key-field", "`key` is missing, or is not two to twelve capital letters and digits");
+  if (lines[0]?.trim() === "---") report(1, "FORM-no-front-matter", "the file begins with front matter: a module has none, and begins with its title");
 
   const module: Module = {
-    key,
+    // The key is read from the first ID that the module declares.
+    key: "",
     file,
     dir: dirname(file),
     path: posix(relative(root, file)),
@@ -232,7 +211,7 @@ function parseModule(file: string, root: string, limit: number, reports: Report[
   let part: string | null = null;
   const tablesIn: Record<string, number> = {};
 
-  for (let index = front.end + 1; index < lines.length; index++) {
+  for (let index = 0; index < lines.length; index++) {
     const line = lines[index]!;
     const number = index + 1;
     if (inFence(line)) {
@@ -308,11 +287,12 @@ function parseModule(file: string, root: string, limit: number, reports: Report[
           scanned = others.join(" | ");
           declares = true;
           const declaration = DECLARATION.exec(idCell);
-          if (!declaration) report(number, "FORM-id-shape", `\`${idCell}\` is not an ID: write the module's key, a hyphen, and a name of one to five lower-case words joined by hyphens`);
+          if (!declaration) report(number, "FORM-id-shape", `\`${idCell}\` is not an ID: write a key of capital letters, a hyphen, and a name of one to five lower-case words joined by hyphens`);
           else {
             const id = declaration[2]!;
             if (declaration[1] !== id) report(number, "FORM-id-anchor", `${id} has no anchor: write <a id="${id}"></a>${id}, or run spec-spec format`);
-            if (keyOf(id) !== key) report(number, "FORM-id-shape", `${id} does not begin with the module's key, ${key}`);
+            if (!module.key) module.key = keyOf(id);
+            else if (keyOf(id) !== module.key) report(number, "FORM-module-key", `${id} does not begin with ${module.key}, the key of the other IDs in this file`);
             if (declared.has(id)) report(number, "FORM-id-unique", `${id} is declared twice`);
             declared.add(id);
             module.rows.push({ id, kind, section, group, line: number, columns: headings.filter((_, at) => at !== idAt), cells: others, references: referencesIn(scanned) });
@@ -339,8 +319,8 @@ function parseModule(file: string, root: string, limit: number, reports: Report[
     }
   }
 
-  if (!module.title) report(front.end + 1, "FORM-title", "the body has no `#` heading for its title");
-  if (!module.description) report(front.end + 1, "FORM-description", "there is no description under the title");
+  if (!module.title) report(1, "FORM-title", "the body has no `#` heading for its title");
+  if (!module.description) report(1, "FORM-description", "there is no description under the title");
   if (module.sections.includes("Scope")) {
     if (!scope.Covers?.length || !scope.Leaves?.length) report(1, "FORM-scope-sections", "Scope needs a section `### Covers` and a section `### Leaves`, each with text");
     else module.scope = { covers: scope.Covers.join("\n"), leaves: scope.Leaves.join("\n") };
@@ -349,20 +329,19 @@ function parseModule(file: string, root: string, limit: number, reports: Report[
   return module;
 }
 
-/** The Markdown files under `dir` that begin with front matter, which are the modules of a spec. The root comes first. */
-function moduleFiles(root: string): string[] {
+/** The Markdown files in the spec folder. */
+function markdownFiles(root: string): string[] {
   const files: string[] = [];
   const walk = (dir: string) => {
     for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       const path = join(dir, entry.name);
       if (entry.isDirectory()) {
         if (!entry.name.startsWith(".") && entry.name !== "node_modules") walk(path);
-      } else if (entry.isFile() && entry.name.endsWith(".md") && readText(path).startsWith("---")) files.push(path);
+      } else if (entry.isFile() && entry.name.endsWith(".md")) files.push(path);
     }
   };
   walk(root);
-  const rootFile = join(root, "SPEC.md");
-  return [rootFile, ...files.filter((file) => file !== rootFile)];
+  return files;
 }
 
 /** Whether a path leads to a file, and whether it is spelt as the file is on disk: a path that differs only in case works on some machines and not on others. */
@@ -437,36 +416,47 @@ export function loadSpec(root: string): Spec {
   const reports: Report[] = [];
   const rootFile = join(root, "SPEC.md");
   if (!existsSync(rootFile)) throw new SpecError(`${root} has no SPEC.md`);
-  if (!readText(rootFile).startsWith("---")) throw new SpecError(`${rootFile} is not a root: it does not begin with front matter`);
+  if (readText(rootFile).startsWith(BUILT)) throw new SpecError(`${rootFile} was written by spec-spec build, and is not the root of a spec`);
   const config = readConfig(root, reports);
   // A spec that names no version is checked against the newest version that this tool supports.
   const version = config.version ?? SUPPORTED_VERSIONS[SUPPORTED_VERSIONS.length - 1]!;
   if (!SUPPORTED_VERSIONS.includes(version)) {
     throw new SpecError(`${join(root, CONFIG_FILE)} names Spec Spec ${version}; this tool supports ${SUPPORTED_VERSIONS.join(", ")}`);
   }
-  const modules = moduleFiles(root).map((file) => parseModule(file, root, config.maxCellLength, reports));
-  const rootModule = modules[0]!;
+  // The modules of a spec are the root and the files that its Modules table lists, in that order.
+  const rootModule = parseModule(rootFile, root, config.maxCellLength, reports);
+  const modules = [rootModule];
   const allow = config.allow.map((path) => resolve(root, path));
   const spec: Spec = { root, version, allow, maxCellLength: config.maxCellLength, modules, reports };
   /** A path the spec can use: inside the spec folder, or under a directory that `allow` lists. */
   const allowed = (file: string) => within(root, file) || allow.some((dir) => within(dir, file));
 
-  // Read the modules outside the spec folder that the root's Modules table lists, where `allow` lets the spec use them.
   const byFile = new Map(modules.map((module) => [module.file, module]));
-  for (const { target } of rootModule.listed) {
-    const file = resolve(root, target);
-    if (byFile.has(file) || within(root, file) || !allowed(file) || !existsSync(file) || !statSync(file).isFile()) continue;
-    if (!readText(file).startsWith("---")) continue;
-    const outside = parseModule(file, root, config.maxCellLength, reports);
-    byFile.set(file, outside);
-    modules.push(outside);
+  for (const { target, line } of rootModule.listed) {
+    let path = target;
+    try {
+      path = decodeURIComponent(target);
+    } catch {
+      // keep the path as written
+    }
+    const file = resolve(root, path);
+    if (byFile.has(file)) {
+      reports.push({ file: rootFile, line, rule: "FORM-modules-table", message: file === rootFile ? "the Modules table lists the root itself" : `the Modules table lists ${target} twice` });
+      continue;
+    }
+    // A path that leaves the spec folder, or leads to no file, is reported with the other paths.
+    if (!allowed(file) || !existsSync(file) || !statSync(file).isFile()) continue;
+    const listed = parseModule(file, root, config.maxCellLength, reports);
+    byFile.set(file, listed);
+    modules.push(listed);
   }
-  // Put the modules in the order in which the root's Modules table lists them, with any that it does not list last.
-  const place = (module: Module) => {
-    const at = rootModule.listed.findIndex((listed) => resolve(root, listed.target) === module.file);
-    return module.isRoot ? -1 : at < 0 ? rootModule.listed.length : at;
-  };
-  modules.splice(0, modules.length, ...[...modules].sort((a, b) => place(a) - place(b)));
+  // A file with rows that the Modules table does not list would be left out without anyone noticing.
+  for (const file of markdownFiles(root)) {
+    if (byFile.has(file) || readText(file).startsWith(BUILT)) continue;
+    if (parseModule(file, root, config.maxCellLength, []).rows.length > 0) {
+      reports.push({ file: rootFile, line: 1, rule: "FORM-modules-lists-all", message: `${posix(relative(root, file))} has rows with IDs, and the Modules table does not list it` });
+    }
+  }
 
   const byKey = new Map<string, Module>();
   const kinds = new Map(modules.flatMap((module) => module.rows.map((row) => [row.id, row.kind] as const)));
@@ -479,16 +469,9 @@ export function loadSpec(root: string): Spec {
 
   for (const module of modules) {
     const report = (line: number, rule: string, message: string) => reports.push({ file: module.file, line, rule, message });
-    if (byKey.has(module.key)) report(1, "FORM-key-field", `the key ${module.key} is also used by ${name(byKey.get(module.key)!)}`);
-    else byKey.set(module.key, module);
+    if (module.key && byKey.has(module.key)) report(1, "FORM-module-key", `the IDs of this file begin with ${module.key}, which is also the key of ${name(byKey.get(module.key)!)}`);
+    else if (module.key) byKey.set(module.key, module);
     if (module.isRoot && !module.scope) report(1, "FORM-root-has-scope", "the root has no Scope section");
-    if (!module.isRoot && !rootModule.listed.some((listed) => resolve(root, listed.target) === module.file)) {
-      reports.push({ file: rootFile, line: 1, rule: "FORM-modules-lists-all", message: `the Modules section of the root does not list ${name(module)}` });
-    }
-  }
-  for (const listed of rootModule.listed) {
-    const target = byFile.get(resolve(root, listed.target));
-    if (!target || target.isRoot) reports.push({ file: rootFile, line: listed.line, rule: "FORM-modules-table", message: `${listed.target} is not a module of this spec` });
   }
 
   for (const module of modules) {
@@ -599,10 +582,11 @@ export function statement(row: Row): string {
 
 /** Everything that applies to one module: its own rows, its Scope, the root's rows, and the rows it references. */
 export function show(spec: Spec, key: string): string {
-  const start = spec.modules.find((module) => module.key === key);
-  if (!start) throw new SpecError(`the spec has no module with the key ${key}`);
+  const start = spec.modules.find((module) => module.key === key) ?? spec.modules.find((module) => module.path === posix(key));
+  if (!start) throw new SpecError(`the spec has no module with the key or the path ${key}`);
   const root = spec.modules[0]!;
-  const out: string[] = [`${start.key}  ${start.title}  (${start.path})`, "", start.description];
+  const heading = (module: Module) => [module.key, module.title, `(${module.path})`].filter(Boolean).join("  ");
+  const out: string[] = [heading(start), "", start.description];
   const list = (title: string, rows: Row[]) => {
     if (rows.length === 0) return;
     out.push("", title);
@@ -610,16 +594,16 @@ export function show(spec: Spec, key: string): string {
   };
   const of = (module: Module, ...kinds: Kind[]) => module.rows.filter((row) => kinds.includes(row.kind));
   const uses = neededModules(spec, start);
-  if (uses.length > 0) out.push("", "Uses", ...uses.map((module) => `  ${module.key}  ${module.title}  (${module.path})`));
+  if (uses.length > 0) out.push("", "Uses", ...uses.map((module) => `  ${heading(module)}`));
   const scoped = start.scope ? start : root;
   if (scoped.scope) {
     const indented = (text: string) => text.split("\n").map((line) => `    ${line}`);
-    out.push("", `Scope${scoped === start ? "" : ` (from the root, ${scoped.key})`}`, "  Covers", ...indented(scoped.scope.covers), "  Leaves", ...indented(scoped.scope.leaves));
+    out.push("", `Scope${scoped === start ? "" : ` (from the root)`}`, "  Covers", ...indented(scoped.scope.covers), "  Leaves", ...indented(scoped.scope.leaves));
   }
   list("Terms", of(start, "term"));
   list("Requirements", of(start, "requirement"));
   list("Open questions", of(start, "question"));
-  if (start !== root) list(`From the root, ${root.key}`, of(root, "term", "requirement"));
+  if (start !== root) list("From the root", of(root, "term", "requirement"));
   const labels = [...new Set(start.uses.map((use) => use.label))];
   const others = spec.modules.filter((module) => module !== start && module !== root).flatMap((module) => module.rows.filter((row) => labels.includes(row.id)));
   list("Referenced rows", others);
@@ -679,7 +663,7 @@ export function buildSpec(spec: Spec, out: string): string[] {
   const target = resolve(out);
   if (target === root || target.startsWith(root + sep)) throw new SpecError("the built spec cannot be written inside the spec");
   const file = join(target, "SPEC.md");
-  if (existsSync(file) && readText(file).startsWith("---")) throw new SpecError(`${file} is a module of a spec, and is not overwritten`);
+  if (existsSync(file) && !readText(file).startsWith(BUILT)) throw new SpecError(`${file} was not written by spec-spec build, and is not overwritten`);
 
   /** The place in `out` of a file that the spec links to. */
   const place = (from: string) => {
@@ -688,7 +672,9 @@ export function buildSpec(spec: Spec, out: string): string[] {
   };
   const copies = new Map<string, string>(); // from a file or directory, to its place in `out`
   const labels = new Map<string, string>();
-  const body: string[] = [`<!-- Built by spec-spec from ${count(spec.modules.length, "module")}. Change the modules, not this file. -->`];
+  /** The anchor of a module in the built file: its key, or a name made from its path when it declares no ID. */
+  const anchor = (module: Module) => module.key || module.path.replace(/[^A-Za-z0-9]+/g, "-");
+  const body: string[] = [`${BUILT} from ${count(spec.modules.length, "module")}. Change the modules, not this file. -->`];
 
   for (const module of spec.modules) {
     const link = (to: string) => {
@@ -696,13 +682,13 @@ export function buildSpec(spec: Spec, out: string): string[] {
       if (!name || URL.test(name)) return to;
       const from = resolve(module.dir, decodeURIComponent(name));
       const linked = spec.modules.find((other) => other.file === from);
-      if (linked) return `#${fragment ?? linked.key}`;
+      if (linked) return `#${fragment ?? anchor(linked)}`;
       copies.set(from, join(target, place(from)));
       return place(from) + (fragment === undefined ? "" : `#${fragment}`);
     };
     for (const label of module.definitions.keys()) labels.set(label, `#${label}`);
 
-    const lines = module.lines.slice(frontMatter(module.lines.join("\n")).end + 1);
+    const lines = module.lines;
     const text: string[] = [];
     const inFence = fences();
     let titled = false;
@@ -714,7 +700,7 @@ export function buildSpec(spec: Spec, out: string): string[] {
         if (!ID.test(definition[1]!)) text.push(`[${definition[1]}]: ${link(definition[2]!)}`);
       } else if (!titled && line.startsWith("# ")) {
         titled = true;
-        text.push(`# <a id="${module.key}"></a>${line.slice(2)}`, "", `Module \`${module.key}\` · \`${module.path}\``);
+        text.push(`# <a id="${anchor(module)}"></a>${line.slice(2)}`, "", `Module \`${module.path}\``);
       } else {
         // Rewrite the links, and leave code as it is.
         const parts = line.split(/(`[^`]*`)/);
