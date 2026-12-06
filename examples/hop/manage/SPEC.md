@@ -5,7 +5,7 @@ references: [API, DASHBOARD, LINKS, STATS]
 
 # Management
 
-How members create links and look after them. There are two ways in, an API for scripts and a dashboard for people, and this module holds what is true of both, so that neither can do something the other cannot.
+How members create links and look after them. There are two interfaces, an API for scripts and a dashboard for people. This module holds what applies to both, so that they offer the same operations.
 
 ## Modules
 
@@ -55,7 +55,7 @@ How members create links and look after them. There are two ways in, an API for 
 
 | Row | Why |
 | --- | --- |
-| [MANAGE-010], [MANAGE-N02] | With one list of operations, neither way in can do something that the other cannot |
+| [MANAGE-010], [MANAGE-N02] | One list of operations keeps the API and the dashboard able to do the same things |
 
 ## Open questions
 

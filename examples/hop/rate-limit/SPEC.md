@@ -4,7 +4,7 @@ key: LIMIT
 
 # Rate limiting
 
-Caps how many requests one client can make to a protected surface in a period of time, so that a client that asks too much, by accident or on purpose, cannot spoil the service for the others. A module that protects a surface references this one and gives a value for each setting.
+Caps how many requests one client can make to a protected surface in a period of time, so that a client that asks too much, by accident or on purpose, cannot degrade the service for other clients. A module that protects a surface references this one and gives a value for each setting.
 
 ## Scope
 
@@ -58,8 +58,8 @@ Caps how many requests one client can make to a protected surface in a period of
 
 | Row | Why |
 | --- | --- |
-| [LIMIT-006], [LIMIT-007] | Letting the count be a little out allows it to be kept cheaply, in memory |
-| [LIMIT-009] | A broken limiter is a smaller harm than a protected surface that it has taken down |
+| [LIMIT-006], [LIMIT-007] | An approximate count can be kept in memory, which is cheap |
+| [LIMIT-009] | When the limiter fails, letting requests through does less harm than refusing them all |
 
 ## Open questions
 

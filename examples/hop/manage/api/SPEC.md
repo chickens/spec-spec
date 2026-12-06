@@ -5,7 +5,7 @@ references: [MANAGE, LINKS, LIMIT, HOP]
 
 # API
 
-Lets scripts and other systems carry out the management operations over HTTP. Other teams build on it and cannot easily be asked to change, so what is not written here is not there.
+Lets scripts and other systems carry out the management operations over HTTP. Other teams build on it and are hard to ask for changes, so the API does only what this module specifies.
 
 ## Scope
 
@@ -113,8 +113,8 @@ Lets scripts and other systems carry out the management operations over HTTP. Ot
 
 | Row | Why |
 | --- | --- |
-| [API-N01] | Other teams build on the API and cannot easily be asked to change, so nothing reaches them by accident |
-| [API-007] | A client written against `/api/v1` goes on working for as long as its owner needs |
+| [API-N01] | Other teams build on the API and are hard to ask for changes, so everything they can observe is specified |
+| [API-007] | A client written against `/api/v1` keeps working without changes |
 
 ## Open questions
 

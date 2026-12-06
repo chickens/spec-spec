@@ -5,7 +5,7 @@ references: [MANAGE, STATS, LINKS, HOP]
 
 # Dashboard
 
-The web interface, served at `/app/`, where members create links and look after them. Its users are not engineers and open it only a few times a month, so it has to be obvious every time: a quiet, plain tool that nobody has to learn twice.
+The web interface, served at `/app/`, where members create links and look after them. Its users are not engineers and open it only a few times a month, so it must be usable without remembering how it works.
 
 ## Scope
 

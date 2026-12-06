@@ -114,7 +114,7 @@ Then list what the software does in this area that the spec does not call for.
 Change nothing.
 ```
 
-## Look after the spec
+## Maintain the spec
 
 ### Review a change
 
@@ -149,7 +149,7 @@ they belong to. For the ones I don't care about, add the matter to Leaves.
 ```text
 Make <module KEY> exact. List what it leaves unsaid that a user or another
 system could notice, and ask me each one. Write my answers as requirements and
-must-nots, with scenarios at the edges, and add what is now settled to Covers
+must-nots, with scenarios for the edge cases, and add what is now settled to Covers
 in its Scope.
 ```
 

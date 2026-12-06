@@ -5,7 +5,7 @@ status: draft
 
 # QR codes
 
-A QR code for every link, for members who put short URLs on printed material and want them to be scanned as well as read. This module is a draft: it records where the idea has got to, and is not yet something to build.
+A QR code for every link, for members who put short URLs on printed material and want them to be scanned as well as read. This module is a draft: it records the idea so far, and is not to be built yet.
 
 ## Requirements
 

@@ -4,7 +4,7 @@ key: READ
 
 # Reading
 
-How a builder reads a spec: what binds, what silence means, and what to do about open questions and conflicts. A spec is only as good as the reading it gets, so these rules leave a builder no room to turn a gap into a guess, or a guess into a fact.
+How a builder reads a spec: what binds, what to do where the spec says nothing, and what to do about open questions and conflicts. The rules exist so that every builder reads a spec the same way, and so that no builder fills a gap with a guess without saying so.
 
 ## Terms
 
@@ -29,7 +29,7 @@ How a builder reads a spec: what binds, what silence means, and what to do about
 | <a id="READ-007"></a>READ-007 | An exhibit binds as far as the row that links to it says, and no further |
 | <a id="READ-008"></a>READ-008 | How to read this spec, the Why section, and everything in a module that is not in force, bind nothing |
 
-### Silence
+### Where the spec says nothing
 
 | ID | Requirement |
 | --- | --- |
@@ -78,9 +78,9 @@ How a builder reads a spec: what binds, what silence means, and what to do about
 
 | Row | Why |
 | --- | --- |
-| [READ-011] | A guess on a matter that the spec covers becomes a fact that nobody decided |
-| [READ-014] | A spec written for software that already exists never covers all of it on the first day |
-| [READ-021] | An order of precedence hides conflicts, where a named exception shows them |
+| [READ-011] | A guess on a matter that the spec covers ships as behaviour that no author decided |
+| [READ-014] | A spec written for software that already exists does not cover all of it at first |
+| [READ-021] | Under an order of precedence a conflict goes unnoticed, and a named exception is visible in the row |
 
 ## Open questions
 

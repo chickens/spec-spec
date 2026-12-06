@@ -5,7 +5,7 @@ retired: [LINKS-012]
 
 # Links
 
-What a link is, and the rules every link obeys, whichever part of Hop creates or reads it. Slugs end up in print, where they cannot be recalled, so nothing about them is left to chance.
+What a link is, and the rules every link obeys, whichever part of Hop creates or reads it. Slugs are printed on posters and packaging, where they cannot be changed afterwards, so their rules are exact.
 
 ## Scope
 
@@ -82,9 +82,9 @@ What a link is, and the rules every link obeys, whichever part of Hop creates or
 
 | Row | Why |
 | --- | --- |
-| [LINKS-017], [LINKS-N01] | A short URL printed on a poster has to go on meaning what it meant, or mean nothing |
-| [LINKS-020] | A generated slug has to survive being read aloud and copied from print |
-| [LINKS-025] | A target on Hop's own host could only make a loop |
+| [LINKS-017], [LINKS-N01] | A short URL that is already in print keeps its target or stops working, and never leads somewhere else |
+| [LINKS-020] | A generated slug is read aloud and typed in from print, where these characters are mistaken for each other |
+| [LINKS-025] | A target on Hop's own host would redirect in a loop |
 
 ## Open questions
 

@@ -5,7 +5,7 @@ references: [LINKS, LIMIT, STATS, HOP]
 
 # Redirect
 
-What a visitor gets when they follow a short URL. This is the part of Hop that the public touches, on every kind of device and network, so its behaviour is fixed exactly, and it is required to be fast and to keep working when other parts of Hop do not.
+What a visitor gets when they follow a short URL. This is the only part of Hop that the public uses, on every kind of device and network, so its behaviour is specified exactly, and it must be fast and keep working when other parts of Hop fail.
 
 ## Scope
 
@@ -88,8 +88,8 @@ What a visitor gets when they follow a short URL. This is the part of Hop that t
 | Row | Why |
 | --- | --- |
 | [REDIRECT-001] | A temporary, uncached redirect means every visit reaches Hop, where it can be counted, and a disabled link stops working at once |
-| [REDIRECT-014] | A visitor's browser has no use for the rate limit headers, and a redirect says nothing it does not need to |
-| [REDIRECT-N02] | Visitors came for the target, and the count is the company's concern, not theirs |
+| [REDIRECT-014] | A visitor's browser does not use the rate limit headers, so a redirect leaves them out |
+| [REDIRECT-N02] | The count matters to the company and not to the visitor, so a visitor never waits for it |
 
 ## Open questions
 

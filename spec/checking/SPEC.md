@@ -5,7 +5,7 @@ references: [FORM]
 
 # Checking
 
-What a tool that checks or repairs a spec does. Checking is what makes the format worth its strictness: a broken reference or a forgotten `references` entry is found by a program, at once, and reported against the row of the standard that it breaks.
+What a tool that checks or repairs a spec does. The format is strict so that a program can check it: a broken reference or a missing `references` entry is reported with the row of the standard that it breaks.
 
 ## Terms
 

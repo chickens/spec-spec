@@ -6,7 +6,7 @@ references: [FORM, READ, CHECK]
 
 # The Spec Spec
 
-A standard for writing the specifications that software factories build from. A software factory is any arrangement of AI models, tools and people that turns a spec into working software and keeps it working. Factories keep changing and the spec should not have to, so the standard fixes only the spec: Markdown files in version control, laid out like code, in which everything that binds is a table row with an ID.
+A standard for writing the specifications that software factories build from. A software factory is any arrangement of AI models, tools and people that turns a spec into working software and keeps it working. Factories are replaced more often than the software they build, so the standard defines only the spec: Markdown files in version control, laid out like code, in which everything that binds is a table row with an ID.
 
 ## How to read this spec
 
@@ -35,7 +35,7 @@ This spec follows the Spec Spec, version 0.1. In brief:
 | Module | About |
 | --- | --- |
 | [FORM] | The files of a spec and what goes in them: front matter, sections, tables, IDs and references |
-| [READ] | How a builder reads a spec: what binds, silence, open questions and conflicts |
+| [READ] | How a builder reads a spec: what binds, gaps, open questions and conflicts |
 | [CHECK] | What a tool that checks or repairs a spec does |
 
 ## Terms
@@ -79,7 +79,7 @@ This spec follows the Spec Spec, version 0.1. In brief:
 
 | Row | Why |
 | --- | --- |
-| [SPEC-N01] | Factories keep changing, and a spec that names one has to change with it |
+| [SPEC-N01] | A spec that names a factory has to be rewritten when the factory is replaced |
 
 ## Open questions
 

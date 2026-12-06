@@ -2,13 +2,13 @@
 
 **Specs that read like code.** A standard for writing the specifications that software factories build from, and a CLI that checks them.
 
-You will rebuild your software factory (the AI models, tools and people that turn a spec into working software) many times. You should not have to rewrite the spec each time. So the Spec Spec fixes only the spec:
+A software factory is the AI models, tools and people that turn a spec into working software. Factories are replaced more often than the software they build, so this standard defines the format of the spec and nothing about the factory:
 
 - **Markdown in git.** No new language and no platform. A spec is files you review in a pull request.
 - **Made from modules.** A spec is a tree of modules, one for each area of the product. A module says at its top which others it relies on, so modules compose: one can be used by several others, and shared between projects by copying its directory.
 - **Every rule is a table row with an ID.** Tests, commits and questions cite `PAY-001`, and the ID never changes.
 - **References are checked like imports.** `[CART-004]` is a link to that row, and the spec fails if the row is gone.
-- **Silence has a meaning.** Each spec says what it covers and what it leaves, so an agent knows when to ask and when to decide.
+- **Gaps are handled by rule.** Each spec lists what it covers and what it leaves to the builder, so an agent knows whether to ask or to decide when the spec says nothing.
 
 The standard is at version 0.1, the CLI at [0.1.0](https://github.com/chickens/spec-spec/releases/latest). Before 1.0, a new version can break specs written to an older one.
 
@@ -36,7 +36,7 @@ references: [SHOP, CART]
 
 # Payments
 
-Takes payment for an order. Money is involved, so nothing here is left to chance.
+Takes payment for an order. A wrong charge costs more than a slow one, so correctness comes first.
 
 ## Scope
 
@@ -68,7 +68,7 @@ Takes payment for an order. Money is involved, so nothing here is left to chance
 
 | Row | Why |
 | --- | --- |
-| [PAY-001] | A customer who is charged twice loses trust at once |
+| [PAY-001] | A double charge has to be found and refunded by hand |
 
 ## Open questions
 
@@ -85,7 +85,7 @@ Takes payment for an order. Money is involved, so nothing here is left to chance
 | --- | --- |
 | `references` | Lists the other modules this file relies on, like imports. The CLI fails the spec if the list and the body disagree. |
 | The paragraph under the title | The intent: what the module is for. It settles what the rows leave. |
-| Scope | Says what silence means. On a matter the spec covers, the builder asks. On one it leaves, the builder chooses. |
+| Scope | What to do where the spec says nothing. On a matter the spec covers, the builder asks. On one it leaves, the builder chooses. |
 | Requirements | What must be true. Rows that hold under a condition get a `When` column. |
 | Must not | What never happens, in any situation. |
 | Scenarios | Worked cases that must come out as written. |
@@ -108,7 +108,7 @@ For Windows, or to install it as an npm package instead, see [the files in a rel
 
 **2. Write a spec with your agent.** The [cheat sheet](CHEATSHEET.md) has a prompt for each job: starting a spec for a new project, writing one for code you already have, building from it, changing it and reviewing it. Give your agent the [guide](GUIDE.md), which is the standard on one page.
 
-**3. Keep it honest.**
+**3. Check it.**
 
 ```sh
 spec-spec check          # does the spec follow the standard?

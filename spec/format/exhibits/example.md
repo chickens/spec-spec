@@ -5,7 +5,7 @@ references: [SHOP, CART]
 
 # Payments
 
-Takes payment for an order. Money is involved, so nothing here is left to chance.
+Takes payment for an order. A wrong charge costs more than a slow one, so correctness comes first.
 
 ## Scope
 
@@ -52,7 +52,7 @@ Takes payment for an order. Money is involved, so nothing here is left to chance
 
 | Row | Why |
 | --- | --- |
-| [PAY-001] | A customer who is charged twice loses trust at once |
+| [PAY-001] | A double charge has to be found and refunded by hand |
 
 ## Open questions
 

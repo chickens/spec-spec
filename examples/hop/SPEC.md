@@ -99,8 +99,8 @@ This spec follows the Spec Spec, version 0.1. In brief:
 
 | Row | Why |
 | --- | --- |
-| [HOP-N01] | Following a link is not consent to being tracked, and the surest way to honour that is never to hold the data |
-| [HOP-022] | A check against a substitute shows that the substitute works |
+| [HOP-N01] | Visitors have not agreed to be tracked, and data that is never stored cannot leak or be misused |
+| [HOP-022] | A check that runs against a substitute shows only that the substitute works |
 
 ## Open questions
 

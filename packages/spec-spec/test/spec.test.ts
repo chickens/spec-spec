@@ -93,7 +93,7 @@ Takes payment for an order.
 
 | Row | Why |
 | --- | --- |
-| [PAY-001] | A customer who is charged twice loses trust at once |
+| [PAY-001] | A double charge has to be found and refunded by hand |
 
 ## Open questions
 
@@ -234,7 +234,7 @@ const CASES: [string, string, string, (text: string) => string][] = [
   ["a term with a requirement's ID", "FORM-057", "pay/SPEC.md", (t) => t.replaceAll("PAY-T01", "PAY-003")],
   ["a Modules table with the old heading", "FORM-032", "SPEC.md", (t) => t.replace("| Module | About |", "| Module | Covers |")],
   ["a must-not that is not a sentence with its own negative", "FORM-048", "pay/SPEC.md", (t) => t.replace("A card number is never stored", "Store a card number")],
-  ["a Why row that does not begin with references", "FORM-038", "pay/SPEC.md", (t) => t.replace("| [PAY-001] | A customer", "| Charging | A customer")],
+  ["a Why row that does not begin with references", "FORM-038", "pay/SPEC.md", (t) => t.replace("| [PAY-001] | A double", "| Charging | A double")],
   ["How to read this spec with other words", "FORM-030", "SPEC.md", (t) => t.replace("In brief:", "In short:")],
   ["a row that has no ID yet", "FORM-054", "ship/SPEC.md", (t) => t.replace('<a id="SHIP-001"></a>SHIP-001', "?")],
   ["a row without its anchor", "FORM-054", "ship/SPEC.md", (t) => t.replace('<a id="SHIP-001"></a>', "")],
@@ -338,7 +338,7 @@ test("show prints a module's own rows, the rows above it, and the rows it refere
   assert.match(text, /Scope \(from SHOP\)\n {2}Covers: Prices/);
   assert.match(text, /Must not\n {2}PAY-N01 {2}A card number is never stored/);
   assert.match(text, /PAY-S01 {2}Given An unpaid order; when The customer pays twice; expected One charge is made/);
-  assert.match(text, /Why\n {2}PAY-001 {2}A customer who is charged twice/);
+  assert.match(text, /Why\n {2}PAY-001 {2}A double charge has to be found/);
   assert.match(text, /From SHOP, above this module\n {2}SHOP-001 {2}Prices are shown with tax/);
   assert.match(text, /Referenced rows\n {2}SHIP-001 {2}A paid order is sent within a day/);
 });

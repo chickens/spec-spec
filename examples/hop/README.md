@@ -29,7 +29,7 @@ hop/
 | Keys that are words | `REDIRECT-001` and `LIMIT-002` say where they come from |
 | Rules for the whole product | `HOP-N01` on privacy and `HOP-001` on delivery, which bind every module |
 | A tight scope and a loose one | `manage/api` covers nearly everything; `manage/dashboard` leaves the visual design and the wording |
-| A freedom with limits | `links` leaves how a slug is generated, within `LINKS-019` to `LINKS-021` |
+| A choice left to the builder, within limits | `links` leaves how a slug is generated, within `LINKS-019` to `LINKS-021` |
 | Requirements with their condition pulled out | The responses `REDIRECT-001` to `REDIRECT-004`, the error codes `API-014` to `API-024`, and the states `LINKS-008` to `LINKS-010` |
 | Must-nots that read correctly alone | `LINKS-N01`, "A link is never deleted", and `HOP-N02` |
 | Scenarios that name what they exercise | `API-S01` to `API-S04`, and `LIMIT-S01` |
@@ -58,4 +58,4 @@ npm run spec-spec -- show API examples/hop      # everything that binds the API
 npm run spec-spec -- closure API examples/hop   # the files to read for work on the API
 ```
 
-The last two show `references` at work: for the API, a builder needs `manage/api`, the modules above it, and the rows it references in `links` and `rate-limit`, and nothing else.
+The last two show what `references` is for: for the API, a builder needs `manage/api`, the modules above it, and the rows it references in `links` and `rate-limit`, and nothing else.

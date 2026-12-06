@@ -5,7 +5,7 @@ references: [REDIRECT, API, DASHBOARD, HOP]
 
 # Analytics
 
-Tells members how much their links are used, and nothing about who used them. The counts exist to answer one question, whether a link is working for the company, and anything that would need a visitor to be recognised from one request to the next is out of the question for good.
+Tells members how much their links are used, and nothing about who used them. The counts answer one question: whether a link is working for the company. Nothing here depends on recognising a visitor from one request to the next.
 
 ## Scope
 
