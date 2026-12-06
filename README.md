@@ -10,8 +10,6 @@ Write your documents however you like: any headings, any text, any diagrams. Whe
 
 The format does not say how the software gets built. The models, tools and people that build it can change without changing the spec.
 
-The standard is at version 0.1 and the CLI is at [0.1.0](https://github.com/chickens/spec-spec/releases/latest). Until 1.0, a new version can break existing specs. The format on `main` has changed since that release, so run the CLI from source until the next one.
-
 ## The components
 
 There are seven. Each is ordinary Markdown that renders on GitHub, and each is recognised by its heading, wherever you put it in a document.
