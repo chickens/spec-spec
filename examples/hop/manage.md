@@ -1,8 +1,5 @@
 ---
 key: MANAGE
-references:
-  - links.md
-  - stats.md
 ---
 
 # Management

@@ -1,10 +1,5 @@
 ---
 key: DASHBOARD
-references:
-  - ../manage.md
-  - ../stats.md
-  - ../links.md
-  - ../SPEC.md
 ---
 
 # Dashboard

@@ -1,10 +1,5 @@
 ---
 key: REDIRECT
-references:
-  - links.md
-  - rate-limit.md
-  - stats.md
-  - SPEC.md
 ---
 
 # Redirect

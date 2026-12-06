@@ -1,10 +1,5 @@
 ---
 key: STATS
-references:
-  - redirect.md
-  - SPEC.md
-  - manage/api.md
-  - manage/dashboard.md
 ---
 
 # Analytics

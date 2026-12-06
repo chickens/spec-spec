@@ -5,8 +5,8 @@
 - **Plain Markdown in git.** There is no new language and no platform. You review a spec change in a pull request.
 - **Arranged by subject.** Each section covers one subject. It can hold any text, tables and examples, followed by a table of requirements.
 - **Every requirement has a named ID.** Each requirement is one table row with an ID such as `PAY-charged-once`. Tests and commits cite the ID. The ID never changes.
-- **Modular.** A spec is a folder of modules, one Markdown file per area of the product. Each module lists the modules it uses, like imports. Several modules can use the same one, and you can copy a module into another project.
-- **Checked references.** `[CART-order-total]` links to that row. The CLI reports an error if the row does not exist, or if the file does not list the module that declares it.
+- **Modular.** A spec is a folder of modules, one Markdown file per area of the product. A module names each row it uses from another module, like an import. Several modules can use the same one, and you can copy a module into another project.
+- **Checked references.** `[CART-order-total]` links to that row. The CLI reports an error if the row does not exist, or if the link does not lead to the module that declares it.
 - **Separate from the code.** The CLI fails a spec that links to a file outside its own folder, unless the spec's config file allows that path. A spec cannot come to depend on its implementation.
 - **Defined handling of gaps.** Each spec lists what it covers and what it leaves to the builder. When the spec does not answer a question, the agent knows whether to ask or to decide.
 
@@ -32,9 +32,6 @@ A module is arranged by subject. Each `##` section can hold any Markdown. Three 
 ````markdown
 ---
 key: PAY
-references:
-  - SPEC.md
-  - cart.md
 ---
 
 # Payments
@@ -83,7 +80,7 @@ A double charge has to be found and refunded by hand. This is the reason for [PA
 
 | Part | Purpose |
 | --- | --- |
-| `references` | The modules whose rows this file uses, like imports. The CLI reports an error if the list does not match the references in the body. |
+| Front matter | `key`, a short word that starts every ID in the module. |
 | Description | The paragraph under the title. It says what the module is for. The builder uses it to make choices that the requirements do not cover. |
 | Scope | Two sections, `### Covers` and `### Leaves`. They say what the builder does when the spec does not answer a question. If the topic is under `Covers`, the builder asks the authors. If it is under `Leaves`, the builder decides. |
 | Sections | One `##` section for each subject, with a name you choose. The text, examples and other tables in it explain the requirements. They add none. |
@@ -92,7 +89,7 @@ A double charge has to be found and refunded by hand. This is the reason for [PA
 | Terms | A table headed `Term`, `Meaning`, `ID`. Each row gives a word a fixed meaning. |
 | Open questions | A table headed `ID`, `Question`, `Until decided`. Each row is a decision the authors have not made yet, and says what the builder does in the meantime. |
 
-You do not write the `<a id>` anchors, the link definitions at the end of the file or the `references` list by hand. Write a new row with its ID, for example `PAY-declined-message`, and write references as `[CART-order-total]`. Then run `spec-spec format`. It generates the rest.
+You do not write the `<a id>` anchors, or the link definitions at the end of the file by hand. Write a new row with its ID, for example `PAY-declined-message`, and write references as `[CART-order-total]`. Then run `spec-spec format`. It generates the rest. The link definitions work like imports: they list each row the file uses from another module, and the file that declares it.
 
 For a larger example, see [Hop](examples/hop/README.md), a spec for a link shortener in eight modules.
 
@@ -112,7 +109,7 @@ For Windows, or to install the npm package, see [Release files](#release-files).
 
 ```sh
 spec-spec check          # validate the spec
-spec-spec format         # write anchors, link definitions and `references` into the spec files, then validate
+spec-spec format         # write anchors and link definitions into the spec files, then validate
 spec-spec show PAY       # print every requirement that applies to one module
 spec-spec coverage src   # list each row with the places in the code and tests that cite it
 spec-spec build out      # write the whole spec as one Markdown file, plus the files it links to

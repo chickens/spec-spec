@@ -192,7 +192,6 @@ Run them from anywhere in your repository. The CLI finds `spec/` itself.
 | --- | --- |
 | A Markdown file in `spec/` that begins with front matter | A module: one area of the product. `SPEC.md` is the root, and its requirements apply to every module. |
 | `key: PAY` | The module's key, a short word. Every ID in the module starts with it. |
-| `references:` with a list of paths | The other modules whose rows this file uses, like imports at the top of a source file. |
 | The paragraph under the `#` title | The description: what the module is for. The agent uses it to make choices that the rows do not cover. |
 | `## Scope`, with `### Covers` and `### Leaves` | What the agent does when the spec does not answer a question. Under `Covers`: ask you. Under `Leaves`: decide. Otherwise: decide and record the decision. |
 | A `##` section with a name you choose | One subject. It holds the text, examples, tables and requirements for that subject. |
@@ -202,6 +201,7 @@ Run them from anywhere in your repository. The CLI finds `spec/` itself.
 | A table headed `ID`, `Question`, `Until decided` | Open questions. The agent does what `Until decided` says. |
 | Any other text, table or code block | Explanation, examples and reasons. They add no requirements. |
 | `[CART-order-total]` | A reference, and a link, to that row. |
+| `[CART-order-total]: cart.md#CART-order-total` at the end of a file | A link definition. These work like imports: they list each row the file uses, and the file that declares it. `spec-spec format` writes them. |
 | `assets/` | Images, schemas and data. A file must be met only to the extent that the requirement linking to it says so. |
 | `.spec-config.json`, which is optional | Settings. `spec-spec` names the version of the standard that the spec follows. `allow` lists directories outside `spec/` that the spec can link to. Without it, a link that leaves `spec/` is an error, so the spec cannot depend on the code. `max-cell-length` replaces the limit of 300 characters in a cell. |
 

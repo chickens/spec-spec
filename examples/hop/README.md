@@ -39,7 +39,7 @@ The file names and the `manage/` subdirectory are a choice. The CLI treats every
 | A requirement that a person must judge | `DASHBOARD-first-link-in-one-minute`. `DASHBOARD-first-link-judge` says who judges it and how, as `HOP-human-judged-rows` requires |
 | An assumption the builder can rely on | `HOP-reverse-proxy`: Hop runs behind a reverse proxy |
 | Open questions, in the section they are about | `LINKS-change-target` under Targets, `MANAGE-script-tokens` under Access, and `STATS-referrer` under Counting |
-| `references` as imports | `manage/api.md` lists `../SPEC.md`, `../links.md`, `../manage.md` and `../rate-limit.md`, and references rows of those four modules only |
+| Link definitions as imports | The link definitions at the end of `manage/api.md` name each row it uses from `SPEC.md`, `links.md`, `manage.md` and `rate-limit.md` |
 | A link to a whole module | `REDIRECT-rate-limit-settings` links to `rate-limit.md` |
 | A data file used directly by the software | `LINKS-reserved-slugs` and `reserved-slugs.txt` |
 | A data file of test cases | `LINKS-target-cases` and `target-cases.csv` |
@@ -58,4 +58,4 @@ npm run spec-spec -- show API examples/hop      # print every requirement that a
 npm run spec-spec -- build out examples/hop     # write the whole spec as one file into out/
 ```
 
-`show` prints what `references` is for. To work on the API, a builder needs only `manage/api.md`, the root, and the rows it references in `links.md`, `manage.md` and `rate-limit.md`.
+`show` prints, under `Uses`, the modules that a module depends on. To work on the API, a builder needs only `manage/api.md`, the root, and the rows it references in `links.md`, `manage.md` and `rate-limit.md`.

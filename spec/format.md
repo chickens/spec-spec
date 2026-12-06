@@ -49,10 +49,8 @@ key: SHOP
 | ID | Requirement |
 | --- | --- |
 | <a id="FORM-front-matter"></a>FORM-front-matter | A module begins with front matter: YAML fields between two lines of `---` |
-| <a id="FORM-no-other-fields"></a>FORM-no-other-fields | Front matter has no field other than `key` and `references` |
+| <a id="FORM-no-other-fields"></a>FORM-no-other-fields | Front matter has no field other than `key` |
 | <a id="FORM-key-field"></a>FORM-key-field | `key` is two to twelve capital letters and digits, starting with a letter, that no other module in the spec uses |
-
-The field `references` is covered under References in this module.
 
 ## Config file
 
@@ -82,7 +80,7 @@ A spec says what the software does, so it does not depend on the code that imple
 | <a id="FORM-file-links"></a>FORM-file-links | A link to a file gives a relative path to a file that exists, spelt in the same upper and lower case as the file's name |
 | <a id="FORM-path-allowed"></a>FORM-path-allowed | Every path in a module leads to a file in the spec folder, or to a file under a directory that `allow` in the config file lists ([FORM-config-allow]) |
 | <a id="FORM-source-link-refused"></a>FORM-source-link-refused | When a module in `spec/` links to `../src/limiter.ts`, and the spec has no config file, the spec does not conform ([FORM-path-allowed]) |
-| <a id="FORM-shared-module-allowed"></a>FORM-shared-module-allowed | When the config file has `"allow": ["../shared"]` and a module lists `../shared/rate-limit.md` in `references`, `rate-limit.md` is a module of the spec ([FORM-path-allowed], [FORM-outside-modules]) |
+| <a id="FORM-shared-module-allowed"></a>FORM-shared-module-allowed | When the config file has `"allow": ["../shared"]` and the root's Modules table lists `../shared/rate-limit.md`, `rate-limit.md` is a module of the spec ([FORM-path-allowed], [FORM-outside-modules]) |
 
 ## Body
 
@@ -164,34 +162,26 @@ Code, tests and commits cite a row by its ID. If an ID changed, or was given to 
 
 ## References
 
-References work like imports in source code. A module can use a row of another module only if it lists that module's file in `references`. Nothing is found by searching the folder, and listing one module does not give access to the modules that it lists. Two modules can list each other.
+In the body, a reference is the ID of a row in square brackets, such as `[LINKS-owner-field]`. At the end of the file, a link definition gives the file that declares the ID:
 
-```yaml
----
-key: API
-references:
-  - ../links.md
-  - ../rate-limit.md
----
+```markdown
+[LINKS-owner-field]: ../links.md#LINKS-owner-field
+[LIMIT-limit]: ../rate-limit.md#LIMIT-limit
 ```
 
-In the body, a reference is the ID in square brackets. The link definitions at the end of the file make each one a link that a Markdown renderer follows. To point at a whole module, use an ordinary link, such as `[Rate limiting](../rate-limit.md)`.
+The link definitions work like imports in source code. A file can use a row of another module only if it has a link definition for that row, so the end of a file shows every row it relies on and where each one is declared. A Markdown renderer also makes each reference a link. To point at a whole module, use an ordinary link, such as `[Rate limiting](../rate-limit.md)`.
 
 | ID | Requirement |
 | --- | --- |
 | <a id="FORM-reference-form"></a>FORM-reference-form | A reference is an ID in square brackets, such as `[LINKS-owner-field]`, anywhere in the body outside code |
 | <a id="FORM-reference-exists"></a>FORM-reference-exists | A reference names a row that a module of the spec declares |
-| <a id="FORM-references-field"></a>FORM-references-field | `references` lists the path of every other module whose rows the body references, and no other path |
-| <a id="FORM-references-paths"></a>FORM-references-paths | A path in `references` is relative to the file that holds it, leads to a module other than that file, and is listed once |
-| <a id="FORM-outside-modules"></a>FORM-outside-modules | A module outside the spec folder is a module of the spec when a module of the spec lists it in `references` |
-| <a id="FORM-link-definitions"></a>FORM-link-definitions | A file has one link definition for each ID that its body references: the path to the file that declares the ID, then `#` and the ID: `[LINKS-slug-length]: ../links.md#LINKS-slug-length` |
+| <a id="FORM-outside-modules"></a>FORM-outside-modules | A module outside the spec folder is a module of the spec when the root's Modules table lists it |
+| <a id="FORM-link-definitions"></a>FORM-link-definitions | A file has one link definition for each ID that its body references: the relative path to the file that declares the ID, then `#` and the ID: `[LINKS-slug-length]: ../links.md#LINKS-slug-length` |
 | <a id="FORM-local-link-definition"></a>FORM-local-link-definition | The link definition for an ID that the same file declares gives `#` and the ID alone: `[API-slug-taken]: #API-slug-taken` |
 | <a id="FORM-no-bare-ids"></a>FORM-no-bare-ids | An ID is never written outside square brackets, code and the row that declares it |
 | <a id="FORM-no-unused-definitions"></a>FORM-no-unused-definitions | A file has no link definition for an ID that its body does not reference |
-| <a id="FORM-cross-module-reference"></a>FORM-cross-module-reference | When `manage/api.md` references a row of `links.md`, the spec conforms only if `manage/api.md` lists `../links.md` in `references` ([FORM-references-field], [FORM-references-paths]) |
-| <a id="FORM-unlisted-module-fails"></a>FORM-unlisted-module-fails | When `api.md` lists `links.md`, `links.md` lists `owners.md`, and `api.md` references a row of `owners.md`, the spec conforms only if `api.md` lists `owners.md` itself ([FORM-references-field]) |
 
-A reader sees at the top of a file what it relies on, as with the imports in source code. This is the reason for [FORM-references-field].
+A reader sees at the end of a file what it relies on, as with the imports in source code, and a checker can follow every reference without searching. This is the reason for [FORM-link-definitions] and [FORM-no-unused-definitions].
 
 ## What a spec leaves out
 
@@ -207,9 +197,6 @@ This is the file `payments.md` of a spec for a shop. Its root is `SPEC.md`, with
 ````markdown
 ---
 key: PAY
-references:
-  - SPEC.md
-  - cart.md
 ---
 
 # Payments
@@ -275,9 +262,9 @@ Your card was declined
 [FORM-config-cell-length]: #FORM-config-cell-length
 [FORM-id-anchor]: #FORM-id-anchor
 [FORM-ids-never-change]: #FORM-ids-never-change
+[FORM-link-definitions]: #FORM-link-definitions
 [FORM-no-soft-words]: #FORM-no-soft-words
+[FORM-no-unused-definitions]: #FORM-no-unused-definitions
 [FORM-outside-modules]: #FORM-outside-modules
 [FORM-path-allowed]: #FORM-path-allowed
-[FORM-references-field]: #FORM-references-field
-[FORM-references-paths]: #FORM-references-paths
 [FORM-rows-stand-alone]: #FORM-rows-stand-alone

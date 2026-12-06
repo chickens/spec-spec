@@ -1,7 +1,5 @@
 ---
 key: SPEC
-references:
-  - format.md
 ---
 
 # The Spec Spec

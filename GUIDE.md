@@ -11,9 +11,6 @@ A module is arranged by subject. This is a complete module, `payments.md`:
 ````markdown
 ---
 key: PAY
-references:
-  - SPEC.md
-  - cart.md
 ---
 
 # Payments
@@ -76,7 +73,7 @@ Your card was declined
 
 | Part | How to write it |
 | --- | --- |
-| Front matter | `key`: 2 to 12 capitals and digits, unique in the spec, and a word where one fits: `PAYMENTS`, not `PMT`. `references`: the path of every other module whose rows the body references, and no other. No other fields. |
+| Front matter | `key`: 2 to 12 capitals and digits, unique in the spec, and a word where one fits: `PAYMENTS`, not `PMT`. No other fields. |
 | Title and description | One `#` heading, then a paragraph that says what the module is for (the description). Use the description to make choices that the rows do not cover. |
 | Sections | One `##` section for each subject, with a name that says what it covers. Put everything about the subject in it: explanation, examples, terms, requirements, reasons and open questions. A section can hold any Markdown. |
 | Requirements | A table headed `ID`, `Requirement`. Each row is one full sentence that says what is true of the software. If it applies only in some case, start the sentence with the case: "When the card is declined, the customer is told ...". Write something that must never happen with its negative: "A card number is never stored", not "Store a card number". |
@@ -87,14 +84,14 @@ Your card was declined
 | Rows | A cell has at most 300 characters, and no cell is empty. Each row must make sense on its own: do not write "the same link" or "as above". A table with a heading `ID` must be one of the three above. |
 | IDs | The key, a hyphen, then a name of one to five lower-case words joined by hyphens: `PAY-charged-once`. The name says what the row is about. It is unique in the module. Never change an ID, and never give the ID of a removed row to a new row. |
 | References | An ID in square brackets: `[CART-order-total]`. Never write an ID bare, except inside code. Each needs a link definition at the end of the file. To point at a whole module, write an ordinary link: `[Cart](cart.md)`. |
-| `references` | Works like imports. A file can reference only its own rows and the rows of the modules it lists. Listing a module does not give access to the modules that it lists. Paths are relative to the file. |
+| Link definitions | They work like imports. A file can reference a row of another module only if it has a link definition for that row, which gives the relative path of the file that declares it: `[CART-order-total]: cart.md#CART-order-total`. `spec-spec format` writes them. |
 | Paths | Link only to files inside the spec folder. Never link to the code that implements the spec: the CLI fails it. To use files elsewhere in the repository, such as modules shared between specs, list their directory under `allow` in `.spec-config.json`. |
 | Config file | `.spec-config.json` at the top of the spec folder is optional. It is a JSON object with three members, all optional: `spec-spec`, the version of the standard that the spec follows, such as `"0.1"`; `allow`, a list of directories outside the spec folder that the spec can link to; and `max-cell-length`, which replaces the limit of 300 characters. Do not add or change it unless the person asks. |
 | Root | `SPEC.md` has two sections with fixed names. `Scope`: a section `### Covers` and a section `### Leaves`, each usually a short list. `Modules`: a table headed `Module`, `About`, with a link to every other module. Another module can have its own `Scope`. |
 | Words | No `should`, `may`, `optional` or `recommended` in a requirement. Decide it, leave it out, or make it an open question. |
 | Not in a spec | Progress or status of the work, who builds it or how, and secrets. |
 
-Write a new row with its ID and with references in brackets, then run `spec-spec format`. It adds the anchors, the link definitions and `references` for you, and then validates the spec.
+Write a new row with its ID and with references in brackets, then run `spec-spec format`. It adds the anchors and the link definitions for you, and then validates the spec.
 
 ## Reading a spec
 
@@ -153,7 +150,7 @@ Write a new row with its ID and with references in brackets, then run `spec-spec
 
 ```sh
 spec-spec check          # validate the spec
-spec-spec format         # write anchors, link definitions and `references` into the spec files, then validate
+spec-spec format         # write anchors and link definitions into the spec files, then validate
 spec-spec show PAY       # print every requirement that applies to one module
 spec-spec coverage src   # list each row with the places in the code and tests that cite it
 spec-spec build out      # write the whole spec as one Markdown file, plus the files it links to

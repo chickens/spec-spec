@@ -1,10 +1,5 @@
 ---
 key: API
-references:
-  - ../manage.md
-  - ../links.md
-  - ../rate-limit.md
-  - ../SPEC.md
 ---
 
 # API

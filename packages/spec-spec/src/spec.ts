@@ -30,7 +30,7 @@ const MODULES_HEADINGS = "Module|About";
 
 /** The most characters in a cell of a table with IDs, unless the config file gives another number. */
 const CELL_LIMIT = 300;
-const FIELDS = ["key", "references"];
+const FIELDS = ["key"];
 /** The optional file at the top of a spec folder that holds the settings of the spec. */
 export const CONFIG_FILE = ".spec-config.json";
 const CONFIG_MEMBERS = ["spec-spec", "allow", "max-cell-length"];
@@ -81,10 +81,8 @@ export interface Module {
   /** The file's path from the spec folder, with forward slashes. */
   path: string;
   isRoot: boolean;
-  /** True for a module outside the spec folder, read because another module lists it in `references`. */
+  /** True for a module outside the spec folder, read because the root's Modules table lists it. */
   outside: boolean;
-  /** The `references` field, as written: paths from this file to other modules. */
-  references: string[];
   title: string;
   description: string;
   sections: string[];
@@ -171,9 +169,6 @@ const referencesIn = (text: string): string[] => [...withoutCode(text).matchAll(
 const keyOf = (id: string): string => id.slice(0, id.indexOf("-"));
 const posix = (path: string): string => path.split(sep).join("/");
 const within = (dir: string, file: string): boolean => file === dir || file.startsWith(dir + sep);
-const strings = (value: unknown): string[] | null =>
-  value === undefined ? [] : Array.isArray(value) && value.every((item) => typeof item === "string") ? value : null;
-
 /**
  * Follows the lines of a Markdown text and says which are inside a fenced code block.
  * A block ends at a fence of the same character that is at least as long as the one that began it.
@@ -205,8 +200,6 @@ function parseModule(file: string, root: string, limit: number, reports: Report[
   }
   const key = typeof fields.key === "string" ? fields.key : "";
   if (!KEY.test(key)) report(1, "FORM-key-field", "`key` is missing, or is not two to twelve capital letters and digits");
-  const references = strings(fields.references);
-  if (!references) report(1, "FORM-references-field", "`references` is not a list of paths");
 
   const module: Module = {
     key,
@@ -215,7 +208,6 @@ function parseModule(file: string, root: string, limit: number, reports: Report[
     path: posix(relative(root, file)),
     isRoot: isRootFile,
     outside: !within(root, file),
-    references: references ?? [],
     title: "",
     description: "",
     sections: [],
@@ -459,17 +451,15 @@ export function loadSpec(root: string): Spec {
   /** A path the spec can use: inside the spec folder, or under a directory that `allow` lists. */
   const allowed = (file: string) => within(root, file) || allow.some((dir) => within(dir, file));
 
-  // Read the modules outside the spec folder that `references` lists, where `allow` lets the spec use them.
+  // Read the modules outside the spec folder that the root's Modules table lists, where `allow` lets the spec use them.
   const byFile = new Map(modules.map((module) => [module.file, module]));
-  for (const module of modules) {
-    for (const path of module.references) {
-      const file = resolve(module.dir, path);
-      if (byFile.has(file) || within(root, file) || !allowed(file) || !existsSync(file) || !statSync(file).isFile()) continue;
-      if (!readText(file).startsWith("---")) continue;
-      const outside = parseModule(file, root, config.maxCellLength, reports);
-      byFile.set(file, outside);
-      modules.push(outside); // read in turn, for what it references
-    }
+  for (const { target } of rootModule.listed) {
+    const file = resolve(root, target);
+    if (byFile.has(file) || within(root, file) || !allowed(file) || !existsSync(file) || !statSync(file).isFile()) continue;
+    if (!readText(file).startsWith("---")) continue;
+    const outside = parseModule(file, root, config.maxCellLength, reports);
+    byFile.set(file, outside);
+    modules.push(outside);
   }
   // Put the modules in the order in which the root's Modules table lists them, with any that it does not list last.
   const place = (module: Module) => {
@@ -526,29 +516,8 @@ export function loadSpec(root: string): Spec {
     };
     for (const link of module.links) checkPath(link.target, link.line, "the link to");
 
-    // `references` lists, by path, exactly the other modules whose rows the body references.
-    const listed: Module[] = [];
-    for (const path of module.references) {
-      const file = checkPath(path, 1, "`references` lists");
-      if (file === null) {
-        if (URL.test(path)) report(1, "FORM-references-field", `\`references\` lists ${path}, which is not a path to a file`);
-        continue;
-      }
-      const target = byFile.get(file);
-      if (!target) report(1, "FORM-references-field", `\`references\` lists ${path}, which is not a module`);
-      else if (target === module) report(1, "FORM-references-field", "`references` lists the file itself");
-      else if (listed.includes(target)) report(1, "FORM-references-field", `\`references\` lists ${path} twice`);
-      else listed.push(target);
-    }
-    const needed = neededModules(spec, module);
-    const pathTo = (other: Module) => posix(relative(module.dir, other.file));
-    for (const other of needed) {
-      if (!listed.includes(other)) report(1, "FORM-references-field", `\`references\` does not list ${pathTo(other)}, whose rows the body references: add it, or run spec-spec format`);
-    }
-    for (const other of listed) {
-      if (!needed.includes(other)) report(1, "FORM-references-field", `\`references\` lists ${pathTo(other)}, and the body references none of its rows`);
-    }
-
+    // A link definition for an ID is what lets the file use that row: it gives the path of the module that declares the ID.
+    for (const [label, definition] of module.definitions) checkPath(definition.target.split("#")[0]!, definition.line, `the link definition for [${label}] leads to`);
     const used = new Set<string>();
     for (const { label, line } of module.uses) {
       if (label.startsWith("bare:")) {
@@ -582,7 +551,7 @@ export function loadSpec(root: string): Spec {
 // -- formatting -----------------------------------------------------------------------
 
 /**
- * Rewrites what can be derived from the rest of the spec: the anchors of ID rows, the link definitions, and `references`. Returns the files it changed.
+ * Rewrites what can be derived from the rest of the spec: the anchors of ID rows and the link definitions. Returns the files it changed.
  */
 export function formatSpec(root: string): string[] {
   const changed: string[] = [];
@@ -596,24 +565,8 @@ export function formatSpec(root: string): string[] {
     const drop = new Set<number>();
     for (const definition of module.definitions.values()) drop.add(definition.line - 1);
 
-    // The front matter: put `references` where it was, or after `key`. Keep the paths that are already right, in their order.
-    const end = lines.findIndex((line, index) => index > 0 && line.trim() === "---");
-    const needed = neededModules(spec, module);
-    const pathTo = (other: Module) => posix(relative(module.dir, other.file));
-    const kept = module.references.filter((path, at) => {
-      const target = needed.find((other) => other.file === resolve(module.dir, path));
-      return target !== undefined && module.references.findIndex((earlier) => resolve(module.dir, earlier) === target.file) === at;
-    });
-    const ordered = [...kept, ...needed.filter((other) => !kept.some((path) => resolve(module.dir, path) === other.file)).map(pathTo)];
-    let at = lines.findIndex((line, index) => index < end && /^references\s*:/.test(line));
-    if (at >= 0) {
-      let after = at + 1;
-      while (after < end && /^\s+\S|^-\s/.test(lines[after]!)) after++;
-      for (let index = at; index < after; index++) drop.add(index);
-    } else at = lines.findIndex((line, index) => index < end && /^key\s*:/.test(line)) + 1;
     const output: string[] = [];
     lines.forEach((line, index) => {
-      if (index === at && ordered.length > 0 && end > 0) output.push("references:", ...ordered.map((path) => `  - ${path}`));
       if (!drop.has(index)) output.push(line);
     });
     while (output.length > 0 && output[output.length - 1]!.trim() === "") output.pop();
@@ -656,6 +609,8 @@ export function show(spec: Spec, key: string): string {
     for (const row of rows) out.push(`  ${row.id}  ${statement(row)}`);
   };
   const of = (module: Module, ...kinds: Kind[]) => module.rows.filter((row) => kinds.includes(row.kind));
+  const uses = neededModules(spec, start);
+  if (uses.length > 0) out.push("", "Uses", ...uses.map((module) => `  ${module.key}  ${module.title}  (${module.path})`));
   const scoped = start.scope ? start : root;
   if (scoped.scope) {
     const indented = (text: string) => text.split("\n").map((line) => `    ${line}`);
@@ -793,7 +748,7 @@ export function exportSpec(spec: Spec): unknown {
       path: module.path,
       title: module.title,
       description: module.description,
-      references: module.references,
+      uses: neededModules(spec, module).map((other) => other.path),
       scope: module.scope,
       rows: module.rows.map((row) => ({
         id: row.id,

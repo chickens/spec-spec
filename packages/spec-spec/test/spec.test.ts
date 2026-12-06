@@ -45,9 +45,6 @@ Sells things.
 
 const PAY = `---
 key: PAY
-references:
-  - SPEC.md
-  - orders/ship.md
 ---
 
 # Payments
@@ -118,7 +115,6 @@ function run(...args: string[]) {
   return spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8", cwd: REPOSITORY });
 }
 
-const withReferences = (text: string, ...paths: string[]) => text.replace(/^(key: \w+\n)/m, `$1references:\n${paths.map((path) => `  - ${path}\n`).join("")}`);
 
 // -- the specs in this repository ---------------------------------------------------
 
@@ -227,13 +223,10 @@ const CASES: Case[] = [
   ["a key that two modules use", "FORM-key-field", "orders/ship.md", (t) => t.replaceAll("SHIP", "PAY")],
   ["spec-spec in front matter", "FORM-no-other-fields", "SPEC.md", (t) => t.replace("key: SHOP", 'key: SHOP\nspec-spec: "0.1"')],
   ["a version that is not a string", "FORM-config-version", "SPEC.md", (t) => t, { ".spec-config.json": '{"spec-spec": 0.1}' }],
-  ["a reference to a row of a module that references does not list", "FORM-references-field", "pay.md", (t) => t.replace("  - orders/ship.md\n", "")],
-  ["a references entry that the body does not use", "FORM-references-field", "orders/ship.md", (t) => withReferences(t, "../pay.md")],
-  ["a references entry that is not a module", "FORM-references-field", "orders/ship.md", (t) => withReferences(t, "../notes.txt"), { "notes.txt": "Notes.\n" }],
-  ["a references entry listed twice", "FORM-references-field", "pay.md", (t) => t.replace("  - SPEC.md\n", "  - SPEC.md\n  - ./SPEC.md\n")],
-  ["a references entry for the file itself", "FORM-references-field", "pay.md", (t) => t.replace("  - SPEC.md\n", "  - SPEC.md\n  - pay.md\n")],
-  ["a references entry that leads to no file", "FORM-file-links", "orders/ship.md", (t) => withReferences(t, "../cart.md")],
-  ["a references entry outside the spec folder", "FORM-path-allowed", "orders/ship.md", (t) => withReferences(t, "../../shared/limit.md")],
+  ["references in front matter", "FORM-no-other-fields", "pay.md", (t) => t.replace("key: PAY", "key: PAY\nreferences:\n  - SPEC.md")],
+  ["a link definition that leads to no file", "FORM-file-links", "pay.md", (t) => t.replace("orders/ship.md#SHIP", "orders/sent.md#SHIP")],
+  ["a link definition that leads outside the spec folder", "FORM-path-allowed", "pay.md", (t) => t.replace("orders/ship.md#SHIP", "../shared/ship.md#SHIP")],
+  ["a link definition that leads to another module than the one that declares the ID", "FORM-link-definitions", "pay.md", (t) => t.replace("orders/ship.md#SHIP", "SPEC.md#SHIP")],
   ["a link to a file outside the spec folder", "FORM-path-allowed", "orders/ship.md", (t) => t.replace("## Sending\n", "## Sending\n\nSee [the code](../../src/ship.ts).\n")],
   ["a link definition for a file outside the spec folder", "FORM-path-allowed", "orders/ship.md", (t) => t + "\nSee [the code][code].\n\n[code]: ../../src/ship.ts\n"],
   ["a link to a file that does not exist", "FORM-file-links", "orders/ship.md", (t) => t.replace("within a day", "within [a day](assets/day.txt)")],
@@ -294,17 +287,16 @@ test("code is not scanned for references or IDs", () => {
 
 // -- references and paths ---------------------------------------------------------------
 
-test("a module uses only the rows of modules that it lists itself", () => {
-  // SHIP references a row of SHOP. PAY lists SHIP, and that gives SHIP nothing.
-  const ship = SHIP.replace("within a day", "within a day ([SHOP-prices-with-tax])") + "\n[SHOP-prices-with-tax]: ../SPEC.md#SHOP-prices-with-tax\n";
+test("a file uses a row of another module only with a link definition for it", () => {
+  const ship = SHIP.replace("within a day", "within a day ([SHOP-prices-with-tax])");
   const reports = loadSpec(write({ ...FILES, "orders/ship.md": ship })).reports;
-  assert.deepEqual(reports.map((report) => report.rule), ["FORM-references-field"]);
-  assert.match(reports[0]!.message, /does not list \.\.\/SPEC\.md/);
-  assert.deepEqual(loadSpec(write({ ...FILES, "orders/ship.md": withReferences(ship, "../SPEC.md") })).reports, []);
+  assert.deepEqual(reports.map((report) => report.rule), ["FORM-link-definitions"]);
+  assert.match(reports[0]!.message, /add `\[SHOP-prices-with-tax\]: \.\.\/SPEC\.md#SHOP-prices-with-tax`/);
+  assert.deepEqual(loadSpec(write({ ...FILES, "orders/ship.md": ship + "\n[SHOP-prices-with-tax]: ../SPEC.md#SHOP-prices-with-tax\n" })).reports, []);
 });
 
-test("two modules can list each other", () => {
-  const ship = withReferences(SHIP.replace("within a day", "within a day ([PAY-charged-once])"), "../pay.md") + "\n[PAY-charged-once]: ../pay.md#PAY-charged-once\n";
+test("two modules can use rows of each other", () => {
+  const ship = SHIP.replace("within a day", "within a day ([PAY-charged-once])") + "\n[PAY-charged-once]: ../pay.md#PAY-charged-once\n";
   assert.deepEqual(loadSpec(write({ ...FILES, "orders/ship.md": ship })).reports, []);
 });
 
@@ -325,8 +317,7 @@ test("the config file is optional, and max-cell-length replaces the limit of 300
 
 test("a module outside the spec folder is read only when allow lists a directory that holds it", () => {
   const limit = SHIP.replace("key: SHIP", "key: LIMIT").replaceAll("SHIP-sent-within-day", "LIMIT-refuse-at-limit");
-  const pay = PAY.replace("  - orders/ship.md\n", "  - orders/ship.md\n  - ../shared/limit.md\n")
-    .replace("A card number is never stored", "A card number is never stored ([LIMIT-refuse-at-limit])")
+  const pay = PAY.replace("A card number is never stored", "A card number is never stored ([LIMIT-refuse-at-limit])")
     .replace("[PAY-charged-once]: #", "[LIMIT-refuse-at-limit]: ../shared/limit.md#LIMIT-refuse-at-limit\n[PAY-charged-once]: #");
   const files = (root: string): Files => ({ "spec/SPEC.md": root, "spec/pay.md": pay, "spec/orders/ship.md": SHIP, "shared/limit.md": limit, "src/pay.ts": "// code\n" });
   const refused = loadSpec(join(write(files(ROOT)), "spec"));
@@ -351,12 +342,11 @@ test("a path that differs from the file's name in upper and lower case is report
 
 // -- formatting ----------------------------------------------------------------------------
 
-test("the formatter writes anchors, link definitions and references, and nothing else", () => {
+test("the formatter writes anchors and link definitions, and nothing else", () => {
   const strip = (text: string) =>
     text
       .replace(/<a id="[^"]*"><\/a>/g, "")
       .replace(/^\[[A-Z0-9a-z-]+\]: .*\n/gm, "")
-      .replace(/^references:\n(  - .*\n)+/m, "")
       .trimEnd() + "\n";
   const root = write(Object.fromEntries(Object.entries(FILES).map(([path, text]) => [path, strip(text)])));
   assert.notDeepEqual(loadSpec(root).reports, []);
@@ -366,13 +356,6 @@ test("the formatter writes anchors, link definitions and references, and nothing
   assert.equal(readFileSync(join(root, "pay.md"), "utf8"), PAY);
   assert.equal(readFileSync(join(root, "orders/ship.md"), "utf8"), SHIP);
   assert.deepEqual(formatSpec(root), []);
-});
-
-test("the formatter drops a references entry that is not used, and keeps the order of the others", () => {
-  const root = write({ ...FILES, "pay.md": PAY.replace("  - SPEC.md\n  - orders/ship.md\n", "  - orders/ship.md\n  - assets/none.md\n  - SPEC.md\n") });
-  formatSpec(root);
-  assert.match(readFileSync(join(root, "pay.md"), "utf8"), /^---\nkey: PAY\nreferences:\n {2}- orders\/ship\.md\n {2}- SPEC\.md\n---\n/);
-  assert.deepEqual(loadSpec(root).reports, []);
 });
 
 // -- showing ---------------------------------------------------------------------------
@@ -388,6 +371,7 @@ test("the export gives every row with its cells by heading", () => {
 test("show prints a module's own rows, the root's rows, and the rows it references", () => {
   const text = show(loadSpec(write(FILES)), "PAY");
   assert.match(text, /^PAY {2}Payments {2}\(pay\.md\)\n\nTakes payment for an order\./);
+  assert.match(text, /Uses\n {2}SHOP {2}Shop {2}\(SPEC\.md\)\n {2}SHIP {2}Shipping {2}\(orders\/ship\.md\)\n/);
   assert.match(text, /Scope \(from the root, SHOP\)\n {2}Covers\n {4}- Prices\n {2}Leaves\n {4}- Colours/);
   assert.match(text, /Terms\n {2}PAY-charge {2}Charge: One attempt to take payment/);
   assert.match(text, / {2}PAY-no-card-numbers {2}A card number is never stored/);

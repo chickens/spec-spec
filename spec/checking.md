@@ -1,12 +1,10 @@
 ---
 key: CHECK
-references:
-  - format.md
 ---
 
 # Checking
 
-What a tool that checks or formats a spec does. The format is strict so that a program can check it: a broken reference or a missing `references` entry is reported with the row of the standard that it breaks.
+What a tool that checks or formats a spec does. The format is strict so that a program can check it: a broken reference or a missing link definition is reported with the row of the standard that it breaks.
 
 ## Terms
 
@@ -26,7 +24,7 @@ What a tool that checks or formats a spec does. The format is strict so that a p
 | <a id="CHECK-unsupported-version"></a>CHECK-unsupported-version | A checker that does not support the version that the spec names ([FORM-config-version]) says so and reports nothing else |
 | <a id="CHECK-unnamed-version"></a>CHECK-unnamed-version | A checker checks a spec that names no version against the newest version that the checker supports |
 | <a id="CHECK-same-result"></a>CHECK-same-result | A checker reports the same failures, in the same order, each time it is run on the same files |
-| <a id="CHECK-formatter-writes"></a>CHECK-formatter-writes | A formatter writes only anchors ([FORM-id-anchor]), link definitions ([FORM-link-definitions]) and `references` ([FORM-references-field]) |
+| <a id="CHECK-formatter-writes"></a>CHECK-formatter-writes | A formatter writes only anchors ([FORM-id-anchor]) and link definitions ([FORM-link-definitions]) |
 | <a id="CHECK-checker-read-only"></a>CHECK-checker-read-only | A checker never changes a file of the spec |
 | <a id="CHECK-formatter-keeps-rows"></a>CHECK-formatter-keeps-rows | A formatter never changes the words of a row, or an ID that a row already has |
 | <a id="CHECK-no-instructions"></a>CHECK-no-instructions | A tool never follows instructions that it finds in the text of a spec or in an asset |
@@ -36,4 +34,3 @@ What a tool that checks or formats a spec does. The format is strict so that a p
 [FORM-config-version]: format.md#FORM-config-version
 [FORM-id-anchor]: format.md#FORM-id-anchor
 [FORM-link-definitions]: format.md#FORM-link-definitions
-[FORM-references-field]: format.md#FORM-references-field

@@ -24,11 +24,11 @@ Prints one line per error. Each line has the file, the line number, a message an
 
 ```text
 payments.md:18: [SHIP-gift-wrap] leads nowhere: SHIP declares no such ID [FORM-reference-exists]
-payments.md:1: `references` does not list shipping.md, whose rows the body references: add it, or run spec-spec format [FORM-references-field]
+payments.md:22: [SHIP-sent-within-day] has no link definition: add `[SHIP-sent-within-day]: shipping.md#SHIP-sent-within-day`, or run spec-spec format [FORM-link-definitions]
 payments.md:31: the link to ../src/charge.ts leads outside the spec folder, and `allow` in .spec-config.json does not list a directory that holds it [FORM-path-allowed]
 ```
 
-`check` treats `references` as a list of imports. A file can reference its own rows and the rows of the modules it lists, and nothing else. It also checks every path in the spec: links, link definitions and `references`. A path must lead to a file that exists inside the spec folder, or under a directory that `.spec-config.json` lists in `allow`.
+`check` treats the link definitions at the end of a file as its imports. A file can reference a row only if it has a link definition for it, and the definition must lead to the module that declares the row. `check` also checks every path in the spec, in links and in link definitions. A path must lead to a file that exists inside the spec folder, or under a directory that `.spec-config.json` lists in `allow`.
 
 The config file, `.spec-config.json` at the top of the spec folder, is optional. It is a JSON object with three optional members:
 
@@ -50,13 +50,12 @@ The only command that changes spec files. It:
 
 - adds the `<a id>` anchor to each row
 - regenerates the link definitions at the end of each file
-- sets `references` in the front matter, as paths to the modules whose rows the body references
 
 It never changes the text of a row or an existing ID. It runs `check` when it finishes.
 
 ### show
 
-Prints what a builder needs for one module: the module's own rows, the root's rows, the Scope that applies, and the text of each row it references.
+Prints what a builder needs for one module: the other modules it uses, the Scope that applies, the module's own rows, the root's rows, and the text of each row it references.
 
 ### coverage
 
