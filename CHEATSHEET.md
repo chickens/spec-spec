@@ -208,4 +208,4 @@ Run them from anywhere in your repository. The CLI finds `spec/` itself.
 
 Every requirement is a table row. A cell has at most 300 characters. Give each new row an ID of its own, such as `PAY-charged-once`. `spec-spec format` generates the anchors and link definitions.
 
-More: the [guide](GUIDE.md), a [worked example](examples/hop/README.md), and the [standard](spec/SPEC.md).
+More: the [guide](GUIDE.md), a [worked example](examples/README.md), and the [standard](spec/SPEC.md).

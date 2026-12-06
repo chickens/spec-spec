@@ -1,6 +1,6 @@
 # Hop: an example spec
 
-Hop is a fictional link shortener. Its spec takes about twenty minutes to read and uses every feature of the [Spec Spec](../../spec/SPEC.md). This file is a guide to the example. It is not part of the spec. The spec starts at [SPEC.md](SPEC.md).
+Hop is a fictional link shortener. Its spec takes about twenty minutes to read and uses every feature of the [Spec Spec](../spec/SPEC.md). This file is a guide to the example. The spec itself is the folder [hop/](hop/SPEC.md), and starts at [hop/SPEC.md](hop/SPEC.md).
 
 ## Modules
 
@@ -15,7 +15,8 @@ hop/
 ├── manage/
 │   ├── api.md            API        the HTTP contract
 │   └── dashboard.md      DASHBOARD  the web interface
-└── assets/                          reserved slugs, test cases, the OpenAPI document, a wireframe
+├── assets/                          reserved slugs, test cases, the OpenAPI document, a wireframe
+└── .spec-config.json                the version of the standard that the spec follows
 ```
 
 The file names and the `manage/` subdirectory are a choice. A module is any file that the root's Modules table lists, wherever it is.

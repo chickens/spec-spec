@@ -87,7 +87,7 @@ A double charge has to be found and refunded by hand. This is the reason for [PA
 
 You do not write the `<a id>` anchors, or the link definitions at the end of the file by hand. Write a new row with its ID, for example `PAY-declined-message`, and write references as `[CART-order-total]`. Then run `spec-spec format`. It generates the rest. The link definitions work like imports: they list each row the file uses from another module, and the file that declares it.
 
-For a larger example, see [Hop](examples/hop/README.md), a spec for a link shortener in eight modules.
+For a larger example, see [Hop](examples/README.md), a spec for a link shortener in eight modules.
 
 ## Get started
 
@@ -118,7 +118,7 @@ Each error message includes the ID of the requirement in the standard that the s
 | Path | What it is |
 | --- | --- |
 | [spec/](spec/SPEC.md) | The standard. It is written in its own format, as a root and three other modules: [Format](spec/format.md), [Reading](spec/reading.md) and [Checking](spec/checking.md) |
-| [examples/hop/](examples/hop/README.md) | The example spec |
+| [examples/](examples/README.md) | The example spec, [Hop](examples/hop/SPEC.md), with a guide to it |
 | [CHEATSHEET.md](CHEATSHEET.md) | Project setup, and prompts to give your agent |
 | [GUIDE.md](GUIDE.md) | A one-page summary of the standard, written for agents |
 | [packages/spec-spec/](packages/spec-spec/README.md) | The spec-spec CLI. It can also be used as a TypeScript library |
