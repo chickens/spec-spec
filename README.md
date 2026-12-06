@@ -12,7 +12,7 @@ The format does not say how the software gets built. The models, tools and peopl
 
 ## The components
 
-There are seven. Each is ordinary Markdown that renders on GitHub, and each is recognised by its heading, wherever you put it in a document.
+There are seven. Each is ordinary Markdown that renders in any Markdown reader, and each is recognised by its heading, wherever you put it in a document.
 
 ### Requirements
 
