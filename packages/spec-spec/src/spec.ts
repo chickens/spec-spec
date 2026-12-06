@@ -64,7 +64,7 @@ const SCENARIO_HEADINGS = "ID|Given|When|Expected|Exercises";
 const HEADINGS: Record<string, string[]> = {
   Scope: ["This spec", "What"],
   Modules: ["Module", "About"],
-  Terms: ["ID", "Term", "Meaning"],
+  Terms: ["Term", "Meaning", "ID"],
   Requirements: ["ID", "Requirement"],
   Why: ["Row", "Why"],
   "Open questions": ["ID", "Question", "Until decided"],
@@ -78,6 +78,7 @@ const ID_SOURCE = "[A-Z][A-Z0-9]{1,11}-[a-z][a-z0-9]*(?:-[a-z0-9]+){0,4}";
 const ID = new RegExp(`^${ID_SOURCE}$`);
 const DECLARATION = new RegExp(`^(?:<a id="([^"]*)"></a>)?(${ID_SOURCE})$`);
 const DECLARATION_IN_LINE = new RegExp(`^(\\s*\\|\\s*)(?:<a id="[^"]*"></a>)?(${ID_SOURCE})(\\s*\\|)`);
+const DECLARATION_AT_END = new RegExp(`(\\|\\s*)(?:<a id="[^"]*"></a>)?(${ID_SOURCE})(\\s*\\|\\s*)$`);
 const REFERENCE = new RegExp(`\\[([A-Z][A-Z0-9]{1,11}|${ID_SOURCE})\\](?![(\\[])`, "g");
 const BARE_ID = new RegExp(`(?<![\\w#-])${ID_SOURCE}(?![\\w-])`, "g");
 const DEFINITION = /^\[([^\]]+)\]:\s*(\S+)\s*$/;
@@ -331,12 +332,16 @@ function parseModule(file: string, parent: Module | null, reports: Report[]): Mo
         }
         const kind = section === "Requirements" && table.join("|") === SCENARIO_HEADINGS ? "scenario" : section ? KIND_OF_SECTION[section] : undefined;
         const first = cells[0] ?? "";
-        const longest = Math.max(...cells.slice(kind ? 1 : 0).map((cell) => cell.length));
+        // The ID cell is the last in a table of terms, so that the term is read first, and the first elsewhere.
+        const idAt = kind === "term" ? cells.length - 1 : 0;
+        const idCell = cells[idAt] ?? "";
+        const others = kind ? cells.filter((_, at) => at !== idAt) : cells;
+        const longest = Math.max(...others.map((cell) => cell.length));
         if (longest > CELL_LIMIT) report(number, "FORM-cell-length", `a cell has ${longest} characters, and the most is ${CELL_LIMIT}: split the row`);
         if (kind) {
-          scanned = cells.slice(1).join(" | ");
-          const declaration = DECLARATION.exec(first);
-          if (!declaration) report(number, "FORM-id-shape", `\`${first}\` is not an ID: write the module's key, a hyphen, and a name of one to five lower-case words joined by hyphens`);
+          scanned = others.join(" | ");
+          const declaration = DECLARATION.exec(idCell);
+          if (!declaration) report(number, "FORM-id-shape", `\`${idCell}\` is not an ID: write the module's key, a hyphen, and a name of one to five lower-case words joined by hyphens`);
           else {
             const id = declaration[2]!;
             if (declaration[1] !== id) report(number, "FORM-id-anchor", `${id} has no anchor: write <a id="${id}"></a>${id}, or run spec-spec format`);
@@ -350,8 +355,8 @@ function parseModule(file: string, parent: Module | null, reports: Report[]): Mo
               section: section!,
               group,
               line: number,
-              columns: table.slice(1),
-              cells: cells.slice(1),
+              columns: table.filter((_, at) => at !== idAt),
+              cells: others,
               references: referencesIn(scanned),
             };
             module.rows.push(row);
@@ -566,7 +571,7 @@ export function formatSpec(root: string): string[] {
   for (const module of spec.modules) {
     const lines = [...module.lines];
     for (const row of module.rows) {
-      lines[row.line - 1] = lines[row.line - 1]!.replace(DECLARATION_IN_LINE, '$1<a id="$2"></a>$2$3');
+      lines[row.line - 1] = lines[row.line - 1]!.replace(row.kind === "term" ? DECLARATION_AT_END : DECLARATION_IN_LINE, '$1<a id="$2"></a>$2$3');
     }
     const drop = new Set<number>();
     for (const [label, definition] of module.definitions) {

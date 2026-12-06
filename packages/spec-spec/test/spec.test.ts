@@ -64,9 +64,9 @@ Takes payment for an order.
 
 ## Terms
 
-| ID | Term | Meaning |
+| Term | Meaning | ID |
 | --- | --- | --- |
-| <a id="PAY-charge"></a>PAY-charge | Charge | One attempt to take payment |
+| Charge | One attempt to take payment | <a id="PAY-charge"></a>PAY-charge |
 
 ## Requirements
 

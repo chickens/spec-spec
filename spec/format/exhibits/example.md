@@ -16,9 +16,9 @@ Takes payment for an order. A wrong charge costs more than a slow one, so correc
 
 ## Terms
 
-| ID | Term | Meaning |
+| Term | Meaning | ID |
 | --- | --- | --- |
-| <a id="PAY-charge"></a>PAY-charge | Charge | One attempt to take the total of an order from a card |
+| Charge | One attempt to take the total of an order from a card | <a id="PAY-charge"></a>PAY-charge |
 
 ## Requirements
 

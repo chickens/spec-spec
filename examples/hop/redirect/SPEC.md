@@ -16,12 +16,12 @@ What a visitor gets when they follow a short URL. This is the only part of Hop t
 
 ## Terms
 
-| ID | Term | Meaning |
+| Term | Meaning | ID |
 | --- | --- | --- |
-| <a id="REDIRECT-redirect-request"></a>REDIRECT-redirect-request | Redirect request | A request for a path of exactly one segment that is not a reserved slug ([LINKS-reserved-slugs]) |
-| <a id="REDIRECT-the-link"></a>REDIRECT-the-link | The link | The link whose slug equals the segment of a redirect request, once [LINKS-slug-lower-case] has been applied |
-| <a id="REDIRECT-gone-page"></a>REDIRECT-gone-page | Gone page | The page that says a link no longer works |
-| <a id="REDIRECT-not-found-page"></a>REDIRECT-not-found-page | Not-found page | The page that says there is no such link |
+| Redirect request | A request for a path of exactly one segment that is not a reserved slug ([LINKS-reserved-slugs]) | <a id="REDIRECT-redirect-request"></a>REDIRECT-redirect-request |
+| The link | The link whose slug equals the segment of a redirect request, once [LINKS-slug-lower-case] has been applied | <a id="REDIRECT-the-link"></a>REDIRECT-the-link |
+| Gone page | The page that says a link no longer works | <a id="REDIRECT-gone-page"></a>REDIRECT-gone-page |
+| Not-found page | The page that says there is no such link | <a id="REDIRECT-not-found-page"></a>REDIRECT-not-found-page |
 
 ## Requirements
 

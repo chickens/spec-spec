@@ -8,11 +8,11 @@ How a builder reads a spec: what binds, what to do where the spec says nothing, 
 
 ## Terms
 
-| ID | Term | Meaning |
+| Term | Meaning | ID |
 | --- | --- | --- |
-| <a id="READ-in-force"></a>READ-in-force | In force | Said of a module that binds, and of the rows in it |
-| <a id="READ-silent"></a>READ-silent | Silent | Said of a spec on a matter that no row in force, and no description, settles |
-| <a id="READ-record"></a>READ-record | Record | A note that a builder keeps outside the spec, for the authors to read |
+| In force | Said of a module that binds, and of the rows in it | <a id="READ-in-force"></a>READ-in-force |
+| Silent | Said of a spec on a matter that no row in force, and no description, settles | <a id="READ-silent"></a>READ-silent |
+| Record | A note that a builder keeps outside the spec, for the authors to read | <a id="READ-record"></a>READ-record |
 
 ## Requirements
 

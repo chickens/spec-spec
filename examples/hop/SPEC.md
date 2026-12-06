@@ -43,16 +43,16 @@ This spec follows the Spec Spec, version 0.1. In brief:
 
 ## Terms
 
-| ID | Term | Meaning |
+| Term | Meaning | ID |
 | --- | --- | --- |
-| <a id="HOP-link"></a>HOP-link | Link | A pairing of one slug with one target, made by a member |
-| <a id="HOP-slug"></a>HOP-slug | Slug | The short text that identifies a link |
-| <a id="HOP-target"></a>HOP-target | Target | The URL that a link sends visitors to |
-| <a id="HOP-base-url"></a>HOP-base-url | Base URL | The public address that Hop is served at, set when Hop is deployed |
-| <a id="HOP-short-url"></a>HOP-short-url | Short URL | The base URL followed by `/` and a link's slug, as in `https://go.example.com/spring-sale` |
-| <a id="HOP-member"></a>HOP-member | Member | A person who has signed in through the company's identity provider |
-| <a id="HOP-admin"></a>HOP-admin | Admin | A member whom the identity provider marks as an administrator of Hop |
-| <a id="HOP-visitor"></a>HOP-visitor | Visitor | Anyone who requests a short URL, who is not signed in and is never identified |
+| Link | A pairing of one slug with one target, made by a member | <a id="HOP-link"></a>HOP-link |
+| Slug | The short text that identifies a link | <a id="HOP-slug"></a>HOP-slug |
+| Target | The URL that a link sends visitors to | <a id="HOP-target"></a>HOP-target |
+| Base URL | The public address that Hop is served at, set when Hop is deployed | <a id="HOP-base-url"></a>HOP-base-url |
+| Short URL | The base URL followed by `/` and a link's slug, as in `https://go.example.com/spring-sale` | <a id="HOP-short-url"></a>HOP-short-url |
+| Member | A person who has signed in through the company's identity provider | <a id="HOP-member"></a>HOP-member |
+| Admin | A member whom the identity provider marks as an administrator of Hop | <a id="HOP-admin"></a>HOP-admin |
+| Visitor | Anyone who requests a short URL, who is not signed in and is never identified | <a id="HOP-visitor"></a>HOP-visitor |
 
 ## Requirements
 

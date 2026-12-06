@@ -40,12 +40,12 @@ This spec follows the Spec Spec, version 0.1. In brief:
 
 ## Terms
 
-| ID | Term | Meaning |
+| Term | Meaning | ID |
 | --- | --- | --- |
-| <a id="SPEC-spec"></a>SPEC-spec | Spec | A tree of modules that says what must be true of some software |
-| <a id="SPEC-author"></a>SPEC-author | Author | A person who decides what a spec says |
-| <a id="SPEC-builder"></a>SPEC-builder | Builder | Whoever builds or maintains software from a spec: a person, a model, a factory, or a mix |
-| <a id="SPEC-software"></a>SPEC-software | Software | What a builder makes from a spec |
+| Spec | A tree of modules that says what must be true of some software | <a id="SPEC-spec"></a>SPEC-spec |
+| Author | A person who decides what a spec says | <a id="SPEC-author"></a>SPEC-author |
+| Builder | Whoever builds or maintains software from a spec: a person, a model, a factory, or a mix | <a id="SPEC-builder"></a>SPEC-builder |
+| Software | What a builder makes from a spec | <a id="SPEC-software"></a>SPEC-software |
 
 ## Requirements
 

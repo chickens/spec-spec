@@ -15,14 +15,14 @@ Caps how many requests one client can make to a protected surface in a period of
 
 ## Terms
 
-| ID | Term | Meaning |
+| Term | Meaning | ID |
 | --- | --- | --- |
-| <a id="LIMIT-protected-surface"></a>LIMIT-protected-surface | Protected surface | The requests that another module puts under this limiter |
-| <a id="LIMIT-limiter"></a>LIMIT-limiter | Limiter | The part of the software that counts and refuses requests |
-| <a id="LIMIT-limit"></a>LIMIT-limit | `limit` | A setting: the number of requests a client can make in one window, a whole number of at least 1, which each protected surface sets |
-| <a id="LIMIT-window"></a>LIMIT-window | `window` | A setting: the length of the window in seconds, a whole number from 1 to 3,600, which is 60 unless a protected surface sets it |
-| <a id="LIMIT-client"></a>LIMIT-client | `client` | A setting: the rule by which a request is attributed to a client, which each protected surface sets |
-| <a id="LIMIT-headers"></a>LIMIT-headers | `headers` | A setting: whether responses carry the headers of [LIMIT-remaining-header] and [LIMIT-reset-header], which is on unless a protected surface turns it off |
+| Protected surface | The requests that another module puts under this limiter | <a id="LIMIT-protected-surface"></a>LIMIT-protected-surface |
+| Limiter | The part of the software that counts and refuses requests | <a id="LIMIT-limiter"></a>LIMIT-limiter |
+| `limit` | A setting: the number of requests a client can make in one window, a whole number of at least 1, which each protected surface sets | <a id="LIMIT-limit"></a>LIMIT-limit |
+| `window` | A setting: the length of the window in seconds, a whole number from 1 to 3,600, which is 60 unless a protected surface sets it | <a id="LIMIT-window"></a>LIMIT-window |
+| `client` | A setting: the rule by which a request is attributed to a client, which each protected surface sets | <a id="LIMIT-client"></a>LIMIT-client |
+| `headers` | A setting: whether responses carry the headers of [LIMIT-remaining-header] and [LIMIT-reset-header], which is on unless a protected surface turns it off | <a id="LIMIT-headers"></a>LIMIT-headers |
 
 ## Requirements
 

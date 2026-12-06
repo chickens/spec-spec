@@ -9,12 +9,12 @@ The files of a spec and what goes in them. The format is strict on purpose: a sp
 
 ## Terms
 
-| ID | Term | Meaning |
+| Term | Meaning | ID |
 | --- | --- | --- |
-| <a id="FORM-module"></a>FORM-module | Module | A directory that holds a `SPEC.md`, and the part of the software that file covers |
-| <a id="FORM-row"></a>FORM-row | Row | A table row that declares an ID: a term, a requirement, a scenario or an open question |
-| <a id="FORM-body"></a>FORM-body | Body | Everything in a `SPEC.md` after its front matter |
-| <a id="FORM-exhibit"></a>FORM-exhibit | Exhibit | A file in a module's `exhibits` directory, such as an image, a schema or test data |
+| Module | A directory that holds a `SPEC.md`, and the part of the software that file covers | <a id="FORM-module"></a>FORM-module |
+| Row | A table row that declares an ID: a term, a requirement, a scenario or an open question | <a id="FORM-row"></a>FORM-row |
+| Body | Everything in a `SPEC.md` after its front matter | <a id="FORM-body"></a>FORM-body |
+| Exhibit | A file in a module's `exhibits` directory, such as an image, a schema or test data | <a id="FORM-exhibit"></a>FORM-exhibit |
 
 ## Requirements
 
@@ -68,7 +68,7 @@ The files of a spec and what goes in them. The format is strict on purpose: a sp
 | <a id="FORM-how-to-read-text"></a>FORM-how-to-read-text | How to read this spec holds the text of [how-to-read.md](exhibits/how-to-read.md), word for word, with the version that the root names |
 | <a id="FORM-scope-table"></a>FORM-scope-table | Scope holds a table headed `This spec`, `What`, with a row `Covers` and a row `Leaves` |
 | <a id="FORM-modules-table"></a>FORM-modules-table | Modules holds a table headed `Module`, `About`, with one row for each child module, whose first cell is a reference to the child |
-| <a id="FORM-terms-table"></a>FORM-terms-table | Terms holds a table headed `ID`, `Term`, `Meaning`, with one row for each word that the module gives a fixed meaning |
+| <a id="FORM-terms-table"></a>FORM-terms-table | Terms holds a table headed `Term`, `Meaning`, `ID`, with one row for each word that the module gives a fixed meaning |
 | <a id="FORM-requirements-table"></a>FORM-requirements-table | Requirements holds tables of requirements, headed `ID`, `Requirement` or `ID`, `When`, `Requirement`, and tables of scenarios ([FORM-scenarios-table]), under `###` headings that group them by subject |
 | <a id="FORM-scenarios-table"></a>FORM-scenarios-table | A table of scenarios is headed `ID`, `Given`, `When`, `Expected`, `Exercises`, has one row for each worked case, and sits in Requirements after the requirements that it tests |
 | <a id="FORM-why-table"></a>FORM-why-table | Why holds a table headed `Row`, `Why`, with one row for each reason, whose first cell references the rows that the reason explains |
@@ -99,7 +99,7 @@ The files of a spec and what goes in them. The format is strict on purpose: a sp
 | --- | --- |
 | <a id="FORM-id-shape"></a>FORM-id-shape | An ID is the module's key, a hyphen, and a name of one to five words joined by hyphens, as in `API-slug-taken` |
 | <a id="FORM-id-name"></a>FORM-id-name | The name in an ID uses lower-case letters and digits only, and starts with a letter |
-| <a id="FORM-id-anchor"></a>FORM-id-anchor | A row declares its ID in its first cell, as an anchor followed by the ID: `<a id="API-slug-taken"></a>API-slug-taken` |
+| <a id="FORM-id-anchor"></a>FORM-id-anchor | A row declares its ID in the cell under `ID`, as an anchor followed by the ID: `<a id="API-slug-taken"></a>API-slug-taken` |
 | <a id="FORM-id-unique"></a>FORM-id-unique | An ID is declared by one row only |
 | <a id="FORM-removed-is-retired"></a>FORM-removed-is-retired | When a row is removed, its ID is added to `retired` ([FORM-retired-field]) |
 | <a id="FORM-ids-never-change"></a>FORM-ids-never-change | The ID of a row never changes, and a retired ID is never given to another row |

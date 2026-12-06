@@ -16,9 +16,9 @@ Tells members how much their links are used, and nothing about who used them. Th
 
 ## Terms
 
-| ID | Term | Meaning |
+| Term | Meaning | ID |
 | --- | --- | --- |
-| <a id="STATS-day"></a>STATS-day | Day | A UTC calendar day |
+| Day | A UTC calendar day | <a id="STATS-day"></a>STATS-day |
 
 ## Requirements
 

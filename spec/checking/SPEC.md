@@ -9,11 +9,11 @@ What a tool that checks or formats a spec does. The format is strict so that a p
 
 ## Terms
 
-| ID | Term | Meaning |
+| Term | Meaning | ID |
 | --- | --- | --- |
-| <a id="CHECK-checker"></a>CHECK-checker | Checker | A tool that reports where a spec breaks the Format module |
-| <a id="CHECK-formatter"></a>CHECK-formatter | Formatter | A tool that rewrites the parts of a spec that follow mechanically from the rest |
-| <a id="CHECK-failure"></a>CHECK-failure | Failure | One place where a spec breaks one row of the Format module |
+| Checker | A tool that reports where a spec breaks the Format module | <a id="CHECK-checker"></a>CHECK-checker |
+| Formatter | A tool that rewrites the parts of a spec that follow mechanically from the rest | <a id="CHECK-formatter"></a>CHECK-formatter |
+| Failure | One place where a spec breaks one row of the Format module | <a id="CHECK-failure"></a>CHECK-failure |
 
 ## Requirements
 

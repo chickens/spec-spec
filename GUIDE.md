@@ -27,9 +27,9 @@ Takes payment for an order. A wrong charge costs more than a slow one, so correc
 
 ## Terms
 
-| ID | Term | Meaning |
+| Term | Meaning | ID |
 | --- | --- | --- |
-| <a id="PAY-charge"></a>PAY-charge | Charge | One attempt to take the total of an order from a card |
+| Charge | One attempt to take the total of an order from a card | <a id="PAY-charge"></a>PAY-charge |
 
 ## Requirements
 
@@ -75,6 +75,7 @@ Takes payment for an order. A wrong charge costs more than a slow one, so correc
 | Sections | `How to read this spec` (root only; `spec-spec format` writes it), `Scope`, `Modules`, `Terms`, `Requirements`, `Why`, `Open questions`. Use only these sections, in this order. Omit a section that would be empty. The exception is `Open questions`: it is always present, and contains `None` if there are no questions. |
 | Scope | Required in the root module. A module without a Scope uses its parent's. |
 | Modules | The columns are `Module`, `About`. Write one row for each child module, with a reference to it: `[PAY]`. Required if the module has children. |
+| Terms | The columns are `Term`, `Meaning`, `ID`. The ID is last so that the term is read first. A term applies in its module and the modules below it. |
 | Tables | A section contains only tables: no prose, lists or code blocks. A cell has at most 200 characters and is never empty. Each row must make sense on its own: do not write "the same link" or "as above". |
 | Requirements | The columns are `ID`, `Requirement`. Add a `When` column between them for rows that apply only under a condition. Use `###` headings to group tables by subject. Write something that must never happen as a full sentence with its negative: "A card number is never stored", not "Store a card number". |
 | Scenarios | A table with the columns `ID`, `Given`, `When`, `Expected`, `Exercises`. Put it under Requirements, in the same `###` group as the requirements it tests. `Exercises` references at least one of them. |

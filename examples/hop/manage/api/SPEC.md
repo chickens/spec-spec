@@ -16,11 +16,11 @@ Lets scripts and other systems carry out the management operations over HTTP. Ot
 
 ## Terms
 
-| ID | Term | Meaning |
+| Term | Meaning | ID |
 | --- | --- | --- |
-| <a id="API-contract"></a>API-contract | Contract | The OpenAPI 3.1 document [openapi.yaml](exhibits/openapi.yaml), whose `summary` and `description` texts explain and do not bind |
-| <a id="API-problem"></a>API-problem | Problem | A response body in the form that RFC 9457 defines |
-| <a id="API-client"></a>API-client | Client | The party whose requests are counted together for rate limiting |
+| Contract | The OpenAPI 3.1 document [openapi.yaml](exhibits/openapi.yaml), whose `summary` and `description` texts explain and do not bind | <a id="API-contract"></a>API-contract |
+| Problem | A response body in the form that RFC 9457 defines | <a id="API-problem"></a>API-problem |
+| Client | The party whose requests are counted together for rate limiting | <a id="API-client"></a>API-client |
 
 ## Requirements
 
