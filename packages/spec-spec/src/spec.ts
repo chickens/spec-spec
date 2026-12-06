@@ -19,7 +19,6 @@ const SECTIONS = [
   "Modules",
   "Terms",
   "Requirements",
-  "Scenarios",
   "Why",
   "Open questions",
 ];
@@ -30,7 +29,6 @@ const SECTION_RULE: Record<string, string> = {
   Modules: "FORM-modules-table",
   Terms: "FORM-terms-table",
   Requirements: "FORM-requirements-table",
-  Scenarios: "FORM-scenarios-table",
   Why: "FORM-why-table",
   "Open questions": "FORM-questions-table",
 };
@@ -40,8 +38,8 @@ export function howToRead(version: string): string {
   return `This spec follows the Spec Spec, version ${version}. In brief:
 
 - A directory with a \`SPEC.md\` is a module. It is bound by everything in the modules above it.
-- Every row under Requirements and Scenarios binds. The paragraph under the title says what the module is for, and settles choices that the rows leave.
-- Requirements say what must be true and what must never happen, with any condition under When. Scenarios are worked cases that must come out as written.
+- Every requirement and every scenario binds. The paragraph under the title says what the module is for, and settles choices that the rows leave.
+- Requirements say what must be true and what must never happen, with any condition under When. Scenarios sit beside the requirements they test: each is a worked case that must come out as written.
 - Terms gives words a fixed meaning. Why gives reasons, which explain and do not bind.
 - An ID in square brackets is a link to the row with that ID. \`references\`, at the top of a file, lists the other modules it links to.
 - Scope says what to do where the spec is silent. On a matter it Covers, ask and build nothing. On a matter it Leaves, decide. On anything else, decide and record what you decided.
@@ -56,9 +54,11 @@ export type Kind = "term" | "requirement" | "scenario" | "question";
 const KIND_OF_SECTION: Record<string, Kind> = {
   Terms: "term",
   Requirements: "requirement",
-  Scenarios: "scenario",
   "Open questions": "question",
 };
+
+/** The headings of a table of scenarios, which sits in Requirements beside the requirements it tests. */
+const SCENARIO_HEADINGS = "ID|Given|When|Expected|Exercises";
 
 /** The headings a section's table must have. Requirements can also have a When column. */
 const HEADINGS: Record<string, string[]> = {
@@ -66,7 +66,6 @@ const HEADINGS: Record<string, string[]> = {
   Modules: ["Module", "About"],
   Terms: ["ID", "Term", "Meaning"],
   Requirements: ["ID", "Requirement"],
-  Scenarios: ["ID", "Given", "When", "Expected", "Exercises"],
   Why: ["Row", "Why"],
   "Open questions": ["ID", "Question", "Until decided"],
 };
@@ -318,10 +317,10 @@ function parseModule(file: string, parent: Module | null, reports: Report[]): Mo
         const fits =
           !wanted ||
           wanted.join("|") === cells.join("|") ||
-          (section === "Requirements" && cells.join("|") === "ID|When|Requirement");
+          (section === "Requirements" && (cells.join("|") === "ID|When|Requirement" || cells.join("|") === SCENARIO_HEADINGS));
         if (!section) report(number, "FORM-description", "there is a table before the first section");
         else if (!fits) {
-          const shape = (wanted ?? []).join(", ") + (section === "Requirements" ? ", or ID, When, Requirement" : "");
+          const shape = (wanted ?? []).join(", ") + (section === "Requirements" ? ", or ID, When, Requirement, or for scenarios ID, Given, When, Expected, Exercises" : "");
           report(number, SECTION_RULE[section] ?? "FORM-section-order", `the table in ${section} is not headed ${shape}`);
         }
       } else if (rowsRead++ === 0 && cells.every((cell) => /^:?-+:?$/.test(cell))) {
@@ -330,7 +329,7 @@ function parseModule(file: string, parent: Module | null, reports: Report[]): Mo
         if (cells.length !== table.length || cells.some((cell) => cell === "")) {
           report(number, "FORM-cells-filled", "the row has an empty cell, or not as many cells as the table has headings");
         }
-        const kind = section ? KIND_OF_SECTION[section] : undefined;
+        const kind = section === "Requirements" && table.join("|") === SCENARIO_HEADINGS ? "scenario" : section ? KIND_OF_SECTION[section] : undefined;
         const first = cells[0] ?? "";
         const longest = Math.max(...cells.slice(kind ? 1 : 0).map((cell) => cell.length));
         if (longest > CELL_LIMIT) report(number, "FORM-cell-length", `a cell has ${longest} characters, and the most is ${CELL_LIMIT}: split the row`);

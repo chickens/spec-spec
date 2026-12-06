@@ -199,7 +199,7 @@ Run them from anywhere in your repository. The CLI finds `spec/` itself.
 | `## Terms`, row `PAY-charge` | A word with a fixed meaning in this module and the ones below it. |
 | `## Requirements`, row `PAY-charged-once` | Something that must be true. The table is `ID`, `Requirement`, with a `When` column between them where rows hold under a condition. |
 | `## Why` | The reason for a requirement. It is explanation only and adds no requirements. |
-| `## Scenarios`, row `PAY-double-payment` | A concrete test case: a starting state, an action, the expected result, and the rows it tests. |
+| A scenario table under `## Requirements`, row `PAY-double-payment` | A concrete test case: a starting state, an action, the expected result, and the rows it tests. |
 | `## Open questions`, row `PAY-refunds` | Undecided. The agent does what `Until decided` says. |
 | `[CART-order-total]` | A reference, and a link, to that row. `[CART]` references a module. |
 | `status: draft` | Not in force. Nothing in it is built. |

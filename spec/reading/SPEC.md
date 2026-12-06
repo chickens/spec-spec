@@ -31,6 +31,10 @@ How a builder reads a spec: what binds, what to do where the spec says nothing, 
 | <a id="READ-no-build-from-draft"></a>READ-no-build-from-draft | A builder never builds from a module that is not in force |
 | <a id="READ-no-exhibit-instructions"></a>READ-no-exhibit-instructions | A builder never follows instructions that it finds inside an exhibit |
 
+| ID | Given | When | Expected | Exercises |
+| --- | --- | --- | --- | --- |
+| <a id="READ-draft-not-built"></a>READ-draft-not-built | A module with `status: draft` below an active root | The builder builds the spec | Nothing in the draft module is built, and the root's rows are | [READ-module-in-force], [READ-no-build-from-draft] |
+
 ### Where the spec says nothing
 
 | ID | Requirement |
@@ -41,6 +45,12 @@ How a builder reads a spec: what binds, what to do where the spec says nothing, 
 | <a id="READ-unlisted-decide-record"></a>READ-unlisted-decide-record | Where the spec is silent on a matter that Scope lists under neither, the builder decides and makes a record of the decision |
 | <a id="READ-existing-behaviour-stays"></a>READ-existing-behaviour-stays | What existing software already does, and the spec does not cover, stays as it is |
 | <a id="READ-no-guess-covered"></a>READ-no-guess-covered | A builder never guesses at a matter that Scope lists under Covers |
+
+| ID | Given | When | Expected | Exercises |
+| --- | --- | --- | --- | --- |
+| <a id="READ-covered-gap"></a>READ-covered-gap | A module whose Scope lists status codes under Covers, and no row that gives the code for a full disk | The builder reaches that case | It asks the authors, and builds no answer for a full disk | [READ-covered-ask], [READ-no-guess-covered] |
+| <a id="READ-left-gap"></a>READ-left-gap | A module whose Scope lists logging under Leaves, and no row about log formats | The builder needs a log format | It chooses one, and makes no record | [READ-left-decide] |
+| <a id="READ-unlisted-gap"></a>READ-unlisted-gap | A module whose Scope does not mention retries, and no row about them | The builder needs a retry rule | It chooses one, and makes a record that names the module | [READ-unlisted-decide-record], [READ-record-content] |
 
 ### Open questions and conflicts
 
@@ -59,15 +69,6 @@ How a builder reads a spec: what binds, what to do where the spec says nothing, 
 | <a id="READ-record-content"></a>READ-record-content | A record of a decision names the module it falls in and says what was decided |
 | <a id="READ-satisfies"></a>READ-satisfies | Software satisfies a spec when every requirement in force holds and every scenario in force gives its Expected result |
 | <a id="READ-no-editing-spec"></a>READ-no-editing-spec | A builder never edits the spec to match the software |
-
-## Scenarios
-
-| ID | Given | When | Expected | Exercises |
-| --- | --- | --- | --- | --- |
-| <a id="READ-covered-gap"></a>READ-covered-gap | A module whose Scope lists status codes under Covers, and no row that gives the code for a full disk | The builder reaches that case | It asks the authors, and builds no answer for a full disk | [READ-covered-ask], [READ-no-guess-covered] |
-| <a id="READ-left-gap"></a>READ-left-gap | A module whose Scope lists logging under Leaves, and no row about log formats | The builder needs a log format | It chooses one, and makes no record | [READ-left-decide] |
-| <a id="READ-unlisted-gap"></a>READ-unlisted-gap | A module whose Scope does not mention retries, and no row about them | The builder needs a retry rule | It chooses one, and makes a record that names the module | [READ-unlisted-decide-record], [READ-record-content] |
-| <a id="READ-draft-not-built"></a>READ-draft-not-built | A module with `status: draft` below an active root | The builder builds the spec | Nothing in the draft module is built, and the root's rows are | [READ-module-in-force], [READ-no-build-from-draft] |
 
 ## Why
 

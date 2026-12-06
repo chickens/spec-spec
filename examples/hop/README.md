@@ -32,7 +32,7 @@ hop/
 | A choice left to the builder, with limits | `links` leaves slug generation to the builder, but `LINKS-generated-slug-length`, `LINKS-generated-slug-characters` and `LINKS-generated-slug-unguessable` constrain the result |
 | Requirements with a `When` column | The responses in `redirect` (such as `REDIRECT-active-302`), the error codes in `manage/api` (such as `API-slug-taken`), and the states in `links` (such as `LINKS-expired-state`) |
 | Requirements that forbid something | `LINKS-never-deleted` ("A link is never deleted") and `HOP-no-visitor-cookies`, each in the group for its subject |
-| Scenarios that list the rows they test | `API-create-with-slug`, `API-duplicate-slug` and `LIMIT-fourth-request-refused` |
+| Scenarios beside the requirements they test | `API-duplicate-slug` under Error codes in `manage/api`, and `LIMIT-fourth-request-refused` in `rate-limit` |
 | Reasons in a separate section | The Why sections. For example, `REDIRECT-active-302` explains why a redirect is a `302`, and `HOP-no-visitor-data` explains why Hop stores nothing about visitors |
 | A reference to a term | `API-serves-contract` links to the term `API-contract` (the contract) |
 | A requirement that a person must judge | `DASHBOARD-first-link-in-one-minute`. `DASHBOARD-first-link-judge` says who judges it and how, as `HOP-human-judged-rows` requires |

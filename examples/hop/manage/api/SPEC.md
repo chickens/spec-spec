@@ -69,6 +69,11 @@ Lets scripts and other systems carry out the management operations over HTTP. Ot
 | <a id="API-rate-limited"></a>API-rate-limited | The client has made too many requests | The API answers `429` with the `code` `rate-limited` |
 | <a id="API-unavailable"></a>API-unavailable | Hop cannot reach its database | The API answers `503` with the `code` `unavailable` |
 
+| ID | Given | When | Expected | Exercises |
+| --- | --- | --- | --- | --- |
+| <a id="API-duplicate-slug"></a>API-duplicate-slug | A link with the slug `spring-sale` | Any member posts a link with the same slug | `409` with the `code` `slug-taken`, and the existing link unchanged | [API-slug-taken], [API-refused-creates-nothing] |
+| <a id="API-localhost-target"></a>API-localhost-target | A member | The member posts the target `http://localhost:8080/` | `422` with the `code` `invalid-target`, and no link created | [API-invalid-target], [API-refused-creates-nothing] |
+
 ### Rate limiting
 
 | ID | Requirement |
@@ -95,14 +100,10 @@ Lets scripts and other systems carry out the management operations over HTTP. Ot
 | <a id="API-create-answers-201"></a>API-create-answers-201 | `createLink` answers `201` with the link it created |
 | <a id="API-refused-creates-nothing"></a>API-refused-creates-nothing | A request that the API refuses never creates a link |
 
-## Scenarios
-
 | ID | Given | When | Expected | Exercises |
 | --- | --- | --- | --- | --- |
 | <a id="API-create-with-slug"></a>API-create-with-slug | A member, and no link with the slug `spring-sale` | The member posts `{"target": "https://example.com/sale", "slug": "Spring-Sale"}` | `201`, with `slug` equal to `spring-sale` and `owner` equal to that member | [API-create-answers-201], [LINKS-slug-lower-case] |
-| <a id="API-duplicate-slug"></a>API-duplicate-slug | A link with the slug `spring-sale` | Any member posts a link with the same slug | `409` with the `code` `slug-taken`, and the existing link unchanged | [API-slug-taken], [API-refused-creates-nothing] |
 | <a id="API-create-without-slug"></a>API-create-without-slug | A member | The member posts a target and no slug | `201`, with a `slug` that satisfies [LINKS-generated-slug-length] and [LINKS-generated-slug-characters] | [API-create-answers-201], [LINKS-generated-slug] |
-| <a id="API-localhost-target"></a>API-localhost-target | A member | The member posts the target `http://localhost:8080/` | `422` with the `code` `invalid-target`, and no link created | [API-invalid-target], [API-refused-creates-nothing] |
 
 ## Why
 

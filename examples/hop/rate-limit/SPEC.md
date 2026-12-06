@@ -42,8 +42,6 @@ Caps how many requests one client can make to a protected surface in a period of
 | <a id="LIMIT-reset-header"></a>LIMIT-reset-header | `headers` is on | Every response, accepted or refused, carries `RateLimit-Reset`, the seconds until the count next falls |
 | <a id="LIMIT-fail-open"></a>LIMIT-fail-open | The limiter itself fails | Requests are let through and the failure is logged |
 
-## Scenarios
-
 | ID | Given | When | Expected | Exercises |
 | --- | --- | --- | --- | --- |
 | <a id="LIMIT-fourth-request-refused"></a>LIMIT-fourth-request-refused | A `limit` of 3 and a `window` of 60 | A client makes four requests within one second | The first three are accepted, and the fourth is answered `429` with a `Retry-After` between 1 and 60 | [LIMIT-refuse-at-limit], [LIMIT-retry-after] |

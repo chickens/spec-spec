@@ -78,8 +78,6 @@ Takes payment for an order.
 | <a id="PAY-paid-order-sent"></a>PAY-paid-order-sent | A paid order is sent ([SHIP-sent-within-day]) |
 | <a id="PAY-no-card-numbers"></a>PAY-no-card-numbers | A card number is never stored |
 
-## Scenarios
-
 | ID | Given | When | Expected | Exercises |
 | --- | --- | --- | --- | --- |
 | <a id="PAY-double-payment"></a>PAY-double-payment | An unpaid order | The customer pays twice | One charge is made | [PAY-charged-once] |
@@ -220,7 +218,7 @@ const CASES: [string, string, string, (text: string) => string][] = [
   ["a child that Modules does not list", "FORM-parent-has-modules", "SPEC.md", (t) => t.replace("| [SHIP] | Sending orders |\n", "").replace("[PAY, SHIP]", "[PAY]").replace("[SHIP]: ship/SPEC.md\n", "")],
   ["a requirements table with columns of its own", "FORM-requirements-table", "ship/SPEC.md", (t) => t.replace("| ID | Requirement |\n| --- | --- |", "| ID | Requirement | Since |\n| --- | --- | --- |").replace("within a day |", "within a day | 2020 |")],
   ["How to read this spec outside the root", "FORM-root-has-how-to-read", "ship/SPEC.md", (t) => t.replace("## Requirements", "## How to read this spec\n\nRead it.\n\n## Requirements")],
-  ["a scenario table with the wrong headings", "FORM-scenarios-table", "pay/SPEC.md", (t) => t.replace("| Expected |", "| Then |")],
+  ["a scenario table with the wrong headings", "FORM-requirements-table", "pay/SPEC.md", (t) => t.replace("| Expected |", "| Then |")],
   ["no Open questions section", "FORM-always-open-questions", "ship/SPEC.md", (t) => t.replace("## Open questions\n\nNone\n", "")],
   ["a scenario that exercises nothing", "FORM-exercises-cell", "pay/SPEC.md", (t) => t.replace("| [PAY-charged-once] |\n", "| Nothing |\n").replace("[PAY-charged-once]: #PAY-charged-once\n", "")],
   ["an ID with another module's key", "FORM-id-shape", "ship/SPEC.md", (t) => t.replaceAll("SHIP-sent-within-day", "PAY-sent-within-day")],

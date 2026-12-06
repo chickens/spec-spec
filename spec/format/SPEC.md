@@ -45,13 +45,17 @@ The files of a spec and what goes in them. The format is strict on purpose: a sp
 | <a id="FORM-status-field"></a>FORM-status-field | The module is a draft, or is retired | `status` is `draft` or `retired` |
 | <a id="FORM-retired-field"></a>FORM-retired-field | A row has been removed from the module | `retired` lists every ID that the module once declared and has since removed |
 
+| ID | Given | When | Expected | Exercises |
+| --- | --- | --- | --- | --- |
+| <a id="FORM-cross-module-reference"></a>FORM-cross-module-reference | A module `API` in `manage/api`, a module `LINKS` in `links`, and `[LINKS-owner-field]` in the body of `API` | The spec is checked | It conforms only if `references` in `API` lists `LINKS`, and the file has `[LINKS-owner-field]: ../../links/SPEC.md#LINKS-owner-field` | [FORM-references-field], [FORM-link-definitions] |
+
 ### Body
 
 | ID | Requirement |
 | --- | --- |
 | <a id="FORM-title"></a>FORM-title | The body begins with one `#` heading, which is the module's title |
 | <a id="FORM-description"></a>FORM-description | The description follows the title: plain prose that says what the module is for |
-| <a id="FORM-section-order"></a>FORM-section-order | After the description come sections, each a `##` heading, each at most once, in the order of the rows under Sections in this module |
+| <a id="FORM-section-order"></a>FORM-section-order | After the description come sections, each a `##` heading, each at most once, in this order: How to read this spec, Scope, Modules, Terms, Requirements, Why, Open questions |
 | <a id="FORM-section-content"></a>FORM-section-content | A section other than How to read this spec holds only the tables that the rows under Sections in this module give for it, and no other text |
 | <a id="FORM-cells-filled"></a>FORM-cells-filled | Every row of a table has as many cells as the table has headings, and no cell is empty |
 | <a id="FORM-cell-length"></a>FORM-cell-length | A cell holds at most 200 characters |
@@ -65,8 +69,8 @@ The files of a spec and what goes in them. The format is strict on purpose: a sp
 | <a id="FORM-scope-table"></a>FORM-scope-table | Scope holds a table headed `This spec`, `What`, with a row `Covers` and a row `Leaves` |
 | <a id="FORM-modules-table"></a>FORM-modules-table | Modules holds a table headed `Module`, `About`, with one row for each child module, whose first cell is a reference to the child |
 | <a id="FORM-terms-table"></a>FORM-terms-table | Terms holds a table headed `ID`, `Term`, `Meaning`, with one row for each word that the module gives a fixed meaning |
-| <a id="FORM-requirements-table"></a>FORM-requirements-table | Requirements holds tables headed `ID`, `Requirement` or `ID`, `When`, `Requirement`, with one row for each thing that must be true or must never happen, and `###` headings that name groups of tables |
-| <a id="FORM-scenarios-table"></a>FORM-scenarios-table | Scenarios holds a table headed `ID`, `Given`, `When`, `Expected`, `Exercises`, with one row for each worked case |
+| <a id="FORM-requirements-table"></a>FORM-requirements-table | Requirements holds tables of requirements, headed `ID`, `Requirement` or `ID`, `When`, `Requirement`, and tables of scenarios ([FORM-scenarios-table]), under `###` headings that group them by subject |
+| <a id="FORM-scenarios-table"></a>FORM-scenarios-table | A table of scenarios is headed `ID`, `Given`, `When`, `Expected`, `Exercises`, has one row for each worked case, and sits in Requirements after the requirements that it tests |
 | <a id="FORM-why-table"></a>FORM-why-table | Why holds a table headed `Row`, `Why`, with one row for each reason, whose first cell references the rows that the reason explains |
 | <a id="FORM-questions-table"></a>FORM-questions-table | Open questions holds a table headed `ID`, `Question`, `Until decided`, or the single word `None` |
 | <a id="FORM-root-has-scope"></a>FORM-root-has-scope | The root has a Scope section |
@@ -85,6 +89,10 @@ The files of a spec and what goes in them. The format is strict on purpose: a sp
 | <a id="FORM-no-soft-words"></a>FORM-no-soft-words | A requirement never uses `should`, `may`, `optional`, `optionally` or `recommended` |
 | <a id="FORM-no-reasons-in-rows"></a>FORM-no-reasons-in-rows | A requirement gives no reason, which belongs in Why |
 
+| ID | Given | When | Expected | Exercises |
+| --- | --- | --- | --- | --- |
+| <a id="FORM-soft-word-fails"></a>FORM-soft-word-fails | A requirement that says a page `should` load quickly | The spec is checked | It does not conform | [FORM-no-soft-words] |
+
 ### IDs
 
 | ID | Requirement |
@@ -95,6 +103,10 @@ The files of a spec and what goes in them. The format is strict on purpose: a sp
 | <a id="FORM-id-unique"></a>FORM-id-unique | An ID is declared by one row only |
 | <a id="FORM-removed-is-retired"></a>FORM-removed-is-retired | When a row is removed, its ID is added to `retired` ([FORM-retired-field]) |
 | <a id="FORM-ids-never-change"></a>FORM-ids-never-change | The ID of a row never changes, and a retired ID is never given to another row |
+
+| ID | Given | When | Expected | Exercises |
+| --- | --- | --- | --- | --- |
+| <a id="FORM-removed-row-retired"></a>FORM-removed-row-retired | A module `API` whose row `API-slug-taken` an author removes | The spec is checked | It conforms only if `retired` in `API` lists `API-slug-taken`, and no row declares it | [FORM-removed-is-retired], [FORM-ids-never-change] |
 
 ### References
 
@@ -115,14 +127,6 @@ The files of a spec and what goes in them. The format is strict on purpose: a sp
 | --- | --- |
 | <a id="FORM-no-work-status"></a>FORM-no-work-status | A spec never records the state of the work: what is done, in progress or planned |
 | <a id="FORM-no-secrets"></a>FORM-no-secrets | A spec holds no secret, such as a password or a private key |
-
-## Scenarios
-
-| ID | Given | When | Expected | Exercises |
-| --- | --- | --- | --- | --- |
-| <a id="FORM-cross-module-reference"></a>FORM-cross-module-reference | A module `API` in `manage/api`, a module `LINKS` in `links`, and `[LINKS-owner-field]` in the body of `API` | The spec is checked | It conforms only if `references` in `API` lists `LINKS`, and the file has `[LINKS-owner-field]: ../../links/SPEC.md#LINKS-owner-field` | [FORM-references-field], [FORM-link-definitions] |
-| <a id="FORM-removed-row-retired"></a>FORM-removed-row-retired | A module `API` whose row `API-slug-taken` an author removes | The spec is checked | It conforms only if `retired` in `API` lists `API-slug-taken`, and no row declares it | [FORM-removed-is-retired], [FORM-ids-never-change] |
-| <a id="FORM-soft-word-fails"></a>FORM-soft-word-fails | A requirement that says a page `should` load quickly | The spec is checked | It does not conform | [FORM-no-soft-words] |
 
 ## Why
 
@@ -148,4 +152,5 @@ None
 [FORM-removed-is-retired]: #FORM-removed-is-retired
 [FORM-retired-field]: #FORM-retired-field
 [FORM-rows-stand-alone]: #FORM-rows-stand-alone
+[FORM-scenarios-table]: #FORM-scenarios-table
 [READ-module-in-force]: ../reading/SPEC.md#READ-module-in-force

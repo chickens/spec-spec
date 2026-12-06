@@ -53,8 +53,6 @@ Takes payment for an order. A wrong charge costs more than a slow one, so correc
 | <a id="PAY-declined-unpaid"></a>PAY-declined-unpaid | A charge that the card issuer declines leaves the order unpaid |
 | <a id="PAY-no-card-numbers"></a>PAY-no-card-numbers | A card number is never stored ([SHOP-no-card-data]) |
 
-## Scenarios
-
 | ID | Given | When | Expected | Exercises |
 | --- | --- | --- | --- | --- |
 | <a id="PAY-double-payment"></a>PAY-double-payment | An unpaid order | The customer pays twice in one second | One charge is made | [PAY-charged-once] |
@@ -82,7 +80,7 @@ Takes payment for an order. A wrong charge costs more than a slow one, so correc
 | Description | The paragraph under the title. It says what the module is for. The builder uses it to make choices that the rows do not cover. |
 | Scope | What the builder does when the spec does not answer a question. If the topic is under `Covers`, the builder asks the authors. If it is under `Leaves`, the builder decides. |
 | Requirements | Things that must be true, and things that must never happen. A `When` column gives the condition, if there is one. |
-| Scenarios | Concrete test cases: a starting state, an action and the expected result. |
+| Scenarios | Concrete test cases: a starting state, an action and the expected result. Each scenario table sits under Requirements, after the requirements it tests. |
 | Why | The reason for a requirement. This section is explanation only. It adds no requirements. |
 | Open questions | Decisions the authors have not made yet. Each one says what the builder does in the meantime. |
 

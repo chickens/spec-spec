@@ -30,18 +30,16 @@ Takes payment for an order. A wrong charge costs more than a slow one, so correc
 | <a id="PAY-declined-unpaid"></a>PAY-declined-unpaid | A charge that the card issuer declines leaves the order unpaid |
 | <a id="PAY-no-card-numbers"></a>PAY-no-card-numbers | A card number is never stored ([SHOP-no-card-data]) |
 
+| ID | Given | When | Expected | Exercises |
+| --- | --- | --- | --- | --- |
+| <a id="PAY-double-payment"></a>PAY-double-payment | An unpaid order | The customer pays twice in one second | One charge is made | [PAY-charged-once] |
+
 ### Messages
 
 | ID | When | Requirement |
 | --- | --- | --- |
 | <a id="PAY-declined-message"></a>PAY-declined-message | The card is declined | The customer is told `Your card was declined` |
 | <a id="PAY-provider-down-message"></a>PAY-provider-down-message | The provider cannot be reached | The customer is told `Try again in a minute` |
-
-## Scenarios
-
-| ID | Given | When | Expected | Exercises |
-| --- | --- | --- | --- | --- |
-| <a id="PAY-double-payment"></a>PAY-double-payment | An unpaid order | The customer pays twice in one second | One charge is made | [PAY-charged-once] |
 
 ## Why
 

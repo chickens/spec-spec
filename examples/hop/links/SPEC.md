@@ -36,6 +36,10 @@ What a link is, and the rules every link obeys, whichever part of Hop creates or
 | <a id="LINKS-expired-state"></a>LINKS-expired-state | The link is not disabled, and has an `expires_at` that is not in the future | The link is expired |
 | <a id="LINKS-active-state"></a>LINKS-active-state | The link is neither disabled nor expired | The link is active |
 
+| ID | Given | When | Expected | Exercises |
+| --- | --- | --- | --- | --- |
+| <a id="LINKS-enable-after-expiry"></a>LINKS-enable-after-expiry | A link that was disabled after its `expires_at` passed | A member enables it | The link is expired | [LINKS-expired-state] |
+
 ### Slugs
 
 | ID | Requirement |
@@ -51,6 +55,10 @@ What a link is, and the rules every link obeys, whichever part of Hop creates or
 | <a id="LINKS-generated-slug-characters"></a>LINKS-generated-slug-characters | A generated slug contains no hyphen and none of the characters `0`, `o`, `1` and `l` |
 | <a id="LINKS-generated-slug-unguessable"></a>LINKS-generated-slug-unguessable | Someone who knows every slug generated so far has less than one chance in a million of guessing the next at a single attempt |
 | <a id="LINKS-slug-never-changes"></a>LINKS-slug-never-changes | The slug of a link never changes |
+
+| ID | Given | When | Expected | Exercises |
+| --- | --- | --- | --- | --- |
+| <a id="LINKS-mixed-case-slug"></a>LINKS-mixed-case-slug | No link with the slug `spring-sale` | A member supplies the slug `Spring-Sale` | The link has the slug `spring-sale` | [LINKS-slug-lower-case] |
 
 ### Targets
 
@@ -70,13 +78,6 @@ What a link is, and the rules every link obeys, whichever part of Hop creates or
 | ID | Requirement |
 | --- | --- |
 | <a id="LINKS-never-deleted"></a>LINKS-never-deleted | A link is never deleted |
-
-## Scenarios
-
-| ID | Given | When | Expected | Exercises |
-| --- | --- | --- | --- | --- |
-| <a id="LINKS-mixed-case-slug"></a>LINKS-mixed-case-slug | No link with the slug `spring-sale` | A member supplies the slug `Spring-Sale` | The link has the slug `spring-sale` | [LINKS-slug-lower-case] |
-| <a id="LINKS-enable-after-expiry"></a>LINKS-enable-after-expiry | A link that was disabled after its `expires_at` passed | A member enables it | The link is expired | [LINKS-expired-state] |
 
 ## Why
 

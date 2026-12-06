@@ -41,17 +41,15 @@ Takes payment for an order. A wrong charge costs more than a slow one, so correc
 | <a id="PAY-declined-unpaid"></a>PAY-declined-unpaid | A charge that the card issuer declines leaves the order unpaid |
 | <a id="PAY-no-card-numbers"></a>PAY-no-card-numbers | A card number is never stored ([SHOP-no-card-data]) |
 
+| ID | Given | When | Expected | Exercises |
+| --- | --- | --- | --- | --- |
+| <a id="PAY-double-payment"></a>PAY-double-payment | An unpaid order | The customer pays twice in one second | One charge is made | [PAY-charged-once] |
+
 ### Messages
 
 | ID | When | Requirement |
 | --- | --- | --- |
 | <a id="PAY-declined-message"></a>PAY-declined-message | The card is declined | The customer is told `Your card was declined` |
-
-## Scenarios
-
-| ID | Given | When | Expected | Exercises |
-| --- | --- | --- | --- | --- |
-| <a id="PAY-double-payment"></a>PAY-double-payment | An unpaid order | The customer pays twice in one second | One charge is made | [PAY-charged-once] |
 
 ## Why
 
@@ -74,11 +72,12 @@ Takes payment for an order. A wrong charge costs more than a slow one, so correc
 | --- | --- |
 | Front matter | `key`: 2 to 12 capitals and digits, unique in the spec, and a word where one fits: `PAYMENTS`, not `PMT`. `references`: the key of every other module the body references, and no other. `status`: `draft` or `retired`, and otherwise left out. `retired`: IDs of removed rows. The root also has `spec-spec: "0.1"`. No other fields. |
 | Title and description | One `#` heading, then a paragraph that says what the module is for (the description). Use the description to make choices that the rows do not cover. |
-| Sections | `How to read this spec` (root only; `spec-spec fix` writes it), `Scope`, `Modules`, `Terms`, `Requirements`, `Scenarios`, `Why`, `Open questions`. Use only these sections, in this order. Omit a section that would be empty. The exception is `Open questions`: it is always present, and contains `None` if there are no questions. |
+| Sections | `How to read this spec` (root only; `spec-spec fix` writes it), `Scope`, `Modules`, `Terms`, `Requirements`, `Why`, `Open questions`. Use only these sections, in this order. Omit a section that would be empty. The exception is `Open questions`: it is always present, and contains `None` if there are no questions. |
 | Scope | Required in the root module. A module without a Scope uses its parent's. |
 | Modules | The columns are `Module`, `About`. Write one row for each child module, with a reference to it: `[PAY]`. Required if the module has children. |
 | Tables | A section contains only tables: no prose, lists or code blocks. A cell has at most 200 characters and is never empty. Each row must make sense on its own: do not write "the same link" or "as above". |
 | Requirements | The columns are `ID`, `Requirement`. Add a `When` column between them for rows that apply only under a condition. Use `###` headings to group tables by subject. Write something that must never happen as a full sentence with its negative: "A card number is never stored", not "Store a card number". |
+| Scenarios | A table with the columns `ID`, `Given`, `When`, `Expected`, `Exercises`. Put it under Requirements, in the same `###` group as the requirements it tests. `Exercises` references at least one of them. |
 | Why | The first column references one or more rows. The second column gives the reason for them. Why rows are explanation only and add no requirements. Put reasons here, not in the rows they explain. |
 | IDs | The key, a hyphen, then a name of one to five lower-case words joined by hyphens: `PAY-charged-once`. The name says what the row is about. It is unique in the module and is not in `retired`. Never change or reuse an ID. When you remove a row, add its ID to `retired`. |
 | References | An ID or a key in square brackets: `[CART-order-total]`, `[SHOP]`. Never write an ID bare, except inside code. Each needs a link definition at the end of the file. |
@@ -112,7 +111,7 @@ Write a new row with its ID and with references in brackets, then run `spec-spec
 1. Ask what the software is for, and write the root: description, Scope, Terms.
 2. Agree the areas, and make each a module with a key, a title and a description. Keys are short and say what the area is: `PAY`, not `MOD3`.
 3. Take one module at a time. Write a row only for something the person has decided. Write anything undecided as an open question, and say what to do in the meantime.
-4. Write what must never happen as requirements too, next to the others on the same subject. Cover the edge cases with Scenarios.
+4. Write what must never happen as requirements too, next to the others on the same subject. Cover the edge cases with scenarios, in a table after the requirements they test.
 5. Ask what a builder is free to choose, and write it under `Leaves`.
 6. Run `spec-spec fix`, and finish with the list from `spec-spec outline`.
 

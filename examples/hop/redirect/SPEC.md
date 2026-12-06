@@ -40,6 +40,11 @@ What a visitor gets when they follow a short URL. This is the only part of Hop t
 | <a id="REDIRECT-head-as-get"></a>REDIRECT-head-as-get | A `HEAD` request is answered as the same `GET` request would be, without the body |
 | <a id="REDIRECT-root-to-app"></a>REDIRECT-root-to-app | A `GET` request for the path `/` is answered with a `302` to `/app/` |
 
+| ID | Given | When | Expected | Exercises |
+| --- | --- | --- | --- | --- |
+| <a id="REDIRECT-mixed-case-request"></a>REDIRECT-mixed-case-request | An active link with the slug `spring-sale` | A visitor requests `GET /Spring-Sale` | `302`, with `Location` equal to the target | [REDIRECT-active-302], [LINKS-slug-lower-case] |
+| <a id="REDIRECT-disabled-link-request"></a>REDIRECT-disabled-link-request | A link with the slug `spring-sale` that a member has disabled | A visitor requests `GET /spring-sale` six seconds after it was disabled | `410` and the gone page | [REDIRECT-gone-410], [REDIRECT-state-change-delay] |
+
 ### Pages
 
 | ID | Requirement |
@@ -62,6 +67,10 @@ What a visitor gets when they follow a short URL. This is the only part of Hop t
 | <a id="REDIRECT-redirect-without-counting"></a>REDIRECT-redirect-without-counting | Visits ([STATS-visit-definition]) cannot be recorded | Redirects continue and the failure is logged |
 | <a id="REDIRECT-database-down-503"></a>REDIRECT-database-down-503 | Hop cannot reach its database to learn the state of a link | Hop answers `503` with `Retry-After: 5` and no body |
 
+| ID | Given | When | Expected | Exercises |
+| --- | --- | --- | --- | --- |
+| <a id="REDIRECT-database-down-request"></a>REDIRECT-database-down-request | A database that cannot be reached | A visitor requests any short URL | `503` with `Retry-After: 5`, and no redirect | [REDIRECT-database-down-503], [REDIRECT-no-stale-redirects] |
+
 ### Limits
 
 | ID | Requirement |
@@ -69,14 +78,6 @@ What a visitor gets when they follow a short URL. This is the only part of Hop t
 | <a id="REDIRECT-rate-limit-settings"></a>REDIRECT-rate-limit-settings | Redirect requests are rate limited ([LIMIT]) with `limit` ([LIMIT-limit]) 120, `window` ([LIMIT-window]) 60 and `headers` ([LIMIT-headers]) off |
 | <a id="REDIRECT-client-address"></a>REDIRECT-client-address | The client ([LIMIT-client]) of a redirect request is the address of the original client, as the reverse proxy reports it ([HOP-reverse-proxy]) |
 | <a id="REDIRECT-limited-response"></a>REDIRECT-limited-response | A redirect request that [LIMIT-refuse-at-limit] refuses is answered with `Cache-Control: no-store` and no body |
-
-## Scenarios
-
-| ID | Given | When | Expected | Exercises |
-| --- | --- | --- | --- | --- |
-| <a id="REDIRECT-mixed-case-request"></a>REDIRECT-mixed-case-request | An active link with the slug `spring-sale` | A visitor requests `GET /Spring-Sale` | `302`, with `Location` equal to the target | [REDIRECT-active-302], [LINKS-slug-lower-case] |
-| <a id="REDIRECT-disabled-link-request"></a>REDIRECT-disabled-link-request | A link with the slug `spring-sale` that a member has disabled | A visitor requests `GET /spring-sale` six seconds after it was disabled | `410` and the gone page | [REDIRECT-gone-410], [REDIRECT-state-change-delay] |
-| <a id="REDIRECT-database-down-request"></a>REDIRECT-database-down-request | A database that cannot be reached | A visitor requests any short URL | `503` with `Retry-After: 5`, and no redirect | [REDIRECT-database-down-503], [REDIRECT-no-stale-redirects] |
 
 ## Why
 
