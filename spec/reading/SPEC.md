@@ -65,7 +65,7 @@ How a builder reads a spec: what binds, what to do where the spec says nothing, 
 
 | ID | Requirement |
 | --- | --- |
-| <a id="READ-cite-ids"></a>READ-cite-ids | A builder cites the ID of a row in every test, record and question that concerns it |
+| <a id="READ-cite-ids"></a>READ-cite-ids | A builder cites the ID of a row in a comment above the code that implements it, in the name of each test that checks it, and in every record and question that concerns it |
 | <a id="READ-record-content"></a>READ-record-content | A record of a decision names the module it falls in and says what was decided |
 | <a id="READ-satisfies"></a>READ-satisfies | Software satisfies a spec when every requirement in force holds and every scenario in force gives its Expected result |
 | <a id="READ-no-editing-spec"></a>READ-no-editing-spec | A builder never edits the spec to match the software |

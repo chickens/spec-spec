@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import { buildSpec, coverage, diffSpecs, findRoot, formatSpec, loadSpec, show as showModule, SpecError, SUPPORTED_VERSIONS } from "./spec.ts";
+import { buildSpec, coverage, diffSpecs, findRoot, formatSpec, loadSpec, show as showModule, SpecError, statement, SUPPORTED_VERSIONS } from "./spec.ts";
 import type { Spec } from "./spec.ts";
 
 const USAGE = `spec-spec: read and check specs written to the Spec Spec
@@ -15,8 +15,8 @@ Usage:
   spec-spec format [dir]         Write the anchors, link definitions and
                                  \`references\` into the spec files, then check
   spec-spec show <KEY> [dir]     Print everything that applies to one module
-  spec-spec coverage <path>...   Find where code and tests cite rows, and the
-                                 rows that nothing cites
+  spec-spec coverage <path>...   List each row with the places in the code and
+                                 tests that cite it
   spec-spec build <out> [dir]    Write the whole spec into the directory <out> as
                                  one Markdown file, with its exhibits beside it
 
@@ -115,11 +115,21 @@ function main(argv: string[]): number {
     }
     case "coverage": {
       if (rest.length === 0) throw new UsageError("coverage needs at least one file or directory to scan");
-      const result = coverage(loadSpec(findRoot(".")), rest);
+      const spec = loadSpec(findRoot("."));
+      const result = coverage(spec, rest);
+      // The map: each row in force that must be met, with the places that cite it.
+      for (const module of spec.modules) {
+        if (!module.inForce) continue;
+        for (const row of module.rows) {
+          if (row.kind !== "requirement" && row.kind !== "scenario") continue;
+          write(`${row.id}  ${statement(row)}`);
+          const places = result.citations.filter((citation) => citation.id === row.id);
+          for (const place of places) write(`  ${show(place.file)}:${place.line}`);
+          if (places.length === 0) write("  (not cited)");
+        }
+      }
       const wrong = result.citations.filter((citation) => citation.problem);
       for (const citation of wrong) write(`${show(citation.file)}:${citation.line}: cites ${citation.id}, which ${citation.problem}`);
-      if (result.uncited.length > 0) write("Not cited:");
-      for (const row of result.uncited) write(`  ${row.id}  ${row.cells[row.cells.length > 1 && row.kind === "requirement" ? 1 : 0]}`);
       write(`${result.rows - result.uncited.length} of ${result.rows} rows in force are cited; ${wrong.length} wrong ${wrong.length === 1 ? "citation" : "citations"}`);
       return wrong.length > 0 ? 1 : 0;
     }

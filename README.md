@@ -107,7 +107,7 @@ spec-spec check          # validate the spec
 spec-spec check --since main   # also fail if a row removed since main is not in `retired`
 spec-spec format         # write anchors and link definitions into the spec files, then validate
 spec-spec show PAY       # print every requirement that applies to one module
-spec-spec coverage src   # list the IDs that the code and tests cite, and the ones they do not
+spec-spec coverage src   # list each row with the places in the code and tests that cite it
 spec-spec build out      # write the whole spec as one Markdown file, plus its exhibits
 ```
 

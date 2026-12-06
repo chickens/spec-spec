@@ -10,7 +10,7 @@ The CLI supports version 0.1 of the standard. It is not on npm. Install it from 
 spec-spec check [dir]          # validate the spec
 spec-spec format [dir]         # write anchors and link definitions into the spec files, then validate
 spec-spec show <KEY> [dir]     # print every requirement that applies to one module
-spec-spec coverage <path>...   # list the IDs that the code and tests cite, and the ones they do not
+spec-spec coverage <path>...   # list each row with the places in the code and tests that cite it
 spec-spec build <out> [dir]    # write the whole spec into <out> as one Markdown file, plus its exhibits
 ```
 
@@ -51,7 +51,19 @@ Prints what a builder needs for one module: the module's own rows, the rows of i
 
 ### coverage
 
-Scans the given files and directories for IDs. It lists the rows that nothing cites. It exits 1 if a file cites a row that does not exist, is retired, or is in a draft or retired module. Run it from inside the repository; it finds the spec itself.
+Scans the given files and directories for IDs, and prints each requirement and scenario in force with the places that cite it:
+
+```text
+PAY-charged-once  An order is charged once, for its total
+  src/pay/charge.ts:41
+  tests/pay.test.ts:12
+PAY-declined-unpaid  A charge that the card issuer declines leaves the order unpaid
+  (not cited)
+```
+
+This is the link from the implementation back to the spec. The convention is that the ID is written in a comment above the code that implements a row, and in the name of each test that checks it. A citation is a claim: the CLI shows that the claim exists and names a real row, and a person or an agent judges whether it is true.
+
+It exits 1 if a file cites a row that does not exist, is retired, or is in a draft or retired module. Run it from inside the repository; it finds the spec itself.
 
 ### build
 

@@ -100,11 +100,20 @@ Write a new row with its ID and with references in brackets, then run `spec-spec
 ## Building from a spec
 
 1. Run `spec-spec check`, then `spec-spec show <KEY>` for the module you are working on. It prints everything that applies to the module: its own rows, the rows of the modules above it, its Scope, and the rows it references.
-2. Build what the rows in force require. Cite row IDs in tests, commit messages and questions.
+2. Build what the rows in force require. Cite each row where you meet it: write its ID in a comment directly above the function or block that implements it, and in the name of each test that checks it.
 3. Write a test for each scenario, and for each requirement that a program can test.
 4. Keep a record, by ID or module, of every decision the spec left to you and did not list under `Leaves`.
-5. Run `spec-spec coverage <your code and tests>`: it lists the rows that nothing cites, and fails on a citation of a row that is retired or missing.
+5. Run `spec-spec coverage <your code and tests>`. It lists each row with the places that cite it, marks the rows that nothing cites, and fails on a citation of a row that is retired or missing.
 6. Finish with what you built, row by row, your records, and your questions for the authors.
+
+## Judging an implementation against a spec
+
+1. Run `spec-spec coverage <the code and tests>`. The output is your list of work: each row in force, with the files and lines that cite it.
+2. For each row, read the row and the rows and terms it references (`spec-spec show <KEY>` prints them). Then read the code at each citation.
+3. Give each row one verdict: `met`, `not met` or `cannot tell`. Quote the evidence for it as a file and a line.
+4. A citation is a claim, not evidence. Judge what the code does, not what its comment says. Run the tests that cite the row if you can.
+5. Report a row that nothing cites as `not shown`. Never assume it is met.
+6. Change nothing: not the spec, the code or the tests. Put the verdicts in your report, not in the spec.
 
 ## Writing a spec with someone
 
@@ -137,6 +146,6 @@ spec-spec check          # validate the spec
 spec-spec check --since main   # also fail if a row removed since main is not in `retired`
 spec-spec format         # write anchors and link definitions into the spec files, then validate
 spec-spec show PAY       # print every requirement that applies to one module
-spec-spec coverage src   # list the IDs that the code and tests cite, and the ones they do not
+spec-spec coverage src   # list each row with the places in the code and tests that cite it
 spec-spec build out      # write the whole spec as one Markdown file, plus its exhibits
 ```

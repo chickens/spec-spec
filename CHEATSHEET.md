@@ -15,7 +15,8 @@ Prompts to give your agent for common tasks. Replace the parts in `<angle bracke
 
    - The spec says what the software must be. Change the spec first, then the code.
    - Never edit the spec to match the code. Propose the change and ask me.
-   - Cite row IDs, such as `PAY-charged-once`, in tests, commit messages and questions.
+   - Cite row IDs, such as `PAY-charged-once`: in a comment above the code that
+     implements the row, in the name of each test that checks it, and in questions.
    - Run `spec-spec format` after every change to the spec.
    - Where the spec is silent, look at Scope: ask me about what it Covers.
    ```
@@ -80,7 +81,8 @@ The result is a proposal. It has no effect until you accept it. Behaviour it doe
 ```text
 Build <module KEY, or everything in force> from spec/. Follow "Building from a
 spec" in the guide. Read what `spec-spec show <KEY>` prints first.
-Cite row IDs in the tests you write, and write a test for every scenario. Do
+Cite each row ID in a comment above the code that implements it and in the
+name of each test that checks it. Write a test for every scenario. Do
 not edit the spec. Record in <docs/spec-log.md> every decision the spec left to
 you outside its Scope, and every conflict you find. Finish with what you built,
 row by row, and your questions for me.
@@ -107,9 +109,11 @@ change to the spec.
 ### Check the code against the spec
 
 ```text
-Compare the code with <module KEY> in spec/. For each row in force, say
-whether it is met (and by which test or code), not met, or impossible to tell.
-Start from `spec-spec coverage <src and tests>`, which lists the rows nothing cites.
+Judge the code against <module KEY> in spec/. Follow "Judging an implementation
+against a spec" in the guide. Start from `spec-spec coverage <src and tests>`,
+which lists each row with the places that cite it. For each row, read the code
+at its citations and give one verdict: met, not met or cannot tell, with the
+file and line that shows it. Report rows that nothing cites as not shown.
 Then list what the software does in this area that the spec does not call for.
 Change nothing.
 ```
@@ -178,7 +182,7 @@ spec-spec check          # validate the spec
 spec-spec check --since main   # also fail if a row removed since main is not in `retired`
 spec-spec format         # write anchors and link definitions into the spec files, then validate
 spec-spec show PAY       # print every requirement that applies to one module
-spec-spec coverage src   # list the IDs that the code and tests cite, and the ones they do not
+spec-spec coverage src   # list each row with the places in the code and tests that cite it
 spec-spec build out      # write the whole spec as one Markdown file, plus its exhibits
 ```
 

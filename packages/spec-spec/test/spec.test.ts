@@ -380,6 +380,8 @@ test("check exits 0 on a spec that conforms and 1 on one that does not", () => {
 test("coverage and check --since run from the command line", () => {
   const cited = run("coverage", "packages/spec-spec/test");
   assert.match(cited.stdout, /rows in force are cited/);
+  assert.match(cited.stdout, /\nFORM-cell-length {2}A cell holds at most 200 characters\n {2}packages\/spec-spec\/src\/spec\.ts:\d+\n/);
+  assert.match(cited.stdout, /\nSPEC-version-number {2}.*\n {2}\(not cited\)\n/);
   assert.notEqual(run("check", "spec", "--since", "HEAD").status, 2);
 });
 
