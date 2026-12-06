@@ -127,19 +127,19 @@ Write a new row with its ID and with references in brackets, then run `spec-spec
 2. Keep the ID of a row whose meaning stays. A row whose meaning changes gets a new ID, and the old one is retired.
 3. Give a new row a name that no row in the module has had, including the IDs in `retired`.
 4. When you answer an open question, remove its row, retire its ID, and write the decision as requirements.
-5. Run `spec-spec fix`, then `spec-spec diff <branch>` to see the change row by row: it fails if a removed ID is not retired.
+5. Run `spec-spec fix`, then `spec-spec check --since <branch>`. It fails if a row was removed since that branch and its ID is not in `retired`.
 6. Update the tests that cite the rows you touched.
 
 ## Commands
 
 ```sh
 spec-spec check          # validate the spec
+spec-spec check --since main   # also fail if a row removed since main is not in `retired`
 spec-spec fix            # generate anchors and link definitions, then validate
 spec-spec outline        # print the module tree and the open questions
 spec-spec show PAY       # print every requirement that applies to one module
 spec-spec closure PAY    # list the files needed to work on one module
 spec-spec coverage src   # list the IDs that the code and tests cite, and the ones they do not
-spec-spec diff main      # list the rows that changed since a git revision
 spec-spec compile out    # write the whole spec as one Markdown file, plus its exhibits
 spec-spec export         # print the whole spec as JSON
 ```

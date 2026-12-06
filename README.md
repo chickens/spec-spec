@@ -104,12 +104,12 @@ For Windows, or to install the npm package, see [Release files](#release-files).
 
 ```sh
 spec-spec check          # validate the spec
+spec-spec check --since main   # also fail if a row removed since main is not in `retired`
 spec-spec fix            # generate anchors and link definitions, then validate
 spec-spec outline        # print the module tree and the open questions
 spec-spec show PAY       # print every requirement that applies to one module
 spec-spec closure PAY    # list the files needed to work on one module
 spec-spec coverage src   # list the IDs that the code and tests cite, and the ones they do not
-spec-spec diff main      # list the rows that changed since a git revision
 spec-spec compile out    # write the whole spec as one Markdown file, plus its exhibits
 spec-spec export         # print the whole spec as JSON
 ```

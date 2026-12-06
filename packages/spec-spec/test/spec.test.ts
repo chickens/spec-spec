@@ -392,10 +392,10 @@ test("check exits 0 on a spec that conforms and 1 on one that does not", () => {
   assert.match(result.stdout, /SPEC\.md:13: SHIP-sent-within-day has no anchor.*\[FORM-id-anchor\]\n3 modules, 8 rows: 1 failure/);
 });
 
-test("coverage and diff run from the command line", () => {
+test("coverage and check --since run from the command line", () => {
   const cited = run("coverage", "packages/spec-spec/test");
   assert.match(cited.stdout, /rows in force are cited/);
-  assert.equal(run("diff", "HEAD", "spec").status === 2, false);
+  assert.equal(run("check", "spec", "--since", "HEAD").status, 0);
 });
 
 test("the command exits 2 when it cannot act", () => {
@@ -403,6 +403,7 @@ test("the command exits 2 when it cannot act", () => {
   assert.equal(run("nonsense").status, 2);
   assert.equal(run("closure").status, 2);
   assert.equal(run("coverage").status, 2);
-  assert.equal(run("diff", "no-such-revision", "examples/hop").status, 2);
+  assert.equal(run("check", "examples/hop", "--since", "no-such-revision").status, 2);
+  assert.equal(run("outline", "--since", "HEAD").status, 2);
   assert.match(run("--version").stdout, /Spec Spec 0\.1/);
 });

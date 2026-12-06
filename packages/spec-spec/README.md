@@ -13,7 +13,6 @@ spec-spec outline [dir]        # print the module tree and the open questions
 spec-spec show <KEY> [dir]     # print every requirement that applies to one module
 spec-spec closure <KEY> [dir]  # list the files needed to work on one module
 spec-spec coverage <path>...   # list the IDs that the code and tests cite, and the ones they do not
-spec-spec diff <ref> [dir]     # list the rows that changed since a git revision
 spec-spec compile <out> [dir]  # write the whole spec into <out> as one Markdown file, plus its exhibits
 spec-spec export [dir]         # print the whole spec as JSON
 ```
@@ -28,6 +27,12 @@ Prints one line per error. Each line has the file, the line number, a message an
 
 ```text
 pay/SPEC.md:18: [SHIP-gift-wrap] leads nowhere: SHIP declares no such ID [FORM-reference-exists]
+```
+
+With `--since <ref>`, `check` also compares the spec with the same spec at that git revision. It fails if a row was removed and its ID was not added to `retired`:
+
+```sh
+spec-spec check --since main
 ```
 
 Some requirements of the standard need human judgement, for example that no fact is stated twice. The CLI does not check these.
@@ -54,10 +59,6 @@ Lists the files to read for one module: its `SPEC.md`, the modules it references
 ### coverage
 
 Scans the given files and directories for IDs. It lists the rows that nothing cites. It exits 1 if a file cites a row that does not exist, is retired, or is in a draft or retired module. Run it from inside the repository; it finds the spec itself.
-
-### diff
-
-Compares the spec with the same spec at a git revision. It lists the rows that were added, removed or reworded. It exits 1 if a row was removed and its ID was not added to `retired`.
 
 ### compile
 

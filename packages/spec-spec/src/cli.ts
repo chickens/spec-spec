@@ -19,7 +19,6 @@ Usage:
   spec-spec closure <KEY> [dir]  List the files to read for work on one module
   spec-spec coverage <path>...   Find where code and tests cite rows, and the
                                  rows that nothing cites
-  spec-spec diff <ref> [dir]     Compare the spec with a git revision, row by row
   spec-spec compile <out> [dir]  Write the whole spec into the directory <out> as
                                  one Markdown file, with its exhibits beside it
   spec-spec export [dir]         Print the whole spec as JSON
@@ -28,6 +27,8 @@ Usage:
   in the current directory, then in ./spec, then in the directories above.
 
 Options:
+  --since <ref>  With check: also fail if a row removed since that git revision
+                 is not in \`retired\`
   -h, --help     Show this help
   -v, --version  Show the version of this tool and of the standard it supports
 
@@ -43,11 +44,20 @@ class UsageError extends Error {}
 const show = (file: string): string => relative(process.cwd(), file) || ".";
 const write = (text: string): void => void process.stdout.write(text + "\n");
 
-function check(root: string): number {
+/** Checks the spec. With `since`, also checks that every row removed since that git revision is in `retired`. */
+function check(root: string, since?: string): number {
   const spec = loadSpec(root);
   for (const report of spec.reports) write(`${show(report.file)}:${report.line}: ${report.message} [${report.rule}]`);
+  let failures = spec.reports.length;
+  if (since) {
+    for (const change of diffSpecs(revision(root, since), spec)) {
+      if (!change.failure) continue;
+      const module = spec.modules.find((module) => module.key === change.id.slice(0, change.id.indexOf("-")));
+      write(`${show(module?.file ?? root)}:1: ${change.failure} [FORM-removed-is-retired]`);
+      failures++;
+    }
+  }
   const rows = spec.modules.reduce((sum, module) => sum + module.rows.length, 0);
-  const failures = spec.reports.length;
   write(`${spec.modules.length} modules, ${rows} rows: ${failures === 0 ? "no failures" : failures === 1 ? "1 failure" : `${failures} failures`}`);
   return failures > 0 ? 1 : 0;
 }
@@ -77,6 +87,14 @@ function main(argv: string[]): number {
     write(`spec-spec ${version} (Spec Spec ${SUPPORTED_VERSIONS.join(", ")})`);
     return 0;
   }
+  let since: string | undefined;
+  const at = argv.indexOf("--since");
+  if (at >= 0) {
+    since = argv[at + 1];
+    if (!since || since.startsWith("-")) throw new UsageError("--since needs a git revision, such as main");
+    if (argv[0] !== "check") throw new UsageError("--since goes with check");
+    argv = [...argv.slice(0, at), ...argv.slice(at + 2)];
+  }
   const option = argv.find((arg) => arg.startsWith("-"));
   if (option) throw new UsageError(`unknown option ${option}`);
 
@@ -87,7 +105,7 @@ function main(argv: string[]): number {
   };
   switch (command) {
     case "check":
-      return check(root(0));
+      return check(root(0), since);
     case "fix": {
       const dir = root(0);
       for (const file of fixSpec(dir)) write(`fixed ${show(file)}`);
@@ -115,21 +133,6 @@ function main(argv: string[]): number {
       for (const row of result.uncited) write(`  ${row.id}  ${row.cells[row.cells.length > 1 && row.kind === "requirement" ? 1 : 0]}`);
       write(`${result.rows - result.uncited.length} of ${result.rows} rows in force are cited; ${wrong.length} wrong ${wrong.length === 1 ? "citation" : "citations"}`);
       return wrong.length > 0 ? 1 : 0;
-    }
-    case "diff": {
-      if (!rest[0]) throw new UsageError("diff needs a git revision, such as main");
-      const dir = root(1);
-      const changes = diffSpecs(revision(dir, rest[0]), loadSpec(dir));
-      for (const change of changes) {
-        const sign = { added: "+", removed: "-", reworded: "~", module: "*" }[change.what];
-        write(`${sign} ${change.id}${change.failure ? "  [not retired]" : ""}`);
-        if (change.before !== null) write(`    was: ${change.before}`);
-        if (change.after !== null) write(`    now: ${change.after}`);
-      }
-      const failures = changes.filter((change) => change.failure);
-      for (const change of failures) write(`${change.failure} [FORM-removed-is-retired]`);
-      write(`${changes.length} ${changes.length === 1 ? "change" : "changes"} since ${rest[0]}`);
-      return failures.length > 0 ? 1 : 0;
     }
     case "compile": {
       if (!rest[0]) throw new UsageError("compile needs a directory to write to");
