@@ -92,7 +92,7 @@ Takes payment for an order. A wrong charge costs more than a slow one, so correc
 | Why | The reason for a requirement. This section is explanation only. It adds no requirements. |
 | Open questions | Decisions the authors have not made yet. Each one says what the builder does in the meantime. |
 
-You do not write the `<a id>` anchors or the link definitions at the end of the file by hand. Write `?` as the ID of a new row and write references as `[CART-004]`. Then run `spec-spec fix`. It assigns the ID and generates the anchors and link definitions.
+You do not write the `<a id>` anchors or the link definitions at the end of the file by hand. Write a new row with its ID, for example `PAY-003`, and write references as `[CART-004]`. Then run `spec-spec fix`. It generates the anchors and the link definitions.
 
 For a larger example, see [Hop](examples/hop/README.md), a spec for a link shortener in nine modules.
 
@@ -112,7 +112,7 @@ For Windows, or to install the npm package, see [Release files](#release-files).
 
 ```sh
 spec-spec check          # validate the spec
-spec-spec fix            # assign IDs to new rows, generate anchors and links, then validate
+spec-spec fix            # generate anchors and link definitions, then validate
 spec-spec outline        # print the module tree and the open questions
 spec-spec show PAY       # print every requirement that applies to one module
 spec-spec closure PAY    # list the files needed to work on one module

@@ -88,7 +88,6 @@ const BARE_ID = new RegExp(`(?<![\\w#-])${ID_SOURCE}(?![\\w-])`, "g");
 const DEFINITION = /^\[([^\]]+)\]:\s*(\S+)\s*$/;
 const INLINE_LINK = /\]\(([^)\s]+)\)/g;
 const NEGATIVE = /\b(never|no|not|neither|nor|nothing|none|cannot)\b/i;
-const MARK: Record<Kind, string> = { requirement: "", "must-not": "N", scenario: "S", question: "Q", term: "T" };
 const SOFT_WORDS = /\b(should|may|optional|optionally|recommended)\b/i;
 
 /** Raised when a spec cannot be read at all. */
@@ -133,8 +132,6 @@ export interface Module {
   /** The keys in the first column of the Modules table. */
   listed: { key: string; line: number }[];
   rows: Row[];
-  /** Rows in an ID table whose ID cell is `?`, waiting for the fixer to number them. */
-  pending: { line: number; kind: Kind }[];
   /** The reasons in the Why section, each with the rows it explains. */
   whys: { rows: string[]; why: string; line: number }[];
   howToRead: string[];
@@ -257,7 +254,6 @@ function parseModule(file: string, parent: Module | null, reports: Report[]): Mo
     scope: null,
     listed: [],
     rows: [],
-    pending: [],
     whys: [],
     howToRead: [],
     uses: [],
@@ -351,10 +347,7 @@ function parseModule(file: string, parent: Module | null, reports: Report[]): Mo
         if (kind) {
           scanned = cells.slice(1).join(" | ");
           const declaration = DECLARATION.exec(first);
-          if (first === "?") {
-            module.pending.push({ line: number, kind });
-            report(number, "FORM-054", "the row has no ID yet: run spec-spec fix");
-          } else if (!declaration) report(number, "FORM-054", `\`${first}\` does not declare an ID`);
+          if (!declaration) report(number, "FORM-054", `\`${first}\` does not declare an ID`);
           else {
             const id = declaration[2]!;
             if (declaration[1] !== id) report(number, "FORM-054", `${id} has no anchor: write <a id="${id}"></a>${id}, or run spec-spec fix`);
@@ -562,21 +555,13 @@ export function loadSpec(root: string): Spec {
 // -- fixing -----------------------------------------------------------------------
 
 /**
- * Rewrites what can be derived from the rest of the spec: IDs for rows that have `?`,
- * the anchors of ID rows, the link definitions, `references`, and How to read this spec. Returns the files it changed.
+ * Rewrites what can be derived from the rest of the spec: the anchors of ID rows, the link definitions, `references`, and How to read this spec. Returns the files it changed.
  */
 export function fixSpec(root: string): string[] {
   const changed: string[] = [];
-  // First give IDs to the rows that have none and write How to read this spec, then read the spec again.
+  // First write How to read this spec, then read the spec again.
   for (const module of loadSpec(root).modules) {
     const lines = [...module.lines];
-    const used = [...module.rows.map((row) => row.id), ...module.retired];
-    for (const { line, kind } of module.pending) {
-      const numbers = used.filter((id) => kindOf(id) === kind).map((id) => Number(id.slice(id.lastIndexOf("-") + 1).replace(/^\D/, "")));
-      const id = `${module.key}-${MARK[kind]}${String(Math.max(0, ...numbers) + 1).padStart(MARK[kind] ? 2 : 3, "0")}`;
-      used.push(id);
-      lines[line - 1] = lines[line - 1]!.replace(/^(\s*\|\s*)\?(\s*\|)/, `$1${id}$2`);
-    }
     if (!module.parent && module.version !== null) {
       const text = ["", ...howToRead(module.version).split("\n"), ""];
       const isSection = (line: string) => /^##\s/.test(line);

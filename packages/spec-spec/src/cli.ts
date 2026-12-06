@@ -12,8 +12,8 @@ const USAGE = `spec-spec: read and check specs written to the Spec Spec
 
 Usage:
   spec-spec check [dir]          Report where the spec breaks the standard
-  spec-spec fix [dir]            Number the rows marked ?, and write the anchors,
-                                 link definitions and \`references\`
+  spec-spec fix [dir]            Write the anchors, link definitions and
+                                 \`references\`
   spec-spec outline [dir]        Show the module tree and the open questions
   spec-spec show <KEY> [dir]     Print everything that binds one module
   spec-spec closure <KEY> [dir]  List the files to read for work on one module

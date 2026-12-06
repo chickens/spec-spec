@@ -24,7 +24,7 @@ What a tool that checks or repairs a spec does. The format is strict so that a p
 | <a id="CHECK-003"></a>CHECK-003 | A checker ends with a non-zero exit status when it has reported a failure |
 | <a id="CHECK-004"></a>CHECK-004 | A checker that does not support the version named in the root ([FORM-012]) says so and reports nothing else |
 | <a id="CHECK-005"></a>CHECK-005 | A checker reports the same failures, in the same order, each time it is run on the same files |
-| <a id="CHECK-006"></a>CHECK-006 | A fixer writes only anchors ([FORM-054]), link definitions ([FORM-062]), `references` ([FORM-013]), IDs for rows that have none, and How to read this spec ([FORM-030]) |
+| <a id="CHECK-006"></a>CHECK-006 | A fixer writes only anchors ([FORM-054]), link definitions ([FORM-062]), `references` ([FORM-013]) and How to read this spec ([FORM-030]) |
 
 ## Must not
 

@@ -236,7 +236,7 @@ const CASES: [string, string, string, (text: string) => string][] = [
   ["a must-not that is not a sentence with its own negative", "FORM-048", "pay/SPEC.md", (t) => t.replace("A card number is never stored", "Store a card number")],
   ["a Why row that does not begin with references", "FORM-038", "pay/SPEC.md", (t) => t.replace("| [PAY-001] | A double", "| Charging | A double")],
   ["How to read this spec with other words", "FORM-030", "SPEC.md", (t) => t.replace("In brief:", "In short:")],
-  ["a row that has no ID yet", "FORM-054", "ship/SPEC.md", (t) => t.replace('<a id="SHIP-001"></a>SHIP-001', "?")],
+  ["a row whose first cell is not an ID", "FORM-054", "ship/SPEC.md", (t) => t.replace('<a id="SHIP-001"></a>SHIP-001', "?")],
   ["a row without its anchor", "FORM-054", "ship/SPEC.md", (t) => t.replace('<a id="SHIP-001"></a>', "")],
   ["an ID declared twice", "FORM-055", "pay/SPEC.md", (t) => t.replaceAll("PAY-002", "PAY-001")],
   ["a reference to a row that does not exist", "FORM-061", "pay/SPEC.md", (t) => t.replaceAll("SHOP-001", "SHOP-002")],
@@ -284,18 +284,6 @@ test("the fixer writes anchors, link definitions and references, and nothing els
   assert.equal(readFileSync(join(root, "SPEC.md"), "utf8"), ROOT);
   assert.equal(readFileSync(join(root, "pay/SPEC.md"), "utf8"), PAY);
   assert.deepEqual(fixSpec(root), []);
-});
-
-test("the fixer numbers rows marked ?, after the highest ID the module has ever had", () => {
-  const ship = SHIP.replace("key: SHIP", "key: SHIP\nretired: [SHIP-004]").replace(
-    "\n## Open questions\n\nNone\n",
-    "| ? | An order is packed in a box |\n\n## Must not\n\n| ID | Must not |\n| --- | --- |\n| ? | An order is never sent twice |\n\n## Open questions\n\nNone\n",
-  );
-  const root = write({ ...FILES, "ship/SPEC.md": ship });
-  fixSpec(root);
-  const spec = loadSpec(root);
-  assert.deepEqual(spec.reports, []);
-  assert.deepEqual(spec.modules[2]!.rows.map((row) => row.id), ["SHIP-001", "SHIP-005", "SHIP-N01"]);
 });
 
 test("the fixer writes How to read this spec when the root has none", () => {

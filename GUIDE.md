@@ -86,12 +86,12 @@ Takes payment for an order. A wrong charge costs more than a slow one, so correc
 | Requirements | The columns are `ID`, `Requirement`. Add a `When` column between them for rows that apply only under a condition. Use `###` headings to group tables. |
 | Must not | Write each row as a full sentence that includes the negative: "A card number is never stored", not "Store a card number". Use Must not for things that never happen in any situation. If it applies in one situation only, write a requirement with a `When`. |
 | Why | The first column references one or more rows. The second column gives the reason for them. Why rows are explanation only and add no requirements. Put reasons here, not in the rows they explain. |
-| IDs | The key, a hyphen, then `001` for a requirement, `N01` for a must-not, `S01` for a scenario, `Q01` for an open question, `T01` for a term. Write `?` for a new row and `spec-spec fix` numbers it. Never change or reuse one. When you remove a row, add its ID to `retired`. |
+| IDs | The key, a hyphen, then `001` for a requirement, `N01` for a must-not, `S01` for a scenario, `Q01` for an open question, `T01` for a term. Give a new row the next number after the highest ID of its kind, counting the IDs in `retired`. Never change or reuse an ID. When you remove a row, add its ID to `retired`. |
 | References | An ID or a key in square brackets: `[CART-004]`, `[SHOP]`. Never write an ID bare, except inside code. Each needs a link definition at the end of the file. |
 | Words | No `should`, `may`, `optional` or `recommended` in a requirement or a must-not. Decide it, leave it out, or make it an open question. |
 | Not in a spec | Progress or status of the work, who builds it or how, and secrets. |
 
-Write new rows with `?` for the ID and bracketed references, then run `spec-spec fix`: it numbers the rows and adds the anchors, the link definitions and `references` for you. Run `spec-spec check` after every change.
+Write a new row with its ID and with references in brackets, then run `spec-spec fix`. It adds the anchors, the link definitions and `references` for you, and then validates the spec.
 
 ## Reading a spec
 
@@ -141,7 +141,7 @@ Write new rows with `?` for the ID and bracketed references, then run `spec-spec
 
 ```sh
 spec-spec check          # validate the spec
-spec-spec fix            # assign IDs to new rows, generate anchors and links, then validate
+spec-spec fix            # generate anchors and link definitions, then validate
 spec-spec outline        # print the module tree and the open questions
 spec-spec show PAY       # print every requirement that applies to one module
 spec-spec closure PAY    # list the files needed to work on one module

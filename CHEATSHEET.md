@@ -175,7 +175,7 @@ The root module names the version the spec follows. Nothing changes until you up
 
 ```sh
 spec-spec check          # validate the spec
-spec-spec fix            # assign IDs to new rows, generate anchors and links, then validate
+spec-spec fix            # generate anchors and link definitions, then validate
 spec-spec outline        # print the module tree and the open questions
 spec-spec show PAY       # print every requirement that applies to one module
 spec-spec closure PAY    # list the files needed to work on one module
@@ -207,6 +207,6 @@ Run them from anywhere in your repository. The CLI finds `spec/` itself.
 | `retired: [PAY-007]` | IDs of rows that were removed. They are never used again. |
 | `exhibits/` | Images, schemas and data. An exhibit must be met only to the extent that the row linking to it says so. |
 
-Every requirement, must-not and scenario is a table row. A cell has at most 200 characters. Write `?` as the ID of a new row. `spec-spec fix` assigns the ID and generates the anchors and links.
+Every requirement, must-not and scenario is a table row. A cell has at most 200 characters. Give each new row the next unused ID. `spec-spec fix` generates the anchors and link definitions.
 
 More: the [guide](GUIDE.md), a [worked example](examples/hop/README.md), and the [standard](spec/SPEC.md).

@@ -8,7 +8,7 @@ The CLI supports version 0.1 of the standard. It is not on npm. Install it from 
 
 ```sh
 spec-spec check [dir]          # validate the spec
-spec-spec fix [dir]            # assign IDs to new rows, generate anchors and links, then validate
+spec-spec fix [dir]            # generate anchors and link definitions, then validate
 spec-spec outline [dir]        # print the module tree and the open questions
 spec-spec show <KEY> [dir]     # print every requirement that applies to one module
 spec-spec closure <KEY> [dir]  # list the files needed to work on one module
@@ -36,7 +36,6 @@ Some requirements of the standard need human judgement, for example that no fact
 
 The only command that changes spec files. It:
 
-- assigns an ID to each row whose ID cell is `?`
 - adds the `<a id>` anchor to each row
 - regenerates the link definitions at the end of each file
 - sets `references` in the front matter
