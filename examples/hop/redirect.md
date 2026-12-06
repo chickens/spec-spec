@@ -1,6 +1,10 @@
 ---
 key: REDIRECT
-references: [LINKS, LIMIT, STATS, HOP]
+references:
+  - links.md
+  - rate-limit.md
+  - stats.md
+  - SPEC.md
 ---
 
 # Redirect
@@ -23,9 +27,7 @@ What a visitor gets when they follow a short URL. This is the only part of Hop t
 | Gone page | The page that says a link no longer works | <a id="REDIRECT-gone-page"></a>REDIRECT-gone-page |
 | Not-found page | The page that says there is no such link | <a id="REDIRECT-not-found-page"></a>REDIRECT-not-found-page |
 
-## Requirements
-
-### Responses
+## Responses
 
 | ID | When | Requirement | Example of |
 | --- | --- | --- | --- |
@@ -39,7 +41,9 @@ What a visitor gets when they follow a short URL. This is the only part of Hop t
 | <a id="REDIRECT-mixed-case-request"></a>REDIRECT-mixed-case-request | An active link has the slug `spring-sale`, and a visitor requests `GET /Spring-Sale` | The answer is `302`, with `Location` equal to the target | [REDIRECT-active-302], [LINKS-slug-lower-case] |
 | <a id="REDIRECT-disabled-link-request"></a>REDIRECT-disabled-link-request | A member disables the link with the slug `spring-sale`, and six seconds later a visitor requests `GET /spring-sale` | The answer is `410` and the gone page | [REDIRECT-gone-410], [REDIRECT-state-change-delay] |
 
-### Pages
+A temporary, uncached redirect means every visit reaches Hop, where it can be counted, and a disabled link stops working at once. This is the reason for [REDIRECT-active-302].
+
+## Pages
 
 | ID | When | Requirement | Example of |
 | --- | --- | --- | --- |
@@ -47,7 +51,7 @@ What a visitor gets when they follow a short URL. This is the only part of Hop t
 | <a id="REDIRECT-page-wording"></a>REDIRECT-page-wording | | The gone page and the not-found page each say in one sentence what has happened, and name the company | |
 | <a id="REDIRECT-plain-pages"></a>REDIRECT-plain-pages | | Neither the gone page nor the not-found page contains a script, a resource loaded from elsewhere, or a link other than one to the company's home page | |
 
-### Speed and resilience
+## Speed and resilience
 
 | ID | When | Requirement | Example of |
 | --- | --- | --- | --- |
@@ -59,35 +63,26 @@ What a visitor gets when they follow a short URL. This is the only part of Hop t
 | <a id="REDIRECT-database-down-503"></a>REDIRECT-database-down-503 | Hop cannot reach its database to learn the state of a link | Hop answers `503` with `Retry-After: 5` and no body | |
 | <a id="REDIRECT-database-down-request"></a>REDIRECT-database-down-request | The database cannot be reached, and a visitor requests any short URL | The answer is `503` with `Retry-After: 5`, and no redirect | [REDIRECT-database-down-503], [REDIRECT-no-stale-redirects] |
 
-### Limits
+The count matters to the company and not to the visitor, so a visitor never waits for it. This is the reason for [REDIRECT-counting-never-delays].
+
+## Limits
 
 | ID | When | Requirement | Example of |
 | --- | --- | --- | --- |
-| <a id="REDIRECT-rate-limit-settings"></a>REDIRECT-rate-limit-settings | | Redirect requests are rate limited ([LIMIT]) with `limit` ([LIMIT-limit]) 120, `window` ([LIMIT-window]) 60 and `headers` ([LIMIT-headers]) off | |
+| <a id="REDIRECT-rate-limit-settings"></a>REDIRECT-rate-limit-settings | | Redirect requests are rate limited ([Rate limiting](rate-limit.md)) with `limit` ([LIMIT-limit]) 120, `window` ([LIMIT-window]) 60 and `headers` ([LIMIT-headers]) off | |
 | <a id="REDIRECT-client-address"></a>REDIRECT-client-address | | The client ([LIMIT-client]) of a redirect request is the address of the original client, as the reverse proxy reports it ([HOP-reverse-proxy]) | |
 | <a id="REDIRECT-limited-response"></a>REDIRECT-limited-response | | A redirect request that [LIMIT-refuse-at-limit] refuses is answered with `Cache-Control: no-store` and no body | |
 
-## Why
+A visitor's browser does not use the rate limit headers, so a redirect leaves them out. This is the reason for [REDIRECT-rate-limit-settings].
 
-| Row | Why |
-| --- | --- |
-| [REDIRECT-active-302] | A temporary, uncached redirect means every visit reaches Hop, where it can be counted, and a disabled link stops working at once |
-| [REDIRECT-rate-limit-settings] | A visitor's browser does not use the rate limit headers, so a redirect leaves them out |
-| [REDIRECT-counting-never-delays] | The count matters to the company and not to the visitor, so a visitor never waits for it |
-
-## Open questions
-
-None
-
-[HOP-reverse-proxy]: ../SPEC.md#HOP-reverse-proxy
-[LIMIT]: ../rate-limit/SPEC.md
-[LIMIT-client]: ../rate-limit/SPEC.md#LIMIT-client
-[LIMIT-headers]: ../rate-limit/SPEC.md#LIMIT-headers
-[LIMIT-limit]: ../rate-limit/SPEC.md#LIMIT-limit
-[LIMIT-refuse-at-limit]: ../rate-limit/SPEC.md#LIMIT-refuse-at-limit
-[LIMIT-window]: ../rate-limit/SPEC.md#LIMIT-window
-[LINKS-reserved-slugs]: ../links/SPEC.md#LINKS-reserved-slugs
-[LINKS-slug-lower-case]: ../links/SPEC.md#LINKS-slug-lower-case
+[HOP-reverse-proxy]: SPEC.md#HOP-reverse-proxy
+[LIMIT-client]: rate-limit.md#LIMIT-client
+[LIMIT-headers]: rate-limit.md#LIMIT-headers
+[LIMIT-limit]: rate-limit.md#LIMIT-limit
+[LIMIT-refuse-at-limit]: rate-limit.md#LIMIT-refuse-at-limit
+[LIMIT-window]: rate-limit.md#LIMIT-window
+[LINKS-reserved-slugs]: links.md#LINKS-reserved-slugs
+[LINKS-slug-lower-case]: links.md#LINKS-slug-lower-case
 [REDIRECT-active-302]: #REDIRECT-active-302
 [REDIRECT-counting-never-delays]: #REDIRECT-counting-never-delays
 [REDIRECT-database-down-503]: #REDIRECT-database-down-503
@@ -96,4 +91,4 @@ None
 [REDIRECT-rate-limit-settings]: #REDIRECT-rate-limit-settings
 [REDIRECT-redirect-request]: #REDIRECT-redirect-request
 [REDIRECT-state-change-delay]: #REDIRECT-state-change-delay
-[STATS-visit-definition]: ../stats/SPEC.md#STATS-visit-definition
+[STATS-visit-definition]: stats.md#STATS-visit-definition

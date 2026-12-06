@@ -24,9 +24,7 @@ Caps how many requests one client can make to a protected surface in a period of
 | `client` | A setting: the rule by which a request is attributed to a client, which each protected surface sets | <a id="LIMIT-client"></a>LIMIT-client |
 | `headers` | A setting: whether responses carry the headers of [LIMIT-remaining-header] and [LIMIT-reset-header], which is on unless a protected surface turns it off | <a id="LIMIT-headers"></a>LIMIT-headers |
 
-## Requirements
-
-### Counting and refusing
+## Counting and refusing
 
 The limiter keeps a count for each client. Once the count reaches `limit`, it refuses that client's requests until enough earlier requests are more than `window` seconds old.
 
@@ -46,7 +44,7 @@ HTTP/1.1 429 Too Many Requests
 Retry-After: 30
 ```
 
-### Accuracy
+## Accuracy
 
 A limiter can count every request exactly, or estimate the count to save memory. These rows give the error an estimate can have.
 
@@ -56,7 +54,9 @@ A limiter can count every request exactly, or estimate the count to save memory.
 | <a id="LIMIT-lower-bound"></a>LIMIT-lower-bound | | No client is refused while its true count is below 0.9 times `limit` | |
 | <a id="LIMIT-forget-clients"></a>LIMIT-forget-clients | | What the limiter knows about a client is discarded no later than two windows after that client's last request | |
 
-### Headers
+An approximate count can be kept in memory, which is cheap. This is the reason for [LIMIT-upper-bound] and [LIMIT-lower-bound].
+
+## Headers
 
 With `limit` at 3 and `headers` on, the second request from a client in a window is answered with headers like these:
 
@@ -71,22 +71,13 @@ RateLimit-Reset: 42
 | <a id="LIMIT-remaining-header"></a>LIMIT-remaining-header | `headers` is on | Every response, accepted or refused, carries `RateLimit-Remaining`, the requests the client has left in the window | |
 | <a id="LIMIT-reset-header"></a>LIMIT-reset-header | `headers` is on | Every response, accepted or refused, carries `RateLimit-Reset`, the seconds until the count next falls | |
 
-### Failure
+## Failure
 
 | ID | When | Requirement | Example of |
 | --- | --- | --- | --- |
 | <a id="LIMIT-fail-open"></a>LIMIT-fail-open | The limiter itself fails | Requests are let through and the failure is logged | |
 
-## Why
-
-| Row | Why |
-| --- | --- |
-| [LIMIT-upper-bound], [LIMIT-lower-bound] | An approximate count can be kept in memory, which is cheap |
-| [LIMIT-fail-open] | When the limiter fails, letting requests through does less harm than refusing them all |
-
-## Open questions
-
-None
+When the limiter fails, letting requests through does less harm than refusing them all. This is the reason for [LIMIT-fail-open].
 
 [LIMIT-counts-per-client]: #LIMIT-counts-per-client
 [LIMIT-fail-open]: #LIMIT-fail-open

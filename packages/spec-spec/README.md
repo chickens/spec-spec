@@ -11,10 +11,10 @@ spec-spec check [dir]          # validate the spec
 spec-spec format [dir]         # write anchors and link definitions into the spec files, then validate
 spec-spec show <KEY> [dir]     # print every requirement that applies to one module
 spec-spec coverage <path>...   # list each row with the places in the code and tests that cite it
-spec-spec build <out> [dir]    # write the whole spec into <out> as one Markdown file, plus its exhibits
+spec-spec build <out> [dir]    # write the whole spec into <out> as one Markdown file, plus the files it links to
 ```
 
-`dir` is the directory that contains the root `SPEC.md`. If you omit it, the CLI looks in the current directory, then in `./spec`, then in each parent directory.
+`dir` is the spec folder: the directory that contains the root, `SPEC.md`. If you omit it, the CLI looks in the current directory, then in `./spec`, then in each parent directory.
 
 Exit codes: 0 on success, 1 if the command found a problem in the spec, 2 if it could not run.
 
@@ -23,8 +23,12 @@ Exit codes: 0 on success, 1 if the command found a problem in the spec, 2 if it 
 Prints one line per error. Each line has the file, the line number, a message and the ID of the requirement in the standard that the spec breaks:
 
 ```text
-pay/SPEC.md:18: [SHIP-gift-wrap] leads nowhere: SHIP declares no such ID [FORM-reference-exists]
+payments.md:18: [SHIP-gift-wrap] leads nowhere: SHIP declares no such ID [FORM-reference-exists]
+payments.md:1: `references` does not list shipping.md, whose rows the body references: add it, or run spec-spec format [FORM-references-field]
+payments.md:31: the link to ../src/charge.ts leads outside the spec folder, and `allow` in the root does not list a directory that holds it [FORM-path-allowed]
 ```
+
+`check` treats `references` as a list of imports. A file can reference its own rows and the rows of the modules it lists, and nothing else. It also checks every path in the spec: links, link definitions and `references`. A path must lead to a file that exists inside the spec folder, or under a directory that the root lists in `allow`.
 
 With `--since <ref>`, `check` also compares the spec with the same spec at that git revision. It fails if a row was removed and its ID was not added to `retired`:
 
@@ -40,14 +44,14 @@ The only command that changes spec files. It:
 
 - adds the `<a id>` anchor to each row
 - regenerates the link definitions at the end of each file
-- sets `references` in the front matter
+- sets `references` in the front matter, as paths to the modules whose rows the body references
 - writes the `How to read this spec` section in the root module
 
 It never changes the text of a row or an existing ID. It runs `check` when it finishes.
 
 ### show
 
-Prints what a builder needs for one module: the module's own rows, the rows of its parent modules, the Scope that applies, and the text of each row it references.
+Prints what a builder needs for one module: the module's own rows, the root's rows, the Scope that applies, and the text of each row it references.
 
 ### coverage
 
@@ -67,7 +71,7 @@ It exits 1 if a file cites a row that does not exist, is retired, or is in a dra
 
 ### build
 
-Writes the whole spec into one file, `<out>/SPEC.md`, and copies the exhibits next to it. References become links within that file. It refuses to run if `check` reports errors.
+Writes the whole spec into one file, `<out>/SPEC.md`, and copies the files that the spec links to next to it. A file from outside the spec folder goes under `outside/`. References, and links to modules, become links within that file. It refuses to run if `check` reports errors.
 
 ## As a library
 

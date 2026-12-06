@@ -1,6 +1,10 @@
 ---
 key: STATS
-references: [REDIRECT, API, DASHBOARD, HOP]
+references:
+  - redirect.md
+  - SPEC.md
+  - manage/api.md
+  - manage/dashboard.md
 ---
 
 # Analytics
@@ -20,9 +24,7 @@ Tells members how much their links are used, and nothing about who used them. Th
 | --- | --- | --- |
 | Day | A UTC calendar day | <a id="STATS-day"></a>STATS-day |
 
-## Requirements
-
-### Counting
+## Counting
 
 | ID | When | Requirement | Example of |
 | --- | --- | --- | --- |
@@ -36,7 +38,13 @@ Tells members how much their links are used, and nothing about who used them. Th
 | <a id="STATS-no-double-count"></a>STATS-no-double-count | | A visit is never counted twice | |
 | <a id="STATS-no-bot-request-data"></a>STATS-no-bot-request-data | | Hop keeps nothing about a request that it examined to recognise an automated agent ([HOP-no-visitor-data]) | |
 
-### Reading the counts
+Counts that include crawlers say nothing about whether a link is working for the company. This is the reason for [STATS-no-bots].
+
+| ID | Question | Until decided |
+| --- | --- | --- |
+| <a id="STATS-referrer"></a>STATS-referrer | Is the site that a visit came from recorded, as a host name only? | Nothing about where a visit came from is recorded |
+
+## Reading the counts
 
 | ID | When | Requirement | Example of |
 | --- | --- | --- | --- |
@@ -44,21 +52,12 @@ Tells members how much their links are used, and nothing about who used them. Th
 | <a id="STATS-every-day-listed"></a>STATS-every-day-listed | | The answer has one entry for each day of the range asked for, including the days with no visits | |
 | <a id="STATS-default-range"></a>STATS-default-range | | Unless both its first and its last day are given, the range is the 30 days that end with the current day | |
 
-## Why
-
-| Row | Why |
-| --- | --- |
-| [STATS-no-bots] | Counts that include crawlers say nothing about whether a link is working for the company |
-
-## Open questions
-
 | ID | Question | Until decided |
 | --- | --- | --- |
-| <a id="STATS-referrer"></a>STATS-referrer | Is the site that a visit came from recorded, as a host name only? | Nothing about where a visit came from is recorded |
 | <a id="STATS-export-counts"></a>STATS-export-counts | Can members export counts as a file? | No export is built |
 
-[API-see-link]: ../manage/api/SPEC.md#API-see-link
-[DASHBOARD-visits-shown]: ../manage/dashboard/SPEC.md#DASHBOARD-visits-shown
-[HOP-no-visitor-data]: ../SPEC.md#HOP-no-visitor-data
-[REDIRECT-active-302]: ../redirect/SPEC.md#REDIRECT-active-302
+[API-see-link]: manage/api.md#API-see-link
+[DASHBOARD-visits-shown]: manage/dashboard.md#DASHBOARD-visits-shown
+[HOP-no-visitor-data]: SPEC.md#HOP-no-visitor-data
+[REDIRECT-active-302]: redirect.md#REDIRECT-active-302
 [STATS-no-bots]: #STATS-no-bots

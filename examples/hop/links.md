@@ -14,9 +14,7 @@ What a link is, and the rules every link obeys, whichever part of Hop creates or
 | Covers | The fields and states of a link, and which slugs and targets are accepted |
 | Leaves | How a slug is generated, within [LINKS-generated-slug-length], [LINKS-generated-slug-characters] and [LINKS-generated-slug-unguessable] |
 
-## Requirements
-
-### Fields
+## Fields
 
 | ID | When | Requirement | Example of |
 | --- | --- | --- | --- |
@@ -28,7 +26,7 @@ What a link is, and the rules every link obeys, whichever part of Hop creates or
 | <a id="LINKS-disabled-field"></a>LINKS-disabled-field | | A link has a `disabled`: yes or no, whether a member has switched the link off | |
 | <a id="LINKS-no-other-fields"></a>LINKS-no-other-fields | | A link has no field other than `slug`, `target`, `owner`, `created_at`, `expires_at` and `disabled` | |
 
-### States
+## States
 
 | ID | When | Requirement | Example of |
 | --- | --- | --- | --- |
@@ -37,7 +35,7 @@ What a link is, and the rules every link obeys, whichever part of Hop creates or
 | <a id="LINKS-active-state"></a>LINKS-active-state | The link is neither disabled nor expired | The link is active | |
 | <a id="LINKS-enable-after-expiry"></a>LINKS-enable-after-expiry | A member enables a link that was disabled, after its `expires_at` has passed | The link is expired | [LINKS-expired-state] |
 
-### Slugs
+## Slugs
 
 | ID | When | Requirement | Example of |
 | --- | --- | --- | --- |
@@ -45,7 +43,7 @@ What a link is, and the rules every link obeys, whichever part of Hop creates or
 | <a id="LINKS-slug-characters"></a>LINKS-slug-characters | | A slug uses only the letters `a` to `z`, the digits `0` to `9` and the hyphen | |
 | <a id="LINKS-slug-hyphens"></a>LINKS-slug-hyphens | | A slug neither starts nor ends with a hyphen | |
 | <a id="LINKS-slug-lower-case"></a>LINKS-slug-lower-case | | A slug supplied in upper or mixed case is put into lower case before anything else is done with it | |
-| <a id="LINKS-reserved-slugs"></a>LINKS-reserved-slugs | | A slug listed in [reserved-slugs.txt](exhibits/reserved-slugs.txt), which has one slug to a line and is used exactly as it stands, is never given to a link | |
+| <a id="LINKS-reserved-slugs"></a>LINKS-reserved-slugs | | A slug listed in [reserved-slugs.txt](assets/reserved-slugs.txt), which has one slug to a line and is used exactly as it stands, is never given to a link | |
 | <a id="LINKS-slug-unique"></a>LINKS-slug-unique | | A slug, once given to a link, is never given to another | |
 | <a id="LINKS-generated-slug"></a>LINKS-generated-slug | | When a member supplies no slug, Hop generates one | |
 | <a id="LINKS-generated-slug-length"></a>LINKS-generated-slug-length | | A generated slug is 6 to 8 characters long | |
@@ -54,7 +52,11 @@ What a link is, and the rules every link obeys, whichever part of Hop creates or
 | <a id="LINKS-slug-never-changes"></a>LINKS-slug-never-changes | | The slug of a link never changes | |
 | <a id="LINKS-mixed-case-slug"></a>LINKS-mixed-case-slug | No link has the slug `spring-sale`, and a member supplies the slug `Spring-Sale` | The link has the slug `spring-sale` | [LINKS-slug-lower-case] |
 
-### Targets
+A short URL that is already in print keeps its target or stops working, and never leads somewhere else. This is the reason for [LINKS-slug-unique] and [LINKS-never-deleted].
+
+A generated slug is read aloud and typed in from print, where these characters are mistaken for each other. This is the reason for [LINKS-generated-slug-characters].
+
+## Targets
 
 | ID | When | Requirement | Example of |
 | --- | --- | --- | --- |
@@ -64,28 +66,20 @@ What a link is, and the rules every link obeys, whichever part of Hop creates or
 | <a id="LINKS-target-not-hop"></a>LINKS-target-not-hop | | A target whose host is the host of the base URL, compared without regard to case, is refused | |
 | <a id="LINKS-target-not-localhost"></a>LINKS-target-not-localhost | | A target whose host is `localhost`, in any mix of case, is refused | |
 | <a id="LINKS-target-not-private-ip"></a>LINKS-target-not-private-ip | | A target whose host is a literal IP address in `127.0.0.0/8`, `::1`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, `fc00::/7` or `fe80::/10` is refused | |
-| <a id="LINKS-target-cases"></a>LINKS-target-cases | | With the base URL `https://go.example.com`, each row of [target-cases.csv](exhibits/target-cases.csv) holds: the `input` is accepted or refused as `outcome` says, and stored as `stored` gives it | |
+| <a id="LINKS-target-cases"></a>LINKS-target-cases | | With the base URL `https://go.example.com`, each row of [target-cases.csv](assets/target-cases.csv) holds: the `input` is accepted or refused as `outcome` says, and stored as `stored` gives it | |
 | <a id="LINKS-target-cases-rule-column"></a>LINKS-target-cases-rule-column | | The `rule` column of `target-cases.csv` names the row that each case illustrates, and binds nothing | |
 
-### Lifetime
-
-| ID | When | Requirement | Example of |
-| --- | --- | --- | --- |
-| <a id="LINKS-never-deleted"></a>LINKS-never-deleted | | A link is never deleted | |
-
-## Why
-
-| Row | Why |
-| --- | --- |
-| [LINKS-slug-unique], [LINKS-never-deleted] | A short URL that is already in print keeps its target or stops working, and never leads somewhere else |
-| [LINKS-generated-slug-characters] | A generated slug is read aloud and typed in from print, where these characters are mistaken for each other |
-| [LINKS-target-not-hop] | A target on Hop's own host would redirect in a loop |
-
-## Open questions
+A target on Hop's own host would redirect in a loop. This is the reason for [LINKS-target-not-hop].
 
 | ID | Question | Until decided |
 | --- | --- | --- |
 | <a id="LINKS-change-target"></a>LINKS-change-target | Can a member change the target of an existing link? | A target cannot be changed once its link has been created |
+
+## Lifetime
+
+| ID | When | Requirement | Example of |
+| --- | --- | --- | --- |
+| <a id="LINKS-never-deleted"></a>LINKS-never-deleted | | A link is never deleted | |
 
 [LINKS-expired-state]: #LINKS-expired-state
 [LINKS-generated-slug-characters]: #LINKS-generated-slug-characters

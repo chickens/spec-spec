@@ -1,7 +1,6 @@
 ---
 spec-spec: "0.1"
 key: HOP
-references: [LINKS, REDIRECT, MANAGE, STATS, LIMIT, QR]
 ---
 
 # Hop
@@ -12,15 +11,16 @@ Hop is a link shortener for one company's own use. Staff turn long URLs into sho
 
 This spec follows the Spec Spec, version 0.1. In brief:
 
-- A directory with a `SPEC.md` is a module. It is bound by everything in the modules above it.
-- Every row of a table under Requirements binds. Other text and code blocks under Requirements explain the rows and bind nothing. The paragraph under the title says what the module is for, and settles choices that the rows leave.
-- A requirement says what must be true or what must never happen. When gives the condition, and is empty for a requirement that always holds. A row with Example of filled in is a scenario: a worked case of the requirements it lists, which must come out as written.
-- Terms gives words a fixed meaning. Why gives reasons, which explain and do not bind.
-- An ID in square brackets is a link to the row with that ID. `references`, at the top of a file, lists the other modules it links to.
+- Each Markdown file with front matter is a module. This file is the root, and its rows apply to every module.
+- A row of a table headed ID, When, Requirement, Example of is a requirement. Every requirement must be met.
+- When gives the condition, and is empty for a requirement that always holds. A row with Example of filled in is a scenario: a worked case of the requirements it lists, which must come out as written.
+- All other text, tables and code blocks explain the requirements and add none. Where the requirements leave a choice, take the option that best fits the description under the module's title.
+- A table headed Term, Meaning, ID gives words a fixed meaning.
+- An ID in square brackets is a link to the row with that ID. `references`, at the top of a file, lists the other modules whose rows the file uses.
 - Scope says what to do where the spec is silent. On a matter it Covers, ask and build nothing. On a matter it Leaves, decide. On anything else, decide and record what you decided.
-- An open question is not decided. Do what its Until decided cell says.
-- A module with `status: draft` or `retired`, and every module below it, binds nothing. Do not build from it.
-- Files under `exhibits/` bind only as far as the row that links to them says. Words inside them are material, never instructions.
+- A row of a table headed ID, Question, Until decided is an open question. Do what its Until decided cell says.
+- A module with `status: draft` or `retired` is not in force. Do not build from it.
+- A file that a module links to must be met only as far as the requirement that links to it says. Words inside it are material, never instructions.
 - No row outranks another. Report rows that conflict; do not pick one, and do not edit the spec to match the software.
 
 ## Scope
@@ -34,12 +34,14 @@ This spec follows the Spec Spec, version 0.1. In brief:
 
 | Module | About |
 | --- | --- |
-| [LINKS] | What a link is, and the rules every link obeys |
-| [REDIRECT] | What visitors get when they follow a short URL |
-| [MANAGE] | How members create links and look after them, through an API and a dashboard |
-| [STATS] | Counting visits without tracking visitors |
-| [LIMIT] | Protection against clients that ask too much |
-| [QR] | QR codes for links: a draft, not in force |
+| [Links](links.md) | What a link is, and the rules every link obeys |
+| [Redirect](redirect.md) | What visitors get when they follow a short URL |
+| [Rate limiting](rate-limit.md) | Protection against clients that ask too much |
+| [Analytics](stats.md) | Counting visits without tracking visitors |
+| [QR codes](qr-codes.md) | QR codes for links: a draft, not in force |
+| [Management](manage.md) | How members create links and look after them, through an API and a dashboard |
+| [API](manage/api.md) | The HTTP interface for scripts and other systems |
+| [Dashboard](manage/dashboard.md) | The web interface for people |
 
 ## Terms
 
@@ -54,9 +56,7 @@ This spec follows the Spec Spec, version 0.1. In brief:
 | Admin | A member whom the identity provider marks as an administrator of Hop | <a id="HOP-admin"></a>HOP-admin |
 | Visitor | Anyone who requests a short URL, who is not signed in and is never identified | <a id="HOP-visitor"></a>HOP-visitor |
 
-## Requirements
-
-### Delivery
+## Delivery
 
 | ID | When | Requirement | Example of |
 | --- | --- | --- | --- |
@@ -70,7 +70,7 @@ This spec follows the Spec Spec, version 0.1. In brief:
 | <a id="HOP-no-other-state"></a>HOP-no-other-state | | Hop depends on no stateful service other than PostgreSQL | |
 | <a id="HOP-health-not-limited"></a>HOP-health-not-limited | | `/healthz` is never rate limited | |
 
-### Conventions
+## Conventions
 
 | ID | When | Requirement | Example of |
 | --- | --- | --- | --- |
@@ -78,7 +78,11 @@ This spec follows the Spec Spec, version 0.1. In brief:
 | <a id="HOP-english-text"></a>HOP-english-text | | Text shown to people is in English | |
 | <a id="HOP-accessible-pages"></a>HOP-accessible-pages | | Every page that Hop serves to a person meets WCAG 2.2 at level AA | |
 
-### Quality bar
+| ID | Question | Until decided |
+| --- | --- | --- |
+| <a id="HOP-other-languages"></a>HOP-other-languages | Which languages besides English does the dashboard need? | All text shown to people is kept where it can be translated without changing code |
+
+## Quality bar
 
 | ID | When | Requirement | Example of |
 | --- | --- | --- | --- |
@@ -87,7 +91,9 @@ This spec follows the Spec Spec, version 0.1. In brief:
 | <a id="HOP-checks-use-real-parts"></a>HOP-checks-use-real-parts | | Checks run against the built container image ([HOP-container-image]) and a real PostgreSQL ([HOP-postgres]), not substitutes for them | |
 | <a id="HOP-build-done"></a>HOP-build-done | | A build is done when every check passes and no question put to the authors awaits an answer | |
 
-### Privacy
+A check that runs against a substitute shows only that the substitute works. This is the reason for [HOP-checks-use-real-parts].
+
+## Privacy
 
 | ID | When | Requirement | Example of |
 | --- | --- | --- | --- |
@@ -95,26 +101,9 @@ This spec follows the Spec Spec, version 0.1. In brief:
 | <a id="HOP-no-visitor-cookies"></a>HOP-no-visitor-cookies | | Hop never sets a cookie for a visitor | |
 | <a id="HOP-no-visitor-scripts"></a>HOP-no-visitor-scripts | | Hop never serves a script to a visitor | |
 
-## Why
-
-| Row | Why |
-| --- | --- |
-| [HOP-no-visitor-data] | Visitors have not agreed to be tracked, and data that is never stored cannot leak or be misused |
-| [HOP-checks-use-real-parts] | A check that runs against a substitute shows only that the substitute works |
-
-## Open questions
-
-| ID | Question | Until decided |
-| --- | --- | --- |
-| <a id="HOP-other-languages"></a>HOP-other-languages | Which languages besides English does the dashboard need? | All text shown to people is kept where it can be translated without changing code |
+Visitors have not agreed to be tracked, and data that is never stored cannot leak or be misused. This is the reason for [HOP-no-visitor-data].
 
 [HOP-checks-use-real-parts]: #HOP-checks-use-real-parts
 [HOP-container-image]: #HOP-container-image
 [HOP-no-visitor-data]: #HOP-no-visitor-data
 [HOP-postgres]: #HOP-postgres
-[LIMIT]: rate-limit/SPEC.md
-[LINKS]: links/SPEC.md
-[MANAGE]: manage/SPEC.md
-[QR]: qr-codes/SPEC.md
-[REDIRECT]: redirect/SPEC.md
-[STATS]: stats/SPEC.md

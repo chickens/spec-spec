@@ -1,6 +1,10 @@
 ---
 key: DASHBOARD
-references: [MANAGE, STATS, LINKS, HOP]
+references:
+  - ../manage.md
+  - ../stats.md
+  - ../links.md
+  - ../SPEC.md
 ---
 
 # Dashboard
@@ -14,14 +18,12 @@ The web interface, served at `/app/`, where members create links and look after 
 | Covers | What the dashboard offers, what its first screen contains, and what it shows about a link |
 | Leaves | The visual design, the wording, and how the details of each control work |
 
-## Requirements
-
-### What it offers
+## What it offers
 
 | ID | When | Requirement | Example of |
 | --- | --- | --- | --- |
 | <a id="DASHBOARD-every-operation"></a>DASHBOARD-every-operation | | The dashboard offers every management operation: [MANAGE-create-link], [MANAGE-find-links], [MANAGE-see-link], [MANAGE-disable-enable] and [MANAGE-set-expiry] | |
-| <a id="DASHBOARD-link-list-first"></a>DASHBOARD-link-list-first | | The first screen after signing in is the list of links, laid out as the wireframe [link-list.svg](exhibits/link-list.svg) shows | |
+| <a id="DASHBOARD-link-list-first"></a>DASHBOARD-link-list-first | | The first screen after signing in is the list of links, laid out as the wireframe [link-list.svg](../assets/link-list.svg) shows | |
 | <a id="DASHBOARD-wireframe-regions"></a>DASHBOARD-wireframe-regions | | The wireframe `link-list.svg` binds in the four regions it marks A to D, in what each region holds, and in their order from top to bottom | |
 | <a id="DASHBOARD-wireframe-not-binding"></a>DASHBOARD-wireframe-not-binding | | The proportions, typography, colours and sample wording of the wireframe `link-list.svg` bind nothing | |
 | <a id="DASHBOARD-create-form-fields"></a>DASHBOARD-create-form-fields | | Creating a link asks for the target, and shows the fields for a slug and an expiry only when the member asks for them | |
@@ -34,7 +36,9 @@ The web interface, served at `/app/`, where members create links and look after 
 | <a id="DASHBOARD-keyboard-only"></a>DASHBOARD-keyboard-only | | The dashboard can be used with a keyboard alone | |
 | <a id="DASHBOARD-no-other-changes"></a>DASHBOARD-no-other-changes | | The dashboard offers nothing that changes a link and is not a management operation ([MANAGE-no-other-changes]) | |
 
-### How it feels
+Most links need only a target, and fields that are rarely used slow everyone down. This is the reason for [DASHBOARD-create-form-fields].
+
+## How it feels
 
 | ID | When | Requirement | Example of |
 | --- | --- | --- | --- |
@@ -43,27 +47,18 @@ The web interface, served at `/app/`, where members create links and look after 
 | <a id="DASHBOARD-fast-feedback"></a>DASHBOARD-fast-feedback | | Every action shows its result within 100 milliseconds of the member acting | |
 | <a id="DASHBOARD-no-colour-only-state"></a>DASHBOARD-no-colour-only-state | | The state of a link is never shown by colour alone | |
 
-## Why
-
-| Row | Why |
-| --- | --- |
-| [DASHBOARD-first-link-in-one-minute] | Members open the dashboard only a few times a month, so nobody can be expected to remember how it works |
-| [DASHBOARD-create-form-fields] | Most links need only a target, and fields that are rarely used slow everyone down |
-
-## Open questions
-
-None
+Members open the dashboard only a few times a month, so nobody can be expected to remember how it works. This is the reason for [DASHBOARD-first-link-in-one-minute].
 
 [DASHBOARD-create-form-fields]: #DASHBOARD-create-form-fields
 [DASHBOARD-first-link-in-one-minute]: #DASHBOARD-first-link-in-one-minute
-[HOP-human-judged-rows]: ../../SPEC.md#HOP-human-judged-rows
-[LINKS-active-state]: ../../links/SPEC.md#LINKS-active-state
-[LINKS-disabled-state]: ../../links/SPEC.md#LINKS-disabled-state
-[LINKS-expired-state]: ../../links/SPEC.md#LINKS-expired-state
-[MANAGE-create-link]: ../SPEC.md#MANAGE-create-link
-[MANAGE-disable-enable]: ../SPEC.md#MANAGE-disable-enable
-[MANAGE-find-links]: ../SPEC.md#MANAGE-find-links
-[MANAGE-no-other-changes]: ../SPEC.md#MANAGE-no-other-changes
-[MANAGE-see-link]: ../SPEC.md#MANAGE-see-link
-[MANAGE-set-expiry]: ../SPEC.md#MANAGE-set-expiry
-[STATS-visits-per-day]: ../../stats/SPEC.md#STATS-visits-per-day
+[HOP-human-judged-rows]: ../SPEC.md#HOP-human-judged-rows
+[LINKS-active-state]: ../links.md#LINKS-active-state
+[LINKS-disabled-state]: ../links.md#LINKS-disabled-state
+[LINKS-expired-state]: ../links.md#LINKS-expired-state
+[MANAGE-create-link]: ../manage.md#MANAGE-create-link
+[MANAGE-disable-enable]: ../manage.md#MANAGE-disable-enable
+[MANAGE-find-links]: ../manage.md#MANAGE-find-links
+[MANAGE-no-other-changes]: ../manage.md#MANAGE-no-other-changes
+[MANAGE-see-link]: ../manage.md#MANAGE-see-link
+[MANAGE-set-expiry]: ../manage.md#MANAGE-set-expiry
+[STATS-visits-per-day]: ../stats.md#STATS-visits-per-day

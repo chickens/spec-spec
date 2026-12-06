@@ -65,7 +65,7 @@ When the sketch is right: `Add it to the spec as draft modules.` A draft module 
 
 ```text
 Write a spec for this codebase in spec/. Follow "Writing a spec for software
-that already exists" in the guide. First show me the module tree, with descriptions
+that already exists" in the guide. First show me the list of modules, with descriptions
 only, and wait. Then take <area> first: write rows for what is plainly
 intended. Where you cannot tell whether a behaviour is intended, write an open question
 that leaves the behaviour as it is. Change no code. Finish with the open
@@ -127,8 +127,8 @@ Review the changes to spec/ on <branch>. Follow "Changing a spec" in the guide.
 Run `spec-spec check --since <main>`, which fails if a removed row was not retired.
 Go row by row: added, removed, reworded. Point out small edits that change the
 requirements: a status, a Scope row, a reworded row that kept its ID, an open question
-that became a requirement. For each, say which modules
-are below it and which rows reference it. Run `spec-spec check`.
+that became a requirement. For each, say which rows
+reference it. Run `spec-spec check`.
 ```
 
 ### Answer the open questions
@@ -137,7 +137,7 @@ are below it and which rows reference it. Run `spec-spec check`.
 List the open questions in spec/ and take me through them, one at a
 time: what is undecided, the options, and what each would mean for the
 software. When I decide, write the decision as requirements, with my reason
-under Why, remove the question, and retire its ID.
+in the text beside them, remove the question, and retire its ID.
 ```
 
 ### Keep what the agent decided
@@ -183,7 +183,7 @@ spec-spec check --since main   # also fail if a row removed since main is not in
 spec-spec format         # write anchors and link definitions into the spec files, then validate
 spec-spec show PAY       # print every requirement that applies to one module
 spec-spec coverage src   # list each row with the places in the code and tests that cite it
-spec-spec build out      # write the whole spec as one Markdown file, plus its exhibits
+spec-spec build out      # write the whole spec as one Markdown file, plus the files it links to
 ```
 
 Run them from anywhere in your repository. The CLI finds `spec/` itself.
@@ -192,21 +192,22 @@ Run them from anywhere in your repository. The CLI finds `spec/` itself.
 
 | You write | It means |
 | --- | --- |
-| A directory with a `SPEC.md` | A module: one area of the product. The requirements of the modules above it also apply to it. |
+| A Markdown file in `spec/` that begins with front matter | A module: one area of the product. `SPEC.md` is the root, and its requirements apply to every module. |
 | `key: PAY` | The module's key, a short word. Every ID in the module starts with it. |
-| `references: [SHOP, CART]` | The other modules this file references, like imports at the top of a source file. |
+| `references:` with a list of paths | The other modules whose rows this file uses, like imports at the top of a source file. |
 | The paragraph under the `#` title | The description: what the module is for. The agent uses it to make choices that the rows do not cover. |
 | `## Scope`, with `Covers` and `Leaves` | What the agent does when the spec does not answer a question. Under `Covers`: ask you. Under `Leaves`: decide. Otherwise: decide and record the decision. |
-| `## Terms`, row `PAY-charge` | A word with a fixed meaning in this module and the ones below it. |
-| `## Requirements`, row `PAY-charged-once` | Something that must be true. The columns are `ID`, `When`, `Requirement`, `Example of`. `When` gives the condition, and is empty if the row always applies. |
-| Text and code blocks under `## Requirements` | Explanation and examples. They add no requirements. |
-| `## Why` | The reason for a requirement. It is explanation only and adds no requirements. |
+| A `##` section with a name you choose | One subject. It holds the text, examples, tables and requirements for that subject. |
+| A table headed `ID`, `When`, `Requirement`, `Example of` | Requirements. Each row is something that must be true. `When` gives the condition, and is empty if the row always applies. |
 | A row with `Example of` filled in, such as `PAY-double-payment` | A scenario: a concrete test case. `When` gives the case, `Requirement` gives the result, and `Example of` references the rows it tests. |
-| `## Open questions`, row `PAY-refunds` | Undecided. The agent does what `Until decided` says. |
-| `[CART-order-total]` | A reference, and a link, to that row. `[CART]` references a module. |
+| A table headed `Term`, `Meaning`, `ID` | Terms. Each row gives a word a fixed meaning. |
+| A table headed `ID`, `Question`, `Until decided` | Open questions. The agent does what `Until decided` says. |
+| Any other text, table or code block | Explanation, examples and reasons. They add no requirements. |
+| `[CART-order-total]` | A reference, and a link, to that row. |
 | `status: draft` | Not in force. Nothing in it is built. |
 | `retired: [PAY-gift-cards]` | IDs of rows that were removed. They are never used again. |
-| `exhibits/` | Images, schemas and data. An exhibit must be met only to the extent that the row linking to it says so. |
+| `assets/` | Images, schemas and data. A file must be met only to the extent that the requirement linking to it says so. |
+| `allow:` in the root, with a list of directories | Directories outside `spec/` that the spec can link to. Without it, a link that leaves `spec/` is an error, so the spec cannot depend on the code. |
 
 Every requirement and scenario is a table row. A cell has at most 200 characters. Give each new row an ID of its own, such as `PAY-charged-once`. `spec-spec format` generates the anchors and link definitions.
 

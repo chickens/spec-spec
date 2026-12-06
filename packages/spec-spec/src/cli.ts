@@ -18,10 +18,11 @@ Usage:
   spec-spec coverage <path>...   List each row with the places in the code and
                                  tests that cite it
   spec-spec build <out> [dir]    Write the whole spec into the directory <out> as
-                                 one Markdown file, with its exhibits beside it
+                                 one Markdown file, with the files it links to
 
-  dir is the directory of the spec's root module. Without it, spec-spec looks
-  in the current directory, then in ./spec, then in the directories above.
+  dir is the spec folder, which holds the root module, SPEC.md. Without it,
+  spec-spec looks in the current directory, then in ./spec, then in the
+  directories above.
 
 Options:
   --since <ref>  With check: also fail if a row removed since that git revision
@@ -54,8 +55,9 @@ function check(root: string, since?: string): number {
       failures++;
     }
   }
-  const rows = spec.modules.reduce((sum, module) => sum + module.rows.length, 0);
-  write(`${spec.modules.length} modules, ${rows} rows: ${failures === 0 ? "no failures" : failures === 1 ? "1 failure" : `${failures} failures`}`);
+  const all = spec.modules.flatMap((module) => module.rows);
+  const open = all.filter((row) => row.kind === "question").length;
+  write(`${spec.modules.length} modules, ${all.length} rows, ${open} open ${open === 1 ? "question" : "questions"}: ${failures === 0 ? "no failures" : failures === 1 ? "1 failure" : `${failures} failures`}`);
   return failures > 0 ? 1 : 0;
 }
 
@@ -137,7 +139,7 @@ function main(argv: string[]): number {
       if (!rest[0]) throw new UsageError("build needs a directory to write to");
       const spec = loadSpec(root(1));
       const others = buildSpec(spec, rest[0]).length - 1;
-      write(`built ${spec.modules.length} modules into ${join(rest[0], "SPEC.md")}${others > 0 ? ", with their exhibits beside it" : ""}`);
+      write(`built ${spec.modules.length} modules into ${join(rest[0], "SPEC.md")}${others > 0 ? ", with the files it links to" : ""}`);
       return 0;
     }
     default:

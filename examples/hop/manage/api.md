@@ -1,6 +1,10 @@
 ---
 key: API
-references: [MANAGE, LINKS, LIMIT, HOP]
+references:
+  - ../manage.md
+  - ../links.md
+  - ../rate-limit.md
+  - ../SPEC.md
 ---
 
 # API
@@ -18,13 +22,11 @@ Lets scripts and other systems carry out the management operations over HTTP. Ot
 
 | Term | Meaning | ID |
 | --- | --- | --- |
-| Contract | The OpenAPI 3.1 document [openapi.yaml](exhibits/openapi.yaml), whose `summary` and `description` texts explain and do not bind | <a id="API-contract"></a>API-contract |
+| Contract | The OpenAPI 3.1 document [openapi.yaml](../assets/openapi.yaml), whose `summary` and `description` texts explain and do not bind | <a id="API-contract"></a>API-contract |
 | Problem | A response body in the form that RFC 9457 defines | <a id="API-problem"></a>API-problem |
 | Client | The party whose requests are counted together for rate limiting | <a id="API-client"></a>API-client |
 
-## Requirements
-
-### Contract
+## Contract
 
 | ID | When | Requirement | Example of |
 | --- | --- | --- | --- |
@@ -37,7 +39,11 @@ Lets scripts and other systems carry out the management operations over HTTP. Ot
 | <a id="API-breaking-changes"></a>API-breaking-changes | | A change that could break a client which follows the contract is made under a new path prefix, and `/api/v1` goes on working | |
 | <a id="API-nothing-outside-contract"></a>API-nothing-outside-contract | | The API serves nothing under `/api/` that the contract does not describe | |
 
-### Authentication
+Other teams build on the API and are hard to ask for changes, so everything they can observe is specified. This is the reason for [API-nothing-outside-contract].
+
+A client written against `/api/v1` keeps working without changes. This is the reason for [API-breaking-changes].
+
+## Authentication
 
 | ID | When | Requirement | Example of |
 | --- | --- | --- | --- |
@@ -45,7 +51,7 @@ Lets scripts and other systems carry out the management operations over HTTP. Ot
 | <a id="API-no-token-401"></a>API-no-token-401 | | A request without a valid token is answered `401` | |
 | <a id="API-forbidden-403"></a>API-forbidden-403 | | A request that [MANAGE-owner-or-admin-changes] forbids is answered `403` | |
 
-### Errors
+## Errors
 
 | ID | When | Requirement | Example of |
 | --- | --- | --- | --- |
@@ -67,7 +73,7 @@ Content-Type: application/problem+json
 }
 ```
 
-### Error codes
+## Error codes
 
 | ID | When | Requirement | Example of |
 | --- | --- | --- | --- |
@@ -78,22 +84,26 @@ Content-Type: application/problem+json
 | <a id="API-slug-taken"></a>API-slug-taken | The slug already belongs to a link ([LINKS-slug-unique]) | The API answers `409` with the `code` `slug-taken` | |
 | <a id="API-invalid-slug"></a>API-invalid-slug | The slug breaks [LINKS-slug-length], [LINKS-slug-characters] or [LINKS-slug-hyphens] | The API answers `422` with the `code` `invalid-slug` | |
 | <a id="API-reserved-slug"></a>API-reserved-slug | The slug is reserved ([LINKS-reserved-slugs]) | The API answers `422` with the `code` `reserved-slug` | |
-| <a id="API-invalid-target"></a>API-invalid-target | The target breaks a row under Targets in the Links module ([LINKS]) | The API answers `422` with the `code` `invalid-target` | |
+| <a id="API-invalid-target"></a>API-invalid-target | The target breaks a requirement under Targets in [Links](../links.md) | The API answers `422` with the `code` `invalid-target` | |
 | <a id="API-invalid-expiry"></a>API-invalid-expiry | `expires_at` is not a time in the future | The API answers `422` with the `code` `invalid-expiry` | |
 | <a id="API-rate-limited"></a>API-rate-limited | The client has made too many requests | The API answers `429` with the `code` `rate-limited` | |
 | <a id="API-unavailable"></a>API-unavailable | Hop cannot reach its database | The API answers `503` with the `code` `unavailable` | |
 | <a id="API-duplicate-slug"></a>API-duplicate-slug | A link has the slug `spring-sale`, and any member posts a link with the same slug | The answer is `409` with the `code` `slug-taken`, and the existing link is unchanged | [API-slug-taken], [API-refused-creates-nothing] |
 | <a id="API-localhost-target"></a>API-localhost-target | A member posts the target `http://localhost:8080/` | The answer is `422` with the `code` `invalid-target`, and no link is created | [API-invalid-target], [API-refused-creates-nothing] |
 
-### Rate limiting
+| ID | Question | Until decided |
+| --- | --- | --- |
+| <a id="API-other-failures"></a>API-other-failures | What does the API answer when Hop fails for a reason other than losing its database? | Nothing is built for this case |
+
+## Rate limiting
 
 | ID | When | Requirement | Example of |
 | --- | --- | --- | --- |
-| <a id="API-rate-limit-settings"></a>API-rate-limit-settings | | Requests to the API are rate limited ([LIMIT]) with `limit` ([LIMIT-limit]) 600 and `window` ([LIMIT-window]) 60 | |
+| <a id="API-rate-limit-settings"></a>API-rate-limit-settings | | Requests to the API are rate limited ([Rate limiting](../rate-limit.md)) with `limit` ([LIMIT-limit]) 600 and `window` ([LIMIT-window]) 60 | |
 | <a id="API-client-with-token"></a>API-client-with-token | | For a request with a valid token, the client ([LIMIT-client]) is the member whom the token belongs to | |
 | <a id="API-client-without-token"></a>API-client-without-token | | For a request without a valid token, the client ([LIMIT-client]) is the address of the original client ([HOP-reverse-proxy]) | |
 
-### Paging
+## Paging
 
 | ID | When | Requirement | Example of |
 | --- | --- | --- | --- |
@@ -104,7 +114,7 @@ Content-Type: application/problem+json
 | <a id="API-cursor-lifetime"></a>API-cursor-lifetime | | A cursor stays valid for at least one hour | |
 | <a id="API-stable-paging"></a>API-stable-paging | | A link created while a client is paging never causes another link to be skipped or repeated | |
 
-### Creating a link
+## Creating a link
 
 | ID | When | Requirement | Example of |
 | --- | --- | --- | --- |
@@ -112,19 +122,6 @@ Content-Type: application/problem+json
 | <a id="API-refused-creates-nothing"></a>API-refused-creates-nothing | | A request that the API refuses never creates a link | |
 | <a id="API-create-with-slug"></a>API-create-with-slug | No link has the slug `spring-sale`, and a member posts `{"target": "https://example.com/sale", "slug": "Spring-Sale"}` | The answer is `201`, with `slug` equal to `spring-sale` and `owner` equal to that member | [API-create-answers-201], [LINKS-slug-lower-case] |
 | <a id="API-create-without-slug"></a>API-create-without-slug | A member posts a target and no slug | The answer is `201`, with a `slug` that satisfies [LINKS-generated-slug-length] and [LINKS-generated-slug-characters] | [API-create-answers-201], [LINKS-generated-slug] |
-
-## Why
-
-| Row | Why |
-| --- | --- |
-| [API-nothing-outside-contract] | Other teams build on the API and are hard to ask for changes, so everything they can observe is specified |
-| [API-breaking-changes] | A client written against `/api/v1` keeps working without changes |
-
-## Open questions
-
-| ID | Question | Until decided |
-| --- | --- | --- |
-| <a id="API-other-failures"></a>API-other-failures | What does the API answer when Hop fails for a reason other than losing its database? | Nothing is built for this case |
 
 [API-breaking-changes]: #API-breaking-changes
 [API-contract]: #API-contract
@@ -134,25 +131,23 @@ Content-Type: application/problem+json
 [API-problem]: #API-problem
 [API-refused-creates-nothing]: #API-refused-creates-nothing
 [API-slug-taken]: #API-slug-taken
-[HOP-reverse-proxy]: ../../SPEC.md#HOP-reverse-proxy
-[LIMIT]: ../../rate-limit/SPEC.md
-[LIMIT-client]: ../../rate-limit/SPEC.md#LIMIT-client
-[LIMIT-limit]: ../../rate-limit/SPEC.md#LIMIT-limit
-[LIMIT-window]: ../../rate-limit/SPEC.md#LIMIT-window
-[LINKS]: ../../links/SPEC.md
-[LINKS-generated-slug]: ../../links/SPEC.md#LINKS-generated-slug
-[LINKS-generated-slug-characters]: ../../links/SPEC.md#LINKS-generated-slug-characters
-[LINKS-generated-slug-length]: ../../links/SPEC.md#LINKS-generated-slug-length
-[LINKS-reserved-slugs]: ../../links/SPEC.md#LINKS-reserved-slugs
-[LINKS-slug-characters]: ../../links/SPEC.md#LINKS-slug-characters
-[LINKS-slug-hyphens]: ../../links/SPEC.md#LINKS-slug-hyphens
-[LINKS-slug-length]: ../../links/SPEC.md#LINKS-slug-length
-[LINKS-slug-lower-case]: ../../links/SPEC.md#LINKS-slug-lower-case
-[LINKS-slug-unique]: ../../links/SPEC.md#LINKS-slug-unique
-[MANAGE-create-link]: ../SPEC.md#MANAGE-create-link
-[MANAGE-disable-enable]: ../SPEC.md#MANAGE-disable-enable
-[MANAGE-find-links]: ../SPEC.md#MANAGE-find-links
-[MANAGE-owner-or-admin-changes]: ../SPEC.md#MANAGE-owner-or-admin-changes
-[MANAGE-see-link]: ../SPEC.md#MANAGE-see-link
-[MANAGE-set-expiry]: ../SPEC.md#MANAGE-set-expiry
-[MANAGE-sign-in]: ../SPEC.md#MANAGE-sign-in
+[HOP-reverse-proxy]: ../SPEC.md#HOP-reverse-proxy
+[LIMIT-client]: ../rate-limit.md#LIMIT-client
+[LIMIT-limit]: ../rate-limit.md#LIMIT-limit
+[LIMIT-window]: ../rate-limit.md#LIMIT-window
+[LINKS-generated-slug]: ../links.md#LINKS-generated-slug
+[LINKS-generated-slug-characters]: ../links.md#LINKS-generated-slug-characters
+[LINKS-generated-slug-length]: ../links.md#LINKS-generated-slug-length
+[LINKS-reserved-slugs]: ../links.md#LINKS-reserved-slugs
+[LINKS-slug-characters]: ../links.md#LINKS-slug-characters
+[LINKS-slug-hyphens]: ../links.md#LINKS-slug-hyphens
+[LINKS-slug-length]: ../links.md#LINKS-slug-length
+[LINKS-slug-lower-case]: ../links.md#LINKS-slug-lower-case
+[LINKS-slug-unique]: ../links.md#LINKS-slug-unique
+[MANAGE-create-link]: ../manage.md#MANAGE-create-link
+[MANAGE-disable-enable]: ../manage.md#MANAGE-disable-enable
+[MANAGE-find-links]: ../manage.md#MANAGE-find-links
+[MANAGE-owner-or-admin-changes]: ../manage.md#MANAGE-owner-or-admin-changes
+[MANAGE-see-link]: ../manage.md#MANAGE-see-link
+[MANAGE-set-expiry]: ../manage.md#MANAGE-set-expiry
+[MANAGE-sign-in]: ../manage.md#MANAGE-sign-in
