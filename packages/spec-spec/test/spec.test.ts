@@ -169,6 +169,13 @@ test("the sample module in the standard is well formed apart from the modules it
 
 // -- reading ---------------------------------------------------------------------------
 
+test("a spec with Windows line endings is read the same", () => {
+  const files = Object.fromEntries(Object.entries(FILES).map(([path, text]) => [path, text.replace(/\n/g, "\r\n")]));
+  const spec = loadSpec(findRoot(write(files)));
+  assert.deepEqual(spec.reports, []);
+  assert.equal(spec.modules.length, 3);
+});
+
 test("the small spec conforms and is read in full", () => {
   const spec = loadSpec(write(FILES));
   assert.deepEqual(spec.reports, []);

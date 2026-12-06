@@ -8,6 +8,9 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { parse as parseYaml } from "yaml";
 
+/** The text of a file, with Windows line endings read as plain ones. */
+const readText = (file: string): string => readFileSync(file, "utf8").replace(/\r\n/g, "\n");
+
 export const SUPPORTED_VERSIONS = ["0.1"];
 
 const SECTIONS = [
@@ -167,7 +170,7 @@ function frontMatter(text: string): { fields: Record<string, unknown>; end: numb
 
 function isRoot(dir: string): boolean {
   const file = join(dir, "SPEC.md");
-  return existsSync(file) && "spec-spec" in frontMatter(readFileSync(file, "utf8")).fields;
+  return existsSync(file) && "spec-spec" in frontMatter(readText(file)).fields;
 }
 
 /** Finds the root module: in `start`, in `start/spec`, then the same in each directory above. */
@@ -214,7 +217,7 @@ export function kindOf(id: string): Kind {
 }
 
 function parseModule(file: string, parent: Module | null, reports: Report[]): Module {
-  const text = readFileSync(file, "utf8");
+  const text = readText(file);
   const lines = text.split("\n");
   const report = (line: number, rule: string, message: string) => reports.push({ file, line, rule, message });
   const front = frontMatter(text);
@@ -475,7 +478,7 @@ export function loadSpec(root: string): Spec {
   const modules: Module[] = [];
   const rootFile = join(root, "SPEC.md");
   if (!existsSync(rootFile)) throw new SpecError(`${root} has no SPEC.md`);
-  const version = frontMatter(readFileSync(rootFile, "utf8")).fields["spec-spec"];
+  const version = frontMatter(readText(rootFile)).fields["spec-spec"];
   if (version === undefined) throw new SpecError(`${rootFile} is not a root: it has no \`spec-spec\` field`);
   if (!SUPPORTED_VERSIONS.includes(String(version))) {
     throw new SpecError(
@@ -738,7 +741,7 @@ export function coverage(spec: Spec, paths: string[]): { citations: Citation[]; 
     if (stats.isDirectory()) {
       for (const entry of readdirSync(path).sort()) visit(join(path, entry));
     } else if (stats.isFile() && stats.size < 1_000_000) {
-      readFileSync(path, "utf8").split("\n").forEach((text, index) => {
+      readText(path).split("\n").forEach((text, index) => {
         for (const [id] of text.matchAll(cited)) {
           const owner = spec.modules.find((module) => module.key === id.slice(0, id.lastIndexOf("-")));
           if (!owner) continue;

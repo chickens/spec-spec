@@ -33,7 +33,7 @@ jobs:
             exit 1
           fi
       - name: Pack the tool for npm
-        run: npm pack --workspace packages/spec-spec --pack-destination out
+        run: mkdir out && npm pack --workspace packages/spec-spec --pack-destination "$PWD/out"
       - name: Pack the standard
         run: |
           tar -czf out/spec-spec-standard.tar.gz --transform 's,^,spec-spec-standard/,' spec GUIDE.md CHEATSHEET.md LICENSE
