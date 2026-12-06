@@ -91,15 +91,15 @@ A heading named `Scope`, with `Covers` and `Leaves` under it. It says what the a
 
 A heading named `Contents` in `SPEC.md`, the file at the top of the spec folder. It is an ordinary table of contents. Each file it links to is part of the spec, and other Markdown files in the folder are not.
 
-### Settings
+### Specification info
 
 ```markdown
-| Setting | Value |
-| --- | --- |
-| spec-spec | 0.1 |
+## Specification info
+
+- spec-spec: 0.1
 ```
 
-A table headed `Setting`, `Value` in `SPEC.md`. `spec-spec` is the version of the standard that the spec follows. Two more settings are available: `allow` names a directory outside the spec folder that the spec can link to, and `max-cell-length` replaces the limit of 300 characters in a cell. The table is not required.
+A heading named `Specification info` in `SPEC.md`, with a list under it. `spec-spec` is the version of the standard that the spec follows. Two more settings are available: `allow` names a directory outside the spec folder that the spec can link to, and `max-cell-length` replaces the limit of 300 characters in a cell. The section is not required.
 
 ## What a spec looks like
 
@@ -107,7 +107,7 @@ A spec is a folder. `SPEC.md` is the index, and each file it lists is a module t
 
 ```text
 spec/
-├── SPEC.md          the index: what the product is, the contents and the settings
+├── SPEC.md          the index: what the product is, the contents and the specification info
 ├── shop.md          a module with requirements for the whole shop
 ├── cart.md          the cart module
 ├── payments.md      the payments module

@@ -37,7 +37,7 @@ What the words of this standard mean, what it is to conform to it, how its versi
 | ID | Requirement |
 | --- | --- |
 | <a id="SPEC-version-number"></a>SPEC-version-number | A version of this standard is numbered `MAJOR.MINOR` |
-| <a id="SPEC-one-version"></a>SPEC-one-version | A spec follows exactly one version, which the settings table of its index can name ([FORM-setting-version]) |
+| <a id="SPEC-one-version"></a>SPEC-one-version | A spec follows exactly one version, which its index can name under `Specification info` ([FORM-setting-version]) |
 | <a id="SPEC-versions-fixed"></a>SPEC-versions-fixed | A published version is never altered, and a correction is a new version |
 | <a id="SPEC-compatible-from-1"></a>SPEC-compatible-from-1 | From version 1.0, a spec that conforms to one version conforms to every later version with the same `MAJOR`, and means the same |
 | <a id="SPEC-breaking-before-1"></a>SPEC-breaking-before-1 | Before version 1.0, a new version is free to break specs written to an older one |

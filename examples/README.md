@@ -6,7 +6,7 @@ Hop is a fictional link shortener. Its spec takes about twenty minutes to read a
 
 ```text
 hop/
-├── SPEC.md                          the index: what Hop is, the contents and the settings
+├── SPEC.md                          the index: what Hop is, the contents and the specification info
 ├── product.md            HOP        requirements for the whole product
 ├── links.md              LINKS      what a link is
 ├── redirect.md           REDIRECT   what visitors get
@@ -25,7 +25,7 @@ The file names and the `manage/` subdirectory are a choice. A module is any file
 
 | Feature | Where Hop uses it |
 | --- | --- |
-| Contents and settings | `SPEC.md` lists the modules under `Contents`, and its settings table names the version of the standard |
+| Contents and specification info | `SPEC.md` lists the modules under `Contents`, and names the version of the standard under `Specification info` |
 | A paragraph that says what the module is for | The first paragraph of every module |
 | Sections by subject | `links.md` has a section each for Fields, States, Slugs, Targets and Lifetime. Each holds its requirements, the reasons for them and its open questions |
 | IDs that are names | `REDIRECT-active-302` and `LIMIT-refuse-at-limit` say which module they belong to and what they are about |

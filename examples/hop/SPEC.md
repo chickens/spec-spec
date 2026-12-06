@@ -13,8 +13,6 @@ Hop is a link shortener for one company's own use. Staff turn long URLs into sho
   - [API](manage/api.md)
   - [Dashboard](manage/dashboard.md)
 
-## Settings
+## Specification info
 
-| Setting | Value |
-| --- | --- |
-| spec-spec | 0.1 |
+- spec-spec: 0.1

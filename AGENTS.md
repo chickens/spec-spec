@@ -16,7 +16,7 @@ The Markdown is free: any headings, at any levels, in any order, with any text, 
 | References | An ID in square brackets, such as `[CART-order-total]`, with a link definition at the end of the file | A link to a row, in the same module or another |
 | Scope | A heading named `Scope`, with headings named `Covers` and `Leaves` one level below it | What to do where the spec says nothing |
 | Contents | A heading named `Contents`, in `SPEC.md` only | The list of modules |
-| Settings | A table headed `Setting`, `Value`, in `SPEC.md` only | The version of the standard, and two limits |
+| Specification info | A heading named `Specification info`, in `SPEC.md` only | The version of the standard, and two limits |
 
 Everything else is explanation. It adds no requirements.
 
@@ -33,11 +33,9 @@ Shop sells printed books to customers in one country.
 - [Cart](cart.md)
 - [Payments](payments.md)
 
-## Settings
+## Specification info
 
-| Setting | Value |
-| --- | --- |
-| spec-spec | 0.1 |
+- spec-spec: 0.1
 ```
 
 This is a complete module, `payments.md`:
@@ -107,7 +105,7 @@ You do not write the `<a id>` anchors or the link definitions by hand. Write a n
 | Link definitions | They work like imports. A file can reference a row of another module only if it has a link definition for that row, which gives the relative path of the file that declares it: `[CART-order-total]: cart.md#CART-order-total`. `spec-spec format` writes them. |
 | Scope | A heading named `Scope`, at any level, with a heading named `Covers` and one named `Leaves` one level below it, each with text, usually a short list. It applies to the section it is in. Directly under the title, it applies to the whole module. It is not required, but give each module one: without it, every gap is yours to decide and record. A Scope runs to the next heading at its own level or above, so put a heading before a table with IDs that follows it. |
 | Index | `SPEC.md` has a section named `Contents`: a list of links to the modules, nested as you like. Begin the index with a title and a paragraph that says what the software is for. It declares no IDs. Put requirements for the whole product in a module of their own, and reference them from the modules that rely on them. |
-| Settings | The table headed `Setting`, `Value` in `SPEC.md` is optional. `spec-spec` is the version of the standard that the spec follows. `allow` is a directory outside the spec folder that the spec can link to, with one row for each directory. `max-cell-length` replaces the limit of 300 characters. Do not add or change a setting unless the person asks. |
+| Specification info | The section named `Specification info` in `SPEC.md` is optional. It holds a list of settings, each written as a name, a colon and a value: `- spec-spec: 0.1`. `spec-spec` is the version of the standard that the spec follows. `allow` is a directory outside the spec folder that the spec can link to, with one item for each directory. `max-cell-length` replaces the limit of 300 characters. Do not add or change a setting unless the person asks. |
 | Paths | Link only to files inside the spec folder. Never link to the code that implements the spec: the CLI fails it. |
 | Not in a spec | Progress or status of the work, who builds it or how, and secrets. |
 

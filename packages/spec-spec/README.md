@@ -32,17 +32,17 @@ payments.md:31: the link to ../src/charge.ts leads outside the spec folder, and 
 
 `check` reads the Markdown as it is. It recognises a table by its headings and a Scope or the contents by the name of its heading, at any level, and it checks nothing else about how a file is arranged.
 
-The settings are an optional table in the index, `SPEC.md`:
+The settings are a list under an optional heading named `Specification info` in the index, `SPEC.md`:
 
 ```markdown
-| Setting | Value |
-| --- | --- |
-| spec-spec | 0.1 |
-| allow | ../shared/spec |
-| max-cell-length | 400 |
+## Specification info
+
+- spec-spec: 0.1
+- allow: ../shared/spec
+- max-cell-length: 400
 ```
 
-`spec-spec` names the version of the standard that the spec follows. Without it, `check` uses the newest version it supports. `allow` names a directory outside the spec folder that the spec can link to, with one row for each directory. `max-cell-length` replaces the limit of 300 characters in a cell.
+`spec-spec` names the version of the standard that the spec follows. Without it, `check` uses the newest version it supports. `allow` names a directory outside the spec folder that the spec can link to, with one item for each directory. `max-cell-length` replaces the limit of 300 characters in a cell.
 
 Some requirements of the standard need human judgement, for example that no fact is stated twice. The CLI does not check these.
 

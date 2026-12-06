@@ -26,11 +26,13 @@ const SCOPE = "Scope";
 const SCOPE_PARTS = ["Covers", "Leaves"];
 /** The section of the index that lists the modules. */
 const CONTENTS = "Contents";
-/** The headings of the table in the index that holds the settings of the spec. */
-const SETTINGS_HEADINGS = "Setting|Value";
+/** The section of the index that holds the settings of the spec, each an item of a list: a name, a colon and a value. */
+const INFO = "Specification info";
+const INFO_ITEM = /^\s*[-*+]\s+(.*)$/;
+const SETTING = /^`?([A-Za-z][\w-]*)`?\s*:\s*`?(.+?)`?$/;
 const SETTINGS = ["spec-spec", "allow", "max-cell-length"];
 
-/** The most characters in a cell of a table with IDs, unless the settings table gives another number. */
+/** The most characters in a cell of a table with IDs, unless the `max-cell-length` setting gives another number. */
 const CELL_LIMIT = 300;
 const ID_SOURCE = "[A-Z][A-Z0-9]{1,11}-[a-z][a-z0-9]*(?:-[a-z0-9]+){0,4}";
 const ID = new RegExp(`^${ID_SOURCE}$`);
@@ -93,7 +95,7 @@ export interface Module {
   /** The text between the first heading and the next. */
   description: string;
   scopes: Scope[];
-  /** The rows of the settings table, which only the index has. */
+  /** The settings under Specification info, which only the index has. */
   settings: { name: string; value: string; line: number }[];
   /** The files that the contents list of the index links to, in order. */
   listed: { target: string; line: number }[];
@@ -110,7 +112,7 @@ export interface Module {
 export interface Spec {
   root: string;
   version: string;
-  /** The directories outside the spec folder that the spec can link to, from the settings table. */
+  /** The directories outside the spec folder that the spec can link to, from the `allow` settings. */
   allow: string[];
   /** The most characters in a cell of a table with IDs. */
   maxCellLength: number;
@@ -222,9 +224,9 @@ function parseModule(file: string, root: string, limit: number, reports: Report[
   let describing = false;
   let hasContents = false;
   // The table being read: its headings, and what its rows are.
-  let table: { headings: string[]; kind: Kind | "setting" | "free" } | null = null;
+  let table: { headings: string[]; kind: Kind | "free" } | null = null;
   let rowsRead = 0;
-  let settingsTables = 0;
+  let infoSections = 0;
   const inFence = fences();
   const declared = new Set<string>();
   // The Scope being read, the line of the heading it is under, and its part being read, Covers or Leaves.
@@ -284,24 +286,20 @@ function parseModule(file: string, root: string, limit: number, reports: Report[
         else if (part) scope.parts[part] = [];
       }
       if (name === CONTENTS) hasContents = true;
+      if (isIndex && name === INFO && ++infoSections === 2) report(number, "FORM-specification-info", `the index has two sections named ${INFO}`);
       stack.push({ level, name, line: number });
     } else if (line.trim().startsWith("|")) {
       const cells = splitCells(line);
       if (!table) {
         const headings = cells.join("|");
-        const kind = SHAPES[headings] ?? (isIndex && headings === SETTINGS_HEADINGS ? "setting" : "free");
+        const kind = SHAPES[headings] ?? "free";
         table = { headings: cells, kind };
         rowsRead = 0;
-        if (kind === "setting" && ++settingsTables === 2) report(number, "FORM-settings-table", "the index has two settings tables");
         if (kind === "free" && cells.includes("ID")) {
           report(number, "FORM-id-tables", "a table with an ID column is headed `ID`, `Requirement`, or `Term`, `Meaning`, `ID`, or `ID`, `Question`, `Until decided`");
         }
       } else if (rowsRead++ === 0 && cells.every((cell) => /^:?-+:?$/.test(cell))) {
         // the line that separates the headings from the rows
-      } else if (table.kind === "setting") {
-        const [name, value] = cells.map((cell) => cell.replace(/^`(.*)`$/, "$1").trim());
-        if (cells.length !== 2 || !name || !value) report(number, "FORM-settings-table", "a row of the settings table has the name of a setting and its value");
-        else module.settings.push({ name, value, line: number });
       } else if (table.kind !== "free") {
         const headings = table.headings;
         if (cells.length !== headings.length) report(number, "FORM-cells-filled", "the row does not have as many cells as the table has headings");
@@ -340,6 +338,12 @@ function parseModule(file: string, root: string, limit: number, reports: Report[
       const words = line.trim();
       const item = isIndex && stack.some((entry) => entry.name === CONTENTS) ? CONTENTS_ITEM.exec(line) : null;
       if (item && !URL.test(item[1]!)) module.listed.push({ target: item[1]!.split("#")[0]!, line: number });
+      const info = isIndex && stack.some((entry) => entry.name === INFO) ? INFO_ITEM.exec(line) : null;
+      if (info) {
+        const setting = SETTING.exec(info[1]!.trim());
+        if (setting) module.settings.push({ name: setting[1]!, value: setting[2]!.trim(), line: number });
+        else report(number, "FORM-specification-info", `an item under ${INFO} gives the name of a setting, a colon and its value, such as \`spec-spec: 0.1\``);
+      }
       if (words && describing) module.description += (module.description ? " " : "") + words;
     }
 
@@ -409,14 +413,14 @@ function neededModules(spec: Spec, module: Module): Module[] {
   return needed;
 }
 
-/** Reads the settings table of the index, if it has one. Without the table, or without a setting, the standard's own values apply. */
+/** Reads the settings of the index, if it has any. Without a setting, the standard's own value applies. */
 function readSettings(index: Module, reports: Report[]): { version: string | null; allow: { path: string; line: number }[]; maxCellLength: number } {
   const settings = { version: null as string | null, allow: [] as { path: string; line: number }[], maxCellLength: CELL_LIMIT };
   const seen = new Set<string>();
   for (const { name, value, line } of index.settings) {
     const report = (rule: string, message: string) => reports.push({ file: index.file, line, rule, message });
-    if (!SETTINGS.includes(name)) report("FORM-settings-table", `the settings table has the unknown setting \`${name}\``);
-    else if (name !== "allow" && seen.has(name)) report("FORM-settings-table", `\`${name}\` is set twice`);
+    if (!SETTINGS.includes(name)) report("FORM-specification-info", `\`${name}\` is not a setting that the standard has`);
+    else if (name !== "allow" && seen.has(name)) report("FORM-specification-info", `\`${name}\` is set twice`);
     else if (name === "allow") settings.allow.push({ path: value, line });
     else if (name === "spec-spec") {
       if (/^\d+\.\d+$/.test(value)) settings.version = value;

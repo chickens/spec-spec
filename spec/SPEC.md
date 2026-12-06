@@ -9,8 +9,6 @@ A standard for writing the specifications that software factories build from. A 
 - [Reading](reading.md)
 - [Checking](checking.md)
 
-## Settings
+## Specification info
 
-| Setting | Value |
-| --- | --- |
-| spec-spec | 0.1 |
+- spec-spec: 0.1

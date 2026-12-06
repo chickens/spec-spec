@@ -1,6 +1,6 @@
 # Format
 
-The files of a spec and what a tool recognises in them. A spec is ordinary Markdown, written for people and checked by programs. The authors choose the headings, their order and everything under them. A program recognises a small set of things by their headings, wherever they are: three kinds of table whose rows have IDs, Scope sections, the contents and the settings in the index, and references that can be followed and checked.
+The files of a spec and what a tool recognises in them. A spec is ordinary Markdown, written for people and checked by programs. The authors choose the headings, their order and everything under them. A program recognises a small set of things by their headings, wherever they are: three kinds of table whose rows have IDs, Scope sections, the contents and the specification info in the index, and references that can be followed and checked.
 
 ## Scope
 
@@ -51,23 +51,23 @@ spec/
 | <a id="FORM-markdown"></a>FORM-markdown | A module is UTF-8 text in GitHub Flavored Markdown |
 | <a id="FORM-no-front-matter"></a>FORM-no-front-matter | A module has no front matter |
 
-## Settings
+## Specification info
 
-The index can hold one table of settings, headed `Setting`, `Value`, under any heading. It holds what applies to the whole spec. A spec without the table, or without one of the settings, uses the values that this standard gives. A spec that names no version is checked against the newest version that the checker supports. A name or a value can be written as code.
+The index can have a section named `Specification info`, which holds the settings of the spec: what applies to the whole of it. Each setting is an item of a list, with a name, a colon and a value. A spec without the section, or without one of the settings, uses the values that this standard gives. A spec that names no version is checked against the newest version that the checker supports. A name or a value can be written as code.
 
 ```markdown
-| Setting | Value |
-| --- | --- |
-| spec-spec | 0.1 |
-| allow | ../shared/spec |
-| max-cell-length | 400 |
+## Specification info
+
+- spec-spec: 0.1
+- allow: ../shared/spec
+- max-cell-length: 400
 ```
 
 | ID | Requirement |
 | --- | --- |
-| <a id="FORM-settings-table"></a>FORM-settings-table | The index has at most one table headed `Setting`, `Value`. Each row gives the name of one of the settings `spec-spec`, `allow` and `max-cell-length`, and its value, and no setting other than `allow` has two rows |
+| <a id="FORM-specification-info"></a>FORM-specification-info | The index has at most one section named `Specification info`. Each item of a list in it gives the name of one of the settings `spec-spec`, `allow` and `max-cell-length`, a colon and a value, and no setting other than `allow` has two items |
 | <a id="FORM-setting-version"></a>FORM-setting-version | The value of `spec-spec` is the version of this standard that the spec follows, such as `0.1` |
-| <a id="FORM-setting-allow"></a>FORM-setting-allow | The value of `allow` is a relative path from the spec folder to a directory outside it that exists. A spec that allows several directories has a row for each |
+| <a id="FORM-setting-allow"></a>FORM-setting-allow | The value of `allow` is a relative path from the spec folder to a directory outside it that exists. A spec that allows several directories has an item for each |
 | <a id="FORM-setting-cell-length"></a>FORM-setting-cell-length | The value of `max-cell-length` is a whole number of at least 1 |
 
 ## Paths
@@ -83,7 +83,7 @@ A spec says what the software does, so it does not depend on the code that imple
 
 ## Headings and content
 
-A module is ordinary Markdown. The authors choose its headings, their levels and their order, and what goes under them. A tool recognises a small set of things by their headings, wherever they are in a file, and checks only those: the three tables with IDs, a section named `Scope`, and in the index a section named `Contents` and a table of settings.
+A module is ordinary Markdown. The authors choose its headings, their levels and their order, and what goes under them. A tool recognises a small set of things by their headings, wherever they are in a file, and checks only those: the three tables with IDs, a section named `Scope`, and in the index a section named `Contents` and a section named `Specification info`.
 
 A module is easiest to read when it begins with a title and a few sentences that say what it is for, and when each section holds everything about one subject: the text that explains it, its terms, its requirements and its open questions. The standard does not require this.
 

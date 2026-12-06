@@ -22,9 +22,9 @@ Sells things.
 - [Shipping](orders/ship.md)
 `;
 
-/** The index with a settings table that has the rows given, each as `name | value`. */
-const withSettings = (...rows: string[]) => (index: string): string =>
-  `${index}\n## Settings\n\n| Setting | Value |\n| --- | --- |\n${rows.map((row) => `| ${row} |\n`).join("")}`;
+/** The index with a section named Specification info that has the items given, each as `name: value`. */
+const withInfo = (...items: string[]) => (index: string): string =>
+  `${index}\n## Specification info\n\n${items.map((item) => `- ${item}\n`).join("")}`;
 
 const SHOP = `# Prices
 
@@ -244,7 +244,7 @@ const CASES: Case[] = [
   ["a module with front matter", "FORM-no-front-matter", "orders/ship.md", (t) => "---\nkey: SHIP\n---\n\n" + t],
   ["a key in lower case", "FORM-id-shape", "orders/ship.md", (t) => t.replaceAll("SHIP", "ship")],
   ["a key that two modules use", "FORM-module-key", "orders/ship.md", (t) => t.replaceAll("SHIP", "PAY")],
-  ["a version that is not two numbers", "FORM-setting-version", "SPEC.md", withSettings("spec-spec | latest")],
+  ["a version that is not two numbers", "FORM-setting-version", "SPEC.md", withInfo("spec-spec: latest")],
   ["a link definition that leads to no file", "FORM-file-links", "pay.md", (t) => t.replace("orders/ship.md#SHIP", "orders/sent.md#SHIP")],
   ["a link definition that leads outside the spec folder", "FORM-path-allowed", "pay.md", (t) => t.replace("orders/ship.md#SHIP", "../shared/ship.md#SHIP")],
   ["a link definition that leads to another module than the one that declares the ID", "FORM-link-definitions", "pay.md", (t) => t.replace("orders/ship.md#SHIP", "SPEC.md#SHIP")],
@@ -252,15 +252,16 @@ const CASES: Case[] = [
   ["a link definition for a file outside the spec folder", "FORM-path-allowed", "orders/ship.md", (t) => t + "\nSee [the code][code].\n\n[code]: ../../src/ship.ts\n"],
   ["a link to a file that does not exist", "FORM-file-links", "orders/ship.md", (t) => t.replace("within a day", "within [a day](assets/day.txt)")],
   ["a link with an absolute path", "FORM-file-links", "orders/ship.md", (t) => t.replace("within a day", "within [a day](/etc/hosts)")],
-  ["a setting that the standard does not have", "FORM-settings-table", "SPEC.md", withSettings("strict | true")],
-  ["a setting that is given twice", "FORM-settings-table", "SPEC.md", withSettings("spec-spec | 0.1", "spec-spec | 0.1")],
-  ["a setting without a value", "FORM-settings-table", "SPEC.md", withSettings("max-cell-length | ")],
-  ["two settings tables", "FORM-settings-table", "SPEC.md", (t) => withSettings("spec-spec | 0.1")(withSettings("max-cell-length | 400")(t))],
-  ["allow with a directory that does not exist", "FORM-setting-allow", "SPEC.md", withSettings("allow | ../no-such-directory-here")],
-  ["allow with a directory inside the spec folder", "FORM-setting-allow", "SPEC.md", withSettings("allow | orders")],
-  ["allow with an absolute path", "FORM-setting-allow", "SPEC.md", withSettings("allow | /tmp")],
-  ["max-cell-length that is not a whole number", "FORM-setting-cell-length", "SPEC.md", withSettings("max-cell-length | long")],
-  ["a cell longer than the max-cell-length setting", "FORM-cell-length", "orders/ship.md", (t) => t, { "SPEC.md": withSettings("max-cell-length | 20")(INDEX) }],
+  ["a setting that the standard does not have", "FORM-specification-info", "SPEC.md", withInfo("strict: true")],
+  ["a setting that is given twice", "FORM-specification-info", "SPEC.md", withInfo("spec-spec: 0.1", "spec-spec: 0.1")],
+  ["a setting without a value", "FORM-specification-info", "SPEC.md", withInfo("max-cell-length: ")],
+  ["an item under Specification info that is not a name and a value", "FORM-specification-info", "SPEC.md", withInfo("Written in 2026")],
+  ["two sections named Specification info", "FORM-specification-info", "SPEC.md", (t) => withInfo("spec-spec: 0.1")(withInfo("max-cell-length: 400")(t))],
+  ["allow with a directory that does not exist", "FORM-setting-allow", "SPEC.md", withInfo("allow: ../no-such-directory-here")],
+  ["allow with a directory inside the spec folder", "FORM-setting-allow", "SPEC.md", withInfo("allow: orders")],
+  ["allow with an absolute path", "FORM-setting-allow", "SPEC.md", withInfo("allow: /tmp")],
+  ["max-cell-length that is not a whole number", "FORM-setting-cell-length", "SPEC.md", withInfo("max-cell-length: long")],
+  ["a cell longer than the max-cell-length setting", "FORM-cell-length", "orders/ship.md", (t) => t, { "SPEC.md": withInfo("max-cell-length: 20")(INDEX) }],
   ["a Scope without Leaves", "FORM-scope-sections", "shop.md", (t) => t.replace("### Leaves\n\n- Colours\n\n", "")],
   ["a Scope with nothing under Leaves", "FORM-scope-sections", "shop.md", (t) => t.replace("- Colours\n\n", "")],
   ["a Scope with two Covers sections", "FORM-scope-sections", "shop.md", (t) => t.replace("- Colours\n", "- Colours\n\n### Covers\n\n- Sizes\n")],
@@ -325,24 +326,26 @@ test("two modules can use rows of each other", () => {
   assert.deepEqual(loadSpec(write({ ...FILES, "orders/ship.md": ship })).reports, []);
 });
 
-test("a spec follows the version its settings table names, or the newest that the tool supports", () => {
+test("a spec follows the version that its index names, or the newest that the tool supports", () => {
   assert.equal(loadSpec(write(FILES)).version, "0.1");
-  assert.equal(loadSpec(write({ ...FILES, "SPEC.md": withSettings("spec-spec | 0.1")(INDEX) })).version, "0.1");
-  assert.equal(loadSpec(write({ ...FILES, "SPEC.md": withSettings("`spec-spec` | `0.1`")(INDEX) })).version, "0.1");
-  assert.throws(() => loadSpec(write({ ...FILES, "SPEC.md": withSettings("spec-spec | 9.0")(INDEX) })), /names Spec Spec 9\.0/);
+  assert.equal(loadSpec(write({ ...FILES, "SPEC.md": withInfo("spec-spec: 0.1")(INDEX) })).version, "0.1");
+  assert.equal(loadSpec(write({ ...FILES, "SPEC.md": withInfo("`spec-spec`: `0.1`")(INDEX) })).version, "0.1");
+  assert.throws(() => loadSpec(write({ ...FILES, "SPEC.md": withInfo("spec-spec: 9.0")(INDEX) })), /names Spec Spec 9\.0/);
 });
 
-test("the settings table is optional, and max-cell-length replaces the limit of 300", () => {
+test("Specification info is optional, and max-cell-length replaces the limit of 300", () => {
   const long = SHIP.replace("within a day", "within a day" + " and a day".repeat(30));
   assert.equal(loadSpec(write(FILES)).maxCellLength, 300);
-  const spec = loadSpec(write({ ...FILES, "orders/ship.md": long, "SPEC.md": withSettings("max-cell-length | 400")(INDEX) }));
+  const spec = loadSpec(write({ ...FILES, "orders/ship.md": long, "SPEC.md": withInfo("max-cell-length: 400")(INDEX) }));
   assert.deepEqual(spec.reports, []);
   assert.equal(spec.maxCellLength, 400);
 });
 
-test("a table headed Setting, Value is a settings table only in the index", () => {
-  const spec = loadSpec(write({ ...FILES, "shop.md": SHOP + "\n| Setting | Value |\n| --- | --- |\n| currency | GBP |\n" }));
+test("a section named Specification info holds settings only in the index, and can hold other text there", () => {
+  const spec = loadSpec(write({ ...FILES, "shop.md": SHOP + "\n## Specification info\n\n- currency: GBP\n" }));
   assert.deepEqual(spec.reports, []);
+  const index = INDEX + "\n### Specification info\n\nThis spec follows the Spec Spec.\n\n* `max-cell-length`: `400`\n";
+  assert.equal(loadSpec(write({ ...FILES, "SPEC.md": index })).maxCellLength, 400);
 });
 
 test("a module is any Markdown: it needs no title, no description and no Scope", () => {
@@ -389,7 +392,7 @@ test("a module outside the spec folder is read only when allow lists a directory
   assert.equal(refused.modules.length, 3);
 
   const listing = INDEX.replace("- [Shipping]", "- [Rate limiting](../shared/limit.md)\n- [Shipping]");
-  const root = write(files(withSettings("allow | ../shared")(listing)));
+  const root = write(files(withInfo("allow: ../shared")(listing)));
   const spec = loadSpec(join(root, "spec"));
   assert.deepEqual(spec.reports, []);
   assert.deepEqual(spec.modules.map((module) => `${module.key} ${module.path} ${module.outside}`), ["SHOP shop.md false", "PAY pay.md false", "LIMIT ../shared/limit.md true", "SHIP orders/ship.md false"]);
@@ -501,7 +504,7 @@ test("a file that build wrote is not taken for the root of a spec", () => {
 
 test("a built spec holds a file from outside the spec folder under outside/", () => {
   const root = write({
-    "spec/SPEC.md": withSettings("allow | ../shared")(INDEX.replace("Sells things.", "Sells things. See [the price list](../shared/prices.csv).")),
+    "spec/SPEC.md": withInfo("allow: ../shared")(INDEX.replace("Sells things.", "Sells things. See [the price list](../shared/prices.csv).")),
     "spec/shop.md": SHOP,
     "spec/pay.md": PAY,
     "spec/orders/ship.md": SHIP,
