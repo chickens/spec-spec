@@ -139,7 +139,7 @@ function run(...args: string[]) {
 
 // -- the specs in this repository ---------------------------------------------------
 
-for (const spec of ["spec", "examples/hop"]) {
+for (const spec of ["spec", "examples/hop", "template"]) {
   test(`${spec} conforms`, () => {
     assert.deepEqual(loadSpec(join(REPOSITORY, spec)).reports, []);
   });

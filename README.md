@@ -133,7 +133,9 @@ gh release download --repo chickens/spec-spec --pattern install.sh --output - | 
 
 For Windows, or to install the npm package, see [Release files](#release-files).
 
-**2. Give your agent [AGENTS.md](AGENTS.md).** Copy it into your project, or add its text to the instruction file that your agent already reads. It tells the agent how to read, write and change a spec. Then ask for what you want, for example:
+**2. Copy the template.** The folder [template/](template/SPEC.md) is a spec with an index and one module, which the CLI passes as it is. Copy it into your project as `spec/`, then replace its text and its example rows with your own. To start from nothing instead, skip this step: your agent can write the first files.
+
+**3. Give your agent [AGENTS.md](AGENTS.md).** Copy it into your project, or add its text to the instruction file that your agent already reads. It tells the agent how to read, write and change a spec. Then ask for what you want, for example:
 
 ```text
 Let's write a spec for <what you are building>, in spec/. Interview me, one question at a time.
@@ -142,7 +144,7 @@ Build the Payments module from spec/.
 Judge the code against the Payments module in spec/. Change nothing.
 ```
 
-**3. Run the CLI.**
+**4. Run the CLI.**
 
 ```sh
 spec-spec check          # validate the spec
@@ -162,6 +164,7 @@ Each error message includes the ID of the requirement in the standard that the s
 | --- | --- |
 | [spec/](spec/SPEC.md) | The standard. It is written in its own format, as an index and four modules: [The standard](spec/standard.md), [Format](spec/format.md), [Reading](spec/reading.md) and [Checking](spec/checking.md) |
 | [examples/](examples/README.md) | The example spec, [Hop](examples/hop/SPEC.md), with a guide to it |
+| [template/](template/SPEC.md) | A spec to copy and start from: an index and one module, with an example of each table |
 | [AGENTS.md](AGENTS.md) | Instructions for agents: how to read, write, extract and change a spec |
 | [packages/spec-spec/](packages/spec-spec/README.md) | The spec-spec CLI. It can also be used as a TypeScript library |
 
@@ -180,6 +183,7 @@ npm test
 | `spec-spec-darwin-arm64.tar.gz`, `-darwin-x64`, `-linux-x64`, `-linux-arm64`, `spec-spec-windows-x64.zip` | The spec-spec CLI as a single executable |
 | `spec-spec-<version>.tgz` | The CLI as an npm package. It needs Node 22.18 or later. Install it with `npm install --global ./spec-spec-<version>.tgz` |
 | `spec-spec-standard.tar.gz` | The standard as one Markdown file (`SPEC.md`), the module files it was built from (`source/`), and `AGENTS.md` |
+| `spec-spec-template.tar.gz` | The template as a folder named `spec/` |
 | `AGENTS.md` | The instructions for agents as a separate file |
 | `install.sh` | A script that installs the executable for your machine into `~/.local/bin` |
 | `SHA256SUMS` | Checksums of the other files |

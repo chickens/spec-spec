@@ -46,7 +46,7 @@ function check(root: string): number {
   const failures = spec.reports.length;
   const all = spec.modules.flatMap((module) => module.rows);
   const open = all.filter((row) => row.kind === "question").length;
-  write(`${spec.modules.length} modules, ${all.length} rows, ${open} open ${open === 1 ? "question" : "questions"}: ${failures === 0 ? "no failures" : failures === 1 ? "1 failure" : `${failures} failures`}`);
+  write(`${spec.modules.length} ${spec.modules.length === 1 ? "module" : "modules"}, ${all.length} ${all.length === 1 ? "row" : "rows"}, ${open} open ${open === 1 ? "question" : "questions"}: ${failures === 0 ? "no failures" : failures === 1 ? "1 failure" : `${failures} failures`}`);
   return failures > 0 ? 1 : 0;
 }
 
