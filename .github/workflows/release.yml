@@ -1,0 +1,108 @@
+name: Release
+
+# Pushing a tag such as v0.1.0 builds everything and publishes a GitHub release.
+# Running it by hand builds everything and publishes nothing, to try it out.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Test, and pack the tool and the standard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run check
+      - name: Check that the tag is the version of the tool
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(node -p "require('./packages/spec-spec/package.json').version")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME and packages/spec-spec/package.json says $version"
+            exit 1
+          fi
+      - name: Pack the tool for npm
+        run: npm pack --workspace packages/spec-spec --pack-destination out
+      - name: Pack the standard
+        run: |
+          tar -czf out/spec-spec-standard.tar.gz --transform 's,^,spec-spec-standard/,' spec GUIDE.md CHEATSHEET.md LICENSE
+          cp GUIDE.md CHEATSHEET.md install.sh out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package
+          path: out/*
+          if-no-files-found: error
+
+  binary:
+    name: Build spec-spec for ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x64, runner: ubuntu-latest }
+          - { name: linux-arm64, runner: ubuntu-24.04-arm }
+          - { name: darwin-arm64, runner: macos-latest }
+          - { name: darwin-x64, runner: macos-15-intel }
+          - { name: windows-x64, runner: windows-latest }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run binary --workspace packages/spec-spec
+      - name: Try the binary
+        run: |
+          cd packages/spec-spec/build
+          ./spec-spec --version
+          ./spec-spec check ../../../spec
+          ./spec-spec check ../../../examples/hop
+      - name: Archive
+        run: |
+          cd packages/spec-spec/build
+          mkdir ../../../out
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            7z a ../../../out/spec-spec-${{ matrix.name }}.zip spec-spec.exe
+          else
+            tar -czf ../../../out/spec-spec-${{ matrix.name }}.tar.gz spec-spec
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: binary-${{ matrix.name }}
+          path: out/*
+          if-no-files-found: error
+
+  release:
+    name: Publish the release
+    if: github.ref_type == 'tag'
+    needs: [package, binary]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Write the checksums
+        run: cd out && sha256sum * > SHA256SUMS
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes --verify-tag

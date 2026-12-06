@@ -99,9 +99,28 @@ The anchors in the ID cells and the link definitions at the end are mechanical: 
 | [GUIDE.md](GUIDE.md) | For agents: the standard on one page. |
 | [packages/spec-spec/](packages/spec-spec/README.md) | `spec-spec`, a command-line tool and library in TypeScript that checks a spec, numbers and links its rows, shows what binds a module, and traces rows to the code that cites them. |
 
+## Installing the tool
+
+Each [release](https://github.com/chickens/spec-spec/releases) holds:
+
+| File | What it is |
+| --- | --- |
+| `spec-spec-darwin-arm64.tar.gz`, `-darwin-x64`, `-linux-x64`, `-linux-arm64`, `spec-spec-windows-x64.zip` | `spec-spec` as one executable file, which needs nothing else installed |
+| `spec-spec-<version>.tgz` | The npm package, for Node 22.18 or later: `npm install --global ./spec-spec-<version>.tgz` |
+| `spec-spec-standard.tar.gz` | The standard, the guide and the cheat sheet |
+| `GUIDE.md`, `CHEATSHEET.md` | The guide for agents and the cheat sheet, to copy into a project |
+| `install.sh` | Installs the executable for this machine into `~/.local/bin` |
+| `SHA256SUMS` | The checksum of every file above |
+
+On macOS and Linux, with the [GitHub CLI](https://cli.github.com):
+
+```sh
+gh release download --repo chickens/spec-spec --pattern install.sh --output - | sh
+```
+
 ## Checking a spec
 
-The tool needs Node 22.18 or later.
+From a copy of this repository the tool runs from source, on Node 22.18 or later.
 
 ```sh
 npm install

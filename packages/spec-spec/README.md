@@ -2,7 +2,7 @@
 
 The tool for the [Spec Spec](../../README.md), a standard for writing the specifications that software factories build from. It checks a spec against the standard, writes the parts that follow mechanically from the rest, shows what binds a module, traces rows to the code that cites them, and compares a spec with an earlier revision.
 
-It supports version 0.1 of the standard. It is not yet published to npm, and runs from this repository.
+It supports version 0.1 of the standard. It is not on npm: install it from a [release](../../README.md#installing-the-tool), as one executable file or as an npm package.
 
 ## Commands
 
@@ -59,4 +59,20 @@ npm test                                       # the tests, including a check of
 npm run typecheck
 node packages/spec-spec/src/cli.ts check spec  # run the command from source
 npm run build                                  # compile to dist/, which is what a published package runs
+```
+
+## Releasing
+
+A release is built by [GitHub Actions](../../.github/workflows/release.yml) when a version tag is pushed:
+
+```sh
+npm version 0.2.0 --workspace packages/spec-spec --no-git-tag-version   # set the version
+git commit -am "Version 0.2.0" && git tag v0.2.0
+git push origin main v0.2.0
+```
+
+The workflow runs the tests, checks that the tag is the version in `package.json`, builds the executable on each platform and tries it, and publishes the release with every file attached. Run by hand from the Actions tab, it builds everything and publishes nothing.
+
+```sh
+npm run binary --workspace packages/spec-spec   # build the executable for this machine, in build/
 ```

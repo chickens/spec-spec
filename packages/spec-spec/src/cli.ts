@@ -32,6 +32,9 @@ Options:
 Exit status: 0 if all is well, 1 if the spec breaks the standard, 2 if it cannot be read.
 `;
 
+/** The version of the tool, set when it is built into one executable file. */
+declare const SPEC_SPEC_VERSION: string | undefined;
+
 /** Raised for a command line that cannot be acted on. */
 class UsageError extends Error {}
 
@@ -68,7 +71,7 @@ function main(argv: string[]): number {
     return argv.length === 0 ? 2 : 0;
   }
   if (argv.includes("-v") || argv.includes("--version")) {
-    const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+    const version = typeof SPEC_SPEC_VERSION === "string" ? SPEC_SPEC_VERSION : JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
     write(`spec-spec ${version} (Spec Spec ${SUPPORTED_VERSIONS.join(", ")})`);
     return 0;
   }

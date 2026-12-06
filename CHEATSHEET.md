@@ -4,7 +4,7 @@ What to ask your agent for. Each prompt is a starting point: replace the parts i
 
 ## Set up, once per project
 
-1. **Give your agent the guide.** Copy [GUIDE.md](GUIDE.md) into your repository, for example as `docs/spec-spec-guide.md`. It is the standard on one page, and the prompts below lean on it.
+1. **Give your agent the guide.** Copy [GUIDE.md](GUIDE.md), which is also a file in each release, into your repository, for example as `docs/spec-spec-guide.md`. It is the standard on one page, and the prompts below lean on it.
 2. **Tell your agent about it.** Add this to its instruction file (`AGENTS.md`, `CLAUDE.md` or the like):
 
    ```markdown
@@ -20,13 +20,17 @@ What to ask your agent for. Each prompt is a starting point: replace the parts i
    - Where the spec is silent, look at Scope: ask me about what it Covers.
    ```
 
-3. **Install the checker.** It needs Node 22.18 or later. It is not on npm yet, so build it from this repository:
+3. **Install the checker.** Each [release](https://github.com/chickens/spec-spec/releases) has `spec-spec` as one file for macOS, Linux and Windows, which needs nothing else installed:
 
    ```sh
-   git clone https://github.com/chickens/spec-spec.git && cd spec-spec
-   npm install
-   npm pack --workspace packages/spec-spec
-   npm install --global ./spec-spec-0.1.0.tgz
+   gh release download --repo chickens/spec-spec --pattern install.sh --output - | sh
+   ```
+
+   That puts it in `~/.local/bin`. With Node 22.18 or later you can install the npm package from the release instead:
+
+   ```sh
+   gh release download --repo chickens/spec-spec --pattern 'spec-spec-*.tgz'
+   npm install --global ./spec-spec-*.tgz
    ```
 
 Then start with **A new project** or **Code you already have**.
