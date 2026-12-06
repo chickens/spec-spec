@@ -5,7 +5,7 @@ info:
   summary: Create short links and look after them.
   description: >-
     The contract for the management API of Hop. This file is an exhibit of the
-    Hop spec, and it binds as statement API-001 of that spec says.
+    Hop spec, and it binds as statement API-serves-contract of that spec says.
 servers:
   - url: https://go.example.com/api/v1
     description: The base URL of the deployment, followed by /api/v1.

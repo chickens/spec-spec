@@ -26,25 +26,25 @@ hop/
 | --- | --- |
 | Instructions for readers who do not know the standard | The `How to read this spec` section in the root module. The CLI generates it |
 | Description | The first paragraph of every `SPEC.md` |
-| Keys that are words | `REDIRECT-001` and `LIMIT-002` show which module they belong to |
-| Requirements for the whole product | `HOP-N01` (privacy) and `HOP-001` (delivery) are in the root module, so they apply to every module |
+| IDs that are names | `REDIRECT-active-302` and `LIMIT-refuse-at-limit` say which module they belong to and what they are about |
+| Requirements for the whole product | `HOP-no-visitor-data` (privacy) and `HOP-container-image` (delivery) are in the root module, so they apply to every module |
 | A narrow Scope and a wide one | `manage/api` covers almost everything. `manage/dashboard` leaves the visual design and the wording to the builder |
-| A choice left to the builder, with limits | `links` leaves slug generation to the builder, but `LINKS-019` to `LINKS-021` constrain the result |
-| Requirements with a `When` column | The responses `REDIRECT-001` to `REDIRECT-004`, the error codes `API-014` to `API-024`, and the states `LINKS-008` to `LINKS-010` |
-| Must-nots written as full sentences | `LINKS-N01` ("A link is never deleted") and `HOP-N02` |
-| Scenarios that list the rows they test | `API-S01` to `API-S04`, and `LIMIT-S01` |
-| Reasons in a separate section | The Why sections. For example, `REDIRECT-001` explains why a redirect is a `302`, and `HOP-N01` explains why Hop stores nothing about visitors |
-| A reference to a term | `API-001` links to the term `API-T01` (the contract) |
-| A requirement that a person must judge | `DASHBOARD-012`. `DASHBOARD-015` says who judges it and how, as `HOP-021` requires |
-| An assumption the builder can rely on | `HOP-006`: Hop runs behind a reverse proxy |
-| Open questions | `LINKS-Q01`, `MANAGE-Q01` and `STATS-Q01` |
-| A data file used directly by the software | `LINKS-016` and `reserved-slugs.txt` |
-| A data file of test cases | `LINKS-028` and `target-cases.csv` |
-| An API contract as an exhibit | `API-001` and `openapi.yaml`. The term `API-T01` says which parts of the file must be met |
-| An image, of which only some aspects must be met | `DASHBOARD-002`, `DASHBOARD-003` and `DASHBOARD-014`, with `link-list.svg` |
-| A reusable module with settings | `rate-limit` defines its settings as terms (`LIMIT-T03` to `LIMIT-T06`). `REDIRECT-014` and `API-025` each give values for them |
-| A requirement that names its exceptions | `REDIRECT-005` names `REDIRECT-013` and `LIMIT-002` as exceptions, so the three rows do not conflict |
-| A retired ID | `LINKS-012` is listed under `retired` in the front matter of `links/SPEC.md`. It is never reused |
+| A choice left to the builder, with limits | `links` leaves slug generation to the builder, but `LINKS-generated-slug-length`, `LINKS-generated-slug-characters` and `LINKS-generated-slug-unguessable` constrain the result |
+| Requirements with a `When` column | The responses in `redirect` (such as `REDIRECT-active-302`), the error codes in `manage/api` (such as `API-slug-taken`), and the states in `links` (such as `LINKS-expired-state`) |
+| Must-nots written as full sentences | `LINKS-never-deleted` ("A link is never deleted") and `HOP-no-visitor-cookies` |
+| Scenarios that list the rows they test | `API-create-with-slug`, `API-duplicate-slug` and `LIMIT-fourth-request-refused` |
+| Reasons in a separate section | The Why sections. For example, `REDIRECT-active-302` explains why a redirect is a `302`, and `HOP-no-visitor-data` explains why Hop stores nothing about visitors |
+| A reference to a term | `API-serves-contract` links to the term `API-contract` (the contract) |
+| A requirement that a person must judge | `DASHBOARD-first-link-in-one-minute`. `DASHBOARD-first-link-judge` says who judges it and how, as `HOP-human-judged-rows` requires |
+| An assumption the builder can rely on | `HOP-reverse-proxy`: Hop runs behind a reverse proxy |
+| Open questions | `LINKS-change-target`, `MANAGE-script-tokens` and `STATS-referrer` |
+| A data file used directly by the software | `LINKS-reserved-slugs` and `reserved-slugs.txt` |
+| A data file of test cases | `LINKS-target-cases` and `target-cases.csv` |
+| An API contract as an exhibit | `API-serves-contract` and `openapi.yaml`. The term `API-contract` says which parts of the file must be met |
+| An image, of which only some aspects must be met | `DASHBOARD-link-list-first`, `DASHBOARD-wireframe-not-binding` and `DASHBOARD-wireframe-regions`, with `link-list.svg` |
+| A reusable module with settings | `rate-limit` defines its settings as terms (`LIMIT-limit`, `LIMIT-window`, `LIMIT-client` and `LIMIT-headers`). `REDIRECT-rate-limit-settings` and `API-rate-limit-settings` each give values for them |
+| A requirement that names its exceptions | `REDIRECT-responses-apply` names `REDIRECT-database-down-503` and `LIMIT-refuse-at-limit` as exceptions, so the three rows do not conflict |
+| A retired ID | `LINKS-slug-mixed-case` is listed under `retired` in the front matter of `links/SPEC.md`. It is never reused |
 | A draft module | `qr-codes/`. It adds no requirements and is not built |
 
 ## Run the CLI on it

@@ -18,7 +18,7 @@ Takes payment for an order. A wrong charge costs more than a slow one, so correc
 
 | ID | Term | Meaning |
 | --- | --- | --- |
-| <a id="PAY-T01"></a>PAY-T01 | Charge | One attempt to take the total of an order from a card |
+| <a id="PAY-charge"></a>PAY-charge | Charge | One attempt to take the total of an order from a card |
 
 ## Requirements
 
@@ -26,40 +26,40 @@ Takes payment for an order. A wrong charge costs more than a slow one, so correc
 
 | ID | Requirement |
 | --- | --- |
-| <a id="PAY-001"></a>PAY-001 | An order is charged once, for its total ([CART-004]) |
-| <a id="PAY-002"></a>PAY-002 | A charge that the card issuer declines leaves the order unpaid |
+| <a id="PAY-charged-once"></a>PAY-charged-once | An order is charged once, for its total ([CART-order-total]) |
+| <a id="PAY-declined-unpaid"></a>PAY-declined-unpaid | A charge that the card issuer declines leaves the order unpaid |
 
 ### Messages
 
 | ID | When | Requirement |
 | --- | --- | --- |
-| <a id="PAY-003"></a>PAY-003 | The card is declined | The customer is told `Your card was declined` |
-| <a id="PAY-004"></a>PAY-004 | The provider cannot be reached | The customer is told `Try again in a minute` |
+| <a id="PAY-declined-message"></a>PAY-declined-message | The card is declined | The customer is told `Your card was declined` |
+| <a id="PAY-provider-down-message"></a>PAY-provider-down-message | The provider cannot be reached | The customer is told `Try again in a minute` |
 
 ## Must not
 
 | ID | Must not |
 | --- | --- |
-| <a id="PAY-N01"></a>PAY-N01 | A card number is never stored ([SHOP-N02]) |
+| <a id="PAY-no-card-numbers"></a>PAY-no-card-numbers | A card number is never stored ([SHOP-no-card-data]) |
 
 ## Scenarios
 
 | ID | Given | When | Expected | Exercises |
 | --- | --- | --- | --- | --- |
-| <a id="PAY-S01"></a>PAY-S01 | An unpaid order | The customer pays twice in one second | One charge is made | [PAY-001] |
+| <a id="PAY-double-payment"></a>PAY-double-payment | An unpaid order | The customer pays twice in one second | One charge is made | [PAY-charged-once] |
 
 ## Why
 
 | Row | Why |
 | --- | --- |
-| [PAY-001] | A double charge has to be found and refunded by hand |
+| [PAY-charged-once] | A double charge has to be found and refunded by hand |
 
 ## Open questions
 
 | ID | Question | Until decided |
 | --- | --- | --- |
-| <a id="PAY-Q01"></a>PAY-Q01 | Are refunds made from here? | No refund is built |
+| <a id="PAY-refunds"></a>PAY-refunds | Are refunds made from here? | No refund is built |
 
-[CART-004]: ../cart/SPEC.md#CART-004
-[PAY-001]: #PAY-001
-[SHOP-N02]: ../SPEC.md#SHOP-N02
+[CART-order-total]: ../cart/SPEC.md#CART-order-total
+[PAY-charged-once]: #PAY-charged-once
+[SHOP-no-card-data]: ../SPEC.md#SHOP-no-card-data

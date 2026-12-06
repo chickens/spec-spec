@@ -27,7 +27,7 @@ Exit codes: 0 on success, 1 if the command found a problem in the spec, 2 if it 
 Prints one line per error. Each line has the file, the line number, a message and the ID of the requirement in the standard that the spec breaks:
 
 ```text
-pay/SPEC.md:18: [SHIP-404] leads nowhere: SHIP declares no such ID [FORM-061]
+pay/SPEC.md:18: [SHIP-gift-wrap] leads nowhere: SHIP declares no such ID [FORM-reference-exists]
 ```
 
 Some requirements of the standard need human judgement, for example that no fact is stated twice. The CLI does not check these.

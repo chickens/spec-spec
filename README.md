@@ -4,8 +4,8 @@
 
 - **Plain Markdown in git.** There is no new language and no platform. You review a spec change in a pull request.
 - **Modular.** A spec is a tree of modules, one per area of the product. Each module declares the modules it depends on. Several modules can use the same one, and you can copy a module's directory into another project.
-- **Every requirement has an ID.** Each requirement is one table row, such as `PAY-001`. Tests and commits cite the ID. The ID never changes.
-- **Checked references.** `[CART-004]` links to that row. The CLI reports an error if the row does not exist.
+- **Every requirement has a named ID.** Each requirement is one table row with an ID such as `PAY-charged-once`. Tests and commits cite the ID. The ID never changes.
+- **Checked references.** `[CART-order-total]` links to that row. The CLI reports an error if the row does not exist.
 - **Defined handling of gaps.** Each spec lists what it covers and what it leaves to the builder. When the spec does not answer a question, the agent knows whether to ask or to decide.
 
 The format does not say how the software gets built. The models, tools and people that build it (the "software factory") can change without changing the spec.
@@ -49,36 +49,36 @@ Takes payment for an order. A wrong charge costs more than a slow one, so correc
 
 | ID | Requirement |
 | --- | --- |
-| <a id="PAY-001"></a>PAY-001 | An order is charged once, for its total ([CART-004]) |
-| <a id="PAY-002"></a>PAY-002 | A charge that the card issuer declines leaves the order unpaid |
+| <a id="PAY-charged-once"></a>PAY-charged-once | An order is charged once, for its total ([CART-order-total]) |
+| <a id="PAY-declined-unpaid"></a>PAY-declined-unpaid | A charge that the card issuer declines leaves the order unpaid |
 
 ## Must not
 
 | ID | Must not |
 | --- | --- |
-| <a id="PAY-N01"></a>PAY-N01 | A card number is never stored ([SHOP-N02]) |
+| <a id="PAY-no-card-numbers"></a>PAY-no-card-numbers | A card number is never stored ([SHOP-no-card-data]) |
 
 ## Scenarios
 
 | ID | Given | When | Expected | Exercises |
 | --- | --- | --- | --- | --- |
-| <a id="PAY-S01"></a>PAY-S01 | An unpaid order | The customer pays twice in one second | One charge is made | [PAY-001] |
+| <a id="PAY-double-payment"></a>PAY-double-payment | An unpaid order | The customer pays twice in one second | One charge is made | [PAY-charged-once] |
 
 ## Why
 
 | Row | Why |
 | --- | --- |
-| [PAY-001] | A double charge has to be found and refunded by hand |
+| [PAY-charged-once] | A double charge has to be found and refunded by hand |
 
 ## Open questions
 
 | ID | Question | Until decided |
 | --- | --- | --- |
-| <a id="PAY-Q01"></a>PAY-Q01 | Are refunds made from here? | No refund is built |
+| <a id="PAY-refunds"></a>PAY-refunds | Are refunds made from here? | No refund is built |
 
-[CART-004]: ../cart/SPEC.md#CART-004
-[PAY-001]: #PAY-001
-[SHOP-N02]: ../SPEC.md#SHOP-N02
+[CART-order-total]: ../cart/SPEC.md#CART-order-total
+[PAY-charged-once]: #PAY-charged-once
+[SHOP-no-card-data]: ../SPEC.md#SHOP-no-card-data
 ```
 
 | Part | Purpose |
@@ -92,7 +92,7 @@ Takes payment for an order. A wrong charge costs more than a slow one, so correc
 | Why | The reason for a requirement. This section is explanation only. It adds no requirements. |
 | Open questions | Decisions the authors have not made yet. Each one says what the builder does in the meantime. |
 
-You do not write the `<a id>` anchors or the link definitions at the end of the file by hand. Write a new row with its ID, for example `PAY-003`, and write references as `[CART-004]`. Then run `spec-spec fix`. It generates the anchors and the link definitions.
+You do not write the `<a id>` anchors or the link definitions at the end of the file by hand. Write a new row with its ID, for example `PAY-declined-message`, and write references as `[CART-order-total]`. Then run `spec-spec fix`. It generates the anchors and the link definitions.
 
 For a larger example, see [Hop](examples/hop/README.md), a spec for a link shortener in nine modules.
 
@@ -122,7 +122,7 @@ spec-spec compile out    # write the whole spec as one Markdown file, plus its e
 spec-spec export         # print the whole spec as JSON
 ```
 
-Each error message includes the ID of the requirement in the standard that the spec breaks, such as `FORM-062`.
+Each error message includes the ID of the requirement in the standard that the spec breaks, such as `FORM-link-definitions`.
 
 ## In this repository
 

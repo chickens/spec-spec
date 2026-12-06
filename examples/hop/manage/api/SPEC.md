@@ -18,9 +18,9 @@ Lets scripts and other systems carry out the management operations over HTTP. Ot
 
 | ID | Term | Meaning |
 | --- | --- | --- |
-| <a id="API-T01"></a>API-T01 | Contract | The OpenAPI 3.1 document [openapi.yaml](exhibits/openapi.yaml), whose `summary` and `description` texts explain and do not bind |
-| <a id="API-T02"></a>API-T02 | Problem | A response body in the form that RFC 9457 defines |
-| <a id="API-T03"></a>API-T03 | Client | The party whose requests are counted together for rate limiting |
+| <a id="API-contract"></a>API-contract | Contract | The OpenAPI 3.1 document [openapi.yaml](exhibits/openapi.yaml), whose `summary` and `description` texts explain and do not bind |
+| <a id="API-problem"></a>API-problem | Problem | A response body in the form that RFC 9457 defines |
+| <a id="API-client"></a>API-client | Client | The party whose requests are counted together for rate limiting |
 
 ## Requirements
 
@@ -28,128 +28,127 @@ Lets scripts and other systems carry out the management operations over HTTP. Ot
 
 | ID | Requirement |
 | --- | --- |
-| <a id="API-001"></a>API-001 | The API serves every path, method, parameter, schema and status code that the contract ([API-T01]) describes |
-| <a id="API-002"></a>API-002 | Create a link ([MANAGE-005]) is carried out by `createLink` |
-| <a id="API-003"></a>API-003 | Find links ([MANAGE-006]) is carried out by `listLinks` |
-| <a id="API-004"></a>API-004 | See a link ([MANAGE-007]) is carried out by `getLink` for its fields and state, and by `getLinkStats` for its visits |
-| <a id="API-005"></a>API-005 | Disable or enable a link ([MANAGE-008]) is carried out by `updateLink` with `disabled` |
-| <a id="API-006"></a>API-006 | Set or clear expiry ([MANAGE-009]) is carried out by `updateLink` with `expires_at` |
-| <a id="API-007"></a>API-007 | A change that could break a client which follows the contract is made under a new path prefix, and `/api/v1` goes on working |
+| <a id="API-serves-contract"></a>API-serves-contract | The API serves every path, method, parameter, schema and status code that the contract ([API-contract]) describes |
+| <a id="API-create-link"></a>API-create-link | Create a link ([MANAGE-create-link]) is carried out by `createLink` |
+| <a id="API-find-links"></a>API-find-links | Find links ([MANAGE-find-links]) is carried out by `listLinks` |
+| <a id="API-see-link"></a>API-see-link | See a link ([MANAGE-see-link]) is carried out by `getLink` for its fields and state, and by `getLinkStats` for its visits |
+| <a id="API-disable-enable"></a>API-disable-enable | Disable or enable a link ([MANAGE-disable-enable]) is carried out by `updateLink` with `disabled` |
+| <a id="API-set-expiry"></a>API-set-expiry | Set or clear expiry ([MANAGE-set-expiry]) is carried out by `updateLink` with `expires_at` |
+| <a id="API-breaking-changes"></a>API-breaking-changes | A change that could break a client which follows the contract is made under a new path prefix, and `/api/v1` goes on working |
 
 ### Authentication
 
 | ID | Requirement |
 | --- | --- |
-| <a id="API-008"></a>API-008 | A request carries an access token from the identity provider ([MANAGE-002]) in an `Authorization: Bearer` header |
-| <a id="API-009"></a>API-009 | A request without a valid token is answered `401` |
-| <a id="API-010"></a>API-010 | A request that [MANAGE-004] forbids is answered `403` |
+| <a id="API-bearer-token"></a>API-bearer-token | A request carries an access token from the identity provider ([MANAGE-sign-in]) in an `Authorization: Bearer` header |
+| <a id="API-no-token-401"></a>API-no-token-401 | A request without a valid token is answered `401` |
+| <a id="API-forbidden-403"></a>API-forbidden-403 | A request that [MANAGE-owner-or-admin-changes] forbids is answered `403` |
 
 ### Errors
 
 | ID | Requirement |
 | --- | --- |
-| <a id="API-011"></a>API-011 | Every response with a status of 400 or above is a problem ([API-T02]), with the media type `application/problem+json` |
-| <a id="API-012"></a>API-012 | A problem has the members `status`, `title`, `detail` and `code` |
-| <a id="API-013"></a>API-013 | `detail` says what was wrong, in words that a member can act on |
+| <a id="API-errors-are-problems"></a>API-errors-are-problems | Every response with a status of 400 or above is a problem ([API-problem]), with the media type `application/problem+json` |
+| <a id="API-problem-members"></a>API-problem-members | A problem has the members `status`, `title`, `detail` and `code` |
+| <a id="API-problem-detail"></a>API-problem-detail | `detail` says what was wrong, in words that a member can act on |
 
 ### Error codes
 
 | ID | When | Requirement |
 | --- | --- | --- |
-| <a id="API-014"></a>API-014 | The request does not have the shape the contract gives for the operation | The API answers `400` with the `code` `malformed` |
-| <a id="API-015"></a>API-015 | There is no valid access token | The API answers `401` with the `code` `unauthenticated` |
-| <a id="API-016"></a>API-016 | The member is not allowed to change this link ([MANAGE-004]) | The API answers `403` with the `code` `forbidden` |
-| <a id="API-017"></a>API-017 | No link has the slug in the path, or the contract describes no such path or method | The API answers `404` with the `code` `not-found` |
-| <a id="API-018"></a>API-018 | The slug already belongs to a link ([LINKS-017]) | The API answers `409` with the `code` `slug-taken` |
-| <a id="API-019"></a>API-019 | The slug breaks [LINKS-011], [LINKS-013] or [LINKS-014] | The API answers `422` with the `code` `invalid-slug` |
-| <a id="API-020"></a>API-020 | The slug is reserved ([LINKS-016]) | The API answers `422` with the `code` `reserved-slug` |
-| <a id="API-021"></a>API-021 | The target breaks a row from [LINKS-022] to [LINKS-027] | The API answers `422` with the `code` `invalid-target` |
-| <a id="API-022"></a>API-022 | `expires_at` is not a time in the future | The API answers `422` with the `code` `invalid-expiry` |
-| <a id="API-023"></a>API-023 | The client has made too many requests | The API answers `429` with the `code` `rate-limited` |
-| <a id="API-024"></a>API-024 | Hop cannot reach its database | The API answers `503` with the `code` `unavailable` |
+| <a id="API-bad-request"></a>API-bad-request | The request does not have the shape the contract gives for the operation | The API answers `400` with the `code` `malformed` |
+| <a id="API-unauthenticated"></a>API-unauthenticated | There is no valid access token | The API answers `401` with the `code` `unauthenticated` |
+| <a id="API-forbidden"></a>API-forbidden | The member is not allowed to change this link ([MANAGE-owner-or-admin-changes]) | The API answers `403` with the `code` `forbidden` |
+| <a id="API-not-found"></a>API-not-found | No link has the slug in the path, or the contract describes no such path or method | The API answers `404` with the `code` `not-found` |
+| <a id="API-slug-taken"></a>API-slug-taken | The slug already belongs to a link ([LINKS-slug-unique]) | The API answers `409` with the `code` `slug-taken` |
+| <a id="API-invalid-slug"></a>API-invalid-slug | The slug breaks [LINKS-slug-length], [LINKS-slug-characters] or [LINKS-slug-hyphens] | The API answers `422` with the `code` `invalid-slug` |
+| <a id="API-reserved-slug"></a>API-reserved-slug | The slug is reserved ([LINKS-reserved-slugs]) | The API answers `422` with the `code` `reserved-slug` |
+| <a id="API-invalid-target"></a>API-invalid-target | The target breaks a row under Targets in the Links module ([LINKS]) | The API answers `422` with the `code` `invalid-target` |
+| <a id="API-invalid-expiry"></a>API-invalid-expiry | `expires_at` is not a time in the future | The API answers `422` with the `code` `invalid-expiry` |
+| <a id="API-rate-limited"></a>API-rate-limited | The client has made too many requests | The API answers `429` with the `code` `rate-limited` |
+| <a id="API-unavailable"></a>API-unavailable | Hop cannot reach its database | The API answers `503` with the `code` `unavailable` |
 
 ### Rate limiting
 
 | ID | Requirement |
 | --- | --- |
-| <a id="API-025"></a>API-025 | Requests to the API are rate limited ([LIMIT]) with `limit` ([LIMIT-T03]) 600 and `window` ([LIMIT-T04]) 60 |
-| <a id="API-028"></a>API-028 | For a request with a valid token, the client ([LIMIT-T05]) is the member whom the token belongs to |
-| <a id="API-029"></a>API-029 | For a request without a valid token, the client ([LIMIT-T05]) is the address of the original client ([HOP-006]) |
+| <a id="API-rate-limit-settings"></a>API-rate-limit-settings | Requests to the API are rate limited ([LIMIT]) with `limit` ([LIMIT-limit]) 600 and `window` ([LIMIT-window]) 60 |
+| <a id="API-client-with-token"></a>API-client-with-token | For a request with a valid token, the client ([LIMIT-client]) is the member whom the token belongs to |
+| <a id="API-client-without-token"></a>API-client-without-token | For a request without a valid token, the client ([LIMIT-client]) is the address of the original client ([HOP-reverse-proxy]) |
 
 ### Paging
 
 | ID | Requirement |
 | --- | --- |
-| <a id="API-030"></a>API-030 | `listLinks` returns at most as many links as its `limit` parameter asks for |
-| <a id="API-031"></a>API-031 | `listLinks` returns links newest first |
-| <a id="API-032"></a>API-032 | `listLinks` returns a `next_cursor` whenever more links remain |
-| <a id="API-033"></a>API-033 | Sending a `next_cursor` value as `cursor` returns the page that follows |
-| <a id="API-034"></a>API-034 | A cursor stays valid for at least one hour |
+| <a id="API-page-size"></a>API-page-size | `listLinks` returns at most as many links as its `limit` parameter asks for |
+| <a id="API-newest-first"></a>API-newest-first | `listLinks` returns links newest first |
+| <a id="API-next-cursor"></a>API-next-cursor | `listLinks` returns a `next_cursor` whenever more links remain |
+| <a id="API-cursor-next-page"></a>API-cursor-next-page | Sending a `next_cursor` value as `cursor` returns the page that follows |
+| <a id="API-cursor-lifetime"></a>API-cursor-lifetime | A cursor stays valid for at least one hour |
 
 ### Creating a link
 
 | ID | Requirement |
 | --- | --- |
-| <a id="API-035"></a>API-035 | `createLink` answers `201` with the link it created |
+| <a id="API-create-answers-201"></a>API-create-answers-201 | `createLink` answers `201` with the link it created |
 
 ## Must not
 
 | ID | Must not |
 | --- | --- |
-| <a id="API-N01"></a>API-N01 | The API serves nothing under `/api/` that the contract does not describe |
-| <a id="API-N02"></a>API-N02 | A link created while a client is paging never causes another link to be skipped or repeated |
-| <a id="API-N03"></a>API-N03 | A request that the API refuses never creates a link |
+| <a id="API-nothing-outside-contract"></a>API-nothing-outside-contract | The API serves nothing under `/api/` that the contract does not describe |
+| <a id="API-stable-paging"></a>API-stable-paging | A link created while a client is paging never causes another link to be skipped or repeated |
+| <a id="API-refused-creates-nothing"></a>API-refused-creates-nothing | A request that the API refuses never creates a link |
 
 ## Scenarios
 
 | ID | Given | When | Expected | Exercises |
 | --- | --- | --- | --- | --- |
-| <a id="API-S01"></a>API-S01 | A member, and no link with the slug `spring-sale` | The member posts `{"target": "https://example.com/sale", "slug": "Spring-Sale"}` | `201`, with `slug` equal to `spring-sale` and `owner` equal to that member | [API-035], [LINKS-015] |
-| <a id="API-S02"></a>API-S02 | A link with the slug `spring-sale` | Any member posts a link with the same slug | `409` with the `code` `slug-taken`, and the existing link unchanged | [API-018], [API-N03] |
-| <a id="API-S03"></a>API-S03 | A member | The member posts a target and no slug | `201`, with a `slug` that satisfies [LINKS-019] and [LINKS-020] | [API-035], [LINKS-018] |
-| <a id="API-S04"></a>API-S04 | A member | The member posts the target `http://localhost:8080/` | `422` with the `code` `invalid-target`, and no link created | [API-021], [API-N03] |
+| <a id="API-create-with-slug"></a>API-create-with-slug | A member, and no link with the slug `spring-sale` | The member posts `{"target": "https://example.com/sale", "slug": "Spring-Sale"}` | `201`, with `slug` equal to `spring-sale` and `owner` equal to that member | [API-create-answers-201], [LINKS-slug-lower-case] |
+| <a id="API-duplicate-slug"></a>API-duplicate-slug | A link with the slug `spring-sale` | Any member posts a link with the same slug | `409` with the `code` `slug-taken`, and the existing link unchanged | [API-slug-taken], [API-refused-creates-nothing] |
+| <a id="API-create-without-slug"></a>API-create-without-slug | A member | The member posts a target and no slug | `201`, with a `slug` that satisfies [LINKS-generated-slug-length] and [LINKS-generated-slug-characters] | [API-create-answers-201], [LINKS-generated-slug] |
+| <a id="API-localhost-target"></a>API-localhost-target | A member | The member posts the target `http://localhost:8080/` | `422` with the `code` `invalid-target`, and no link created | [API-invalid-target], [API-refused-creates-nothing] |
 
 ## Why
 
 | Row | Why |
 | --- | --- |
-| [API-N01] | Other teams build on the API and are hard to ask for changes, so everything they can observe is specified |
-| [API-007] | A client written against `/api/v1` keeps working without changes |
+| [API-nothing-outside-contract] | Other teams build on the API and are hard to ask for changes, so everything they can observe is specified |
+| [API-breaking-changes] | A client written against `/api/v1` keeps working without changes |
 
 ## Open questions
 
 | ID | Question | Until decided |
 | --- | --- | --- |
-| <a id="API-Q01"></a>API-Q01 | What does the API answer when Hop fails for a reason other than losing its database? | Nothing is built for this case |
+| <a id="API-other-failures"></a>API-other-failures | What does the API answer when Hop fails for a reason other than losing its database? | Nothing is built for this case |
 
-[API-007]: #API-007
-[API-018]: #API-018
-[API-021]: #API-021
-[API-035]: #API-035
-[API-N01]: #API-N01
-[API-N03]: #API-N03
-[API-T01]: #API-T01
-[API-T02]: #API-T02
-[HOP-006]: ../../SPEC.md#HOP-006
+[API-breaking-changes]: #API-breaking-changes
+[API-contract]: #API-contract
+[API-create-answers-201]: #API-create-answers-201
+[API-invalid-target]: #API-invalid-target
+[API-nothing-outside-contract]: #API-nothing-outside-contract
+[API-problem]: #API-problem
+[API-refused-creates-nothing]: #API-refused-creates-nothing
+[API-slug-taken]: #API-slug-taken
+[HOP-reverse-proxy]: ../../SPEC.md#HOP-reverse-proxy
 [LIMIT]: ../../rate-limit/SPEC.md
-[LIMIT-T03]: ../../rate-limit/SPEC.md#LIMIT-T03
-[LIMIT-T04]: ../../rate-limit/SPEC.md#LIMIT-T04
-[LIMIT-T05]: ../../rate-limit/SPEC.md#LIMIT-T05
-[LINKS-011]: ../../links/SPEC.md#LINKS-011
-[LINKS-013]: ../../links/SPEC.md#LINKS-013
-[LINKS-014]: ../../links/SPEC.md#LINKS-014
-[LINKS-015]: ../../links/SPEC.md#LINKS-015
-[LINKS-016]: ../../links/SPEC.md#LINKS-016
-[LINKS-017]: ../../links/SPEC.md#LINKS-017
-[LINKS-018]: ../../links/SPEC.md#LINKS-018
-[LINKS-019]: ../../links/SPEC.md#LINKS-019
-[LINKS-020]: ../../links/SPEC.md#LINKS-020
-[LINKS-022]: ../../links/SPEC.md#LINKS-022
-[LINKS-027]: ../../links/SPEC.md#LINKS-027
-[MANAGE-002]: ../SPEC.md#MANAGE-002
-[MANAGE-004]: ../SPEC.md#MANAGE-004
-[MANAGE-005]: ../SPEC.md#MANAGE-005
-[MANAGE-006]: ../SPEC.md#MANAGE-006
-[MANAGE-007]: ../SPEC.md#MANAGE-007
-[MANAGE-008]: ../SPEC.md#MANAGE-008
-[MANAGE-009]: ../SPEC.md#MANAGE-009
+[LIMIT-client]: ../../rate-limit/SPEC.md#LIMIT-client
+[LIMIT-limit]: ../../rate-limit/SPEC.md#LIMIT-limit
+[LIMIT-window]: ../../rate-limit/SPEC.md#LIMIT-window
+[LINKS]: ../../links/SPEC.md
+[LINKS-generated-slug]: ../../links/SPEC.md#LINKS-generated-slug
+[LINKS-generated-slug-characters]: ../../links/SPEC.md#LINKS-generated-slug-characters
+[LINKS-generated-slug-length]: ../../links/SPEC.md#LINKS-generated-slug-length
+[LINKS-reserved-slugs]: ../../links/SPEC.md#LINKS-reserved-slugs
+[LINKS-slug-characters]: ../../links/SPEC.md#LINKS-slug-characters
+[LINKS-slug-hyphens]: ../../links/SPEC.md#LINKS-slug-hyphens
+[LINKS-slug-length]: ../../links/SPEC.md#LINKS-slug-length
+[LINKS-slug-lower-case]: ../../links/SPEC.md#LINKS-slug-lower-case
+[LINKS-slug-unique]: ../../links/SPEC.md#LINKS-slug-unique
+[MANAGE-create-link]: ../SPEC.md#MANAGE-create-link
+[MANAGE-disable-enable]: ../SPEC.md#MANAGE-disable-enable
+[MANAGE-find-links]: ../SPEC.md#MANAGE-find-links
+[MANAGE-owner-or-admin-changes]: ../SPEC.md#MANAGE-owner-or-admin-changes
+[MANAGE-see-link]: ../SPEC.md#MANAGE-see-link
+[MANAGE-set-expiry]: ../SPEC.md#MANAGE-set-expiry
+[MANAGE-sign-in]: ../SPEC.md#MANAGE-sign-in

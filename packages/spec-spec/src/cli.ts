@@ -127,7 +127,7 @@ function main(argv: string[]): number {
         if (change.after !== null) write(`    now: ${change.after}`);
       }
       const failures = changes.filter((change) => change.failure);
-      for (const change of failures) write(`${change.failure} [FORM-056]`);
+      for (const change of failures) write(`${change.failure} [FORM-removed-is-retired]`);
       write(`${changes.length} ${changes.length === 1 ? "change" : "changes"} since ${rest[0]}`);
       return failures.length > 0 ? 1 : 0;
     }

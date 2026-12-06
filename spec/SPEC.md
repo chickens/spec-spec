@@ -42,10 +42,10 @@ This spec follows the Spec Spec, version 0.1. In brief:
 
 | ID | Term | Meaning |
 | --- | --- | --- |
-| <a id="SPEC-T01"></a>SPEC-T01 | Spec | A tree of modules that says what must be true of some software |
-| <a id="SPEC-T02"></a>SPEC-T02 | Author | A person who decides what a spec says |
-| <a id="SPEC-T03"></a>SPEC-T03 | Builder | Whoever builds or maintains software from a spec: a person, a model, a factory, or a mix |
-| <a id="SPEC-T04"></a>SPEC-T04 | Software | What a builder makes from a spec |
+| <a id="SPEC-spec"></a>SPEC-spec | Spec | A tree of modules that says what must be true of some software |
+| <a id="SPEC-author"></a>SPEC-author | Author | A person who decides what a spec says |
+| <a id="SPEC-builder"></a>SPEC-builder | Builder | Whoever builds or maintains software from a spec: a person, a model, a factory, or a mix |
+| <a id="SPEC-software"></a>SPEC-software | Software | What a builder makes from a spec |
 
 ## Requirements
 
@@ -53,43 +53,43 @@ This spec follows the Spec Spec, version 0.1. In brief:
 
 | ID | Requirement |
 | --- | --- |
-| <a id="SPEC-001"></a>SPEC-001 | A spec conforms to this standard when it meets every row of the Format module ([FORM]) |
-| <a id="SPEC-002"></a>SPEC-002 | A builder supports this standard when it reads every conforming spec as the Reading module ([READ]) says |
-| <a id="SPEC-003"></a>SPEC-003 | A tool conforms to this standard when it meets every row of the Checking module ([CHECK]) |
-| <a id="SPEC-004"></a>SPEC-004 | Conformance concerns form and reading only, so a conforming spec can still be incomplete or mistaken |
+| <a id="SPEC-spec-conforms"></a>SPEC-spec-conforms | A spec conforms to this standard when it meets every row of the Format module ([FORM]) |
+| <a id="SPEC-builder-supports"></a>SPEC-builder-supports | A builder supports this standard when it reads every conforming spec as the Reading module ([READ]) says |
+| <a id="SPEC-tool-conforms"></a>SPEC-tool-conforms | A tool conforms to this standard when it meets every row of the Checking module ([CHECK]) |
+| <a id="SPEC-conformance-limits"></a>SPEC-conformance-limits | Conformance concerns form and reading only, so a conforming spec can still be incomplete or mistaken |
 
 ### Versions
 
 | ID | Requirement |
 | --- | --- |
-| <a id="SPEC-005"></a>SPEC-005 | A version of this standard is numbered `MAJOR.MINOR` |
-| <a id="SPEC-006"></a>SPEC-006 | A spec follows exactly one version, which its root names ([FORM-012]) |
-| <a id="SPEC-007"></a>SPEC-007 | A published version is never altered, and a correction is a new version |
-| <a id="SPEC-008"></a>SPEC-008 | From version 1.0, a spec that conforms to one version conforms to every later version with the same `MAJOR`, and means the same |
-| <a id="SPEC-009"></a>SPEC-009 | Before version 1.0, a new version is free to break specs written to an older one |
+| <a id="SPEC-version-number"></a>SPEC-version-number | A version of this standard is numbered `MAJOR.MINOR` |
+| <a id="SPEC-one-version"></a>SPEC-one-version | A spec follows exactly one version, which its root names ([FORM-version-field]) |
+| <a id="SPEC-versions-fixed"></a>SPEC-versions-fixed | A published version is never altered, and a correction is a new version |
+| <a id="SPEC-compatible-from-1"></a>SPEC-compatible-from-1 | From version 1.0, a spec that conforms to one version conforms to every later version with the same `MAJOR`, and means the same |
+| <a id="SPEC-breaking-before-1"></a>SPEC-breaking-before-1 | Before version 1.0, a new version is free to break specs written to an older one |
 
 ## Must not
 
 | ID | Must not |
 | --- | --- |
-| <a id="SPEC-N01"></a>SPEC-N01 | This standard never says who builds the software, in what order, or with which tools |
-| <a id="SPEC-N02"></a>SPEC-N02 | This standard requires nothing that a plain text editor and version control cannot provide |
+| <a id="SPEC-no-factory"></a>SPEC-no-factory | This standard never says who builds the software, in what order, or with which tools |
+| <a id="SPEC-plain-text-only"></a>SPEC-plain-text-only | This standard requires nothing that a plain text editor and version control cannot provide |
 
 ## Why
 
 | Row | Why |
 | --- | --- |
-| [SPEC-N01] | A spec that names a factory has to be rewritten when the factory is replaced |
+| [SPEC-no-factory] | A spec that names a factory has to be rewritten when the factory is replaced |
 
 ## Open questions
 
 | ID | Question | Until decided |
 | --- | --- | --- |
-| <a id="SPEC-Q01"></a>SPEC-Q01 | How does a spec use a module that is kept in another repository? | The module is copied into the spec's own tree |
-| <a id="SPEC-Q02"></a>SPEC-Q02 | How does a spec keep some scenarios out of sight of the builder they test? | Every scenario is in the spec, and the builder sees it |
+| <a id="SPEC-external-modules"></a>SPEC-external-modules | How does a spec use a module that is kept in another repository? | The module is copied into the spec's own tree |
+| <a id="SPEC-hidden-scenarios"></a>SPEC-hidden-scenarios | How does a spec keep some scenarios out of sight of the builder they test? | Every scenario is in the spec, and the builder sees it |
 
 [CHECK]: checking/SPEC.md
 [FORM]: format/SPEC.md
-[FORM-012]: format/SPEC.md#FORM-012
+[FORM-version-field]: format/SPEC.md#FORM-version-field
 [READ]: reading/SPEC.md
-[SPEC-N01]: #SPEC-N01
+[SPEC-no-factory]: #SPEC-no-factory

@@ -11,11 +11,11 @@ A QR code for every link, for members who put short URLs on printed material and
 
 | ID | Requirement |
 | --- | --- |
-| <a id="QR-001"></a>QR-001 | Every link has a QR code that encodes its short URL |
-| <a id="QR-002"></a>QR-002 | A member can download the QR code from the dashboard as SVG or as PNG |
+| <a id="QR-code-per-link"></a>QR-code-per-link | Every link has a QR code that encodes its short URL |
+| <a id="QR-download-formats"></a>QR-download-formats | A member can download the QR code from the dashboard as SVG or as PNG |
 
 ## Open questions
 
 | ID | Question | Until decided |
 | --- | --- | --- |
-| <a id="QR-Q01"></a>QR-Q01 | Can a QR code carry the company's logo at its centre? | No logo is built |
+| <a id="QR-logo-in-code"></a>QR-logo-in-code | Can a QR code carry the company's logo at its centre? | No logo is built |

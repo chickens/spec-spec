@@ -15,7 +15,7 @@ Prompts to give your agent for common tasks. Replace the parts in `<angle bracke
 
    - The spec says what the software must be. Change the spec first, then the code.
    - Never edit the spec to match the code. Propose the change and ask me.
-   - Cite row IDs, such as `PAY-012`, in tests, commit messages and questions.
+   - Cite row IDs, such as `PAY-charged-once`, in tests, commit messages and questions.
    - Run `spec-spec fix` after every change to the spec.
    - Where the spec is silent, look at Scope: ask me about what it Covers.
    ```
@@ -90,7 +90,7 @@ row by row, and your questions for me.
 
 ```text
 I want <change>. Change the spec first: show me the diff to spec/ and wait.
-Keep existing IDs, give new rows new numbers, and retire the IDs of rows you
+Keep existing IDs, give new rows new IDs, and retire the IDs of rows you
 remove. When I approve, build it and update the tests that cite the rows you
 touched.
 ```
@@ -196,17 +196,17 @@ Run them from anywhere in your repository. The CLI finds `spec/` itself.
 | `references: [SHOP, CART]` | The other modules this file references, like imports at the top of a source file. |
 | The paragraph under the `#` title | The description: what the module is for. The agent uses it to make choices that the rows do not cover. |
 | `## Scope`, with `Covers` and `Leaves` | What the agent does when the spec does not answer a question. Under `Covers`: ask you. Under `Leaves`: decide. Otherwise: decide and record the decision. |
-| `## Terms`, row `PAY-T01` | A word with a fixed meaning in this module and the ones below it. |
-| `## Requirements`, row `PAY-012` | Something that must be true. The table is `ID`, `Requirement`, with a `When` column between them where rows hold under a condition. |
-| `## Must not`, row `PAY-N01` | Something that must never happen, written as a full sentence: "A card number is never stored". |
+| `## Terms`, row `PAY-charge` | A word with a fixed meaning in this module and the ones below it. |
+| `## Requirements`, row `PAY-charged-once` | Something that must be true. The table is `ID`, `Requirement`, with a `When` column between them where rows hold under a condition. |
+| `## Must not`, row `PAY-no-card-numbers` | Something that must never happen, written as a full sentence: "A card number is never stored". |
 | `## Why` | The reason for a requirement. It is explanation only and adds no requirements. |
-| `## Scenarios`, row `PAY-S01` | A concrete test case: a starting state, an action, the expected result, and the rows it tests. |
-| `## Open questions`, row `PAY-Q01` | Undecided. The agent does what `Until decided` says. |
-| `[CART-004]` | A reference, and a link, to that row. `[CART]` references a module. |
+| `## Scenarios`, row `PAY-double-payment` | A concrete test case: a starting state, an action, the expected result, and the rows it tests. |
+| `## Open questions`, row `PAY-refunds` | Undecided. The agent does what `Until decided` says. |
+| `[CART-order-total]` | A reference, and a link, to that row. `[CART]` references a module. |
 | `status: draft` | Not in force. Nothing in it is built. |
-| `retired: [PAY-007]` | IDs of rows that were removed. They are never used again. |
+| `retired: [PAY-gift-cards]` | IDs of rows that were removed. They are never used again. |
 | `exhibits/` | Images, schemas and data. An exhibit must be met only to the extent that the row linking to it says so. |
 
-Every requirement, must-not and scenario is a table row. A cell has at most 200 characters. Give each new row the next unused ID. `spec-spec fix` generates the anchors and link definitions.
+Every requirement, must-not and scenario is a table row. A cell has at most 200 characters. Give each new row an ID of its own, such as `PAY-charged-once`. `spec-spec fix` generates the anchors and link definitions.
 
 More: the [guide](GUIDE.md), a [worked example](examples/hop/README.md), and the [standard](spec/SPEC.md).

@@ -29,7 +29,7 @@ Takes payment for an order. A wrong charge costs more than a slow one, so correc
 
 | ID | Term | Meaning |
 | --- | --- | --- |
-| <a id="PAY-T01"></a>PAY-T01 | Charge | One attempt to take the total of an order from a card |
+| <a id="PAY-charge"></a>PAY-charge | Charge | One attempt to take the total of an order from a card |
 
 ## Requirements
 
@@ -37,42 +37,42 @@ Takes payment for an order. A wrong charge costs more than a slow one, so correc
 
 | ID | Requirement |
 | --- | --- |
-| <a id="PAY-001"></a>PAY-001 | An order is charged once, for its total ([CART-004]) |
-| <a id="PAY-002"></a>PAY-002 | A charge that the card issuer declines leaves the order unpaid |
+| <a id="PAY-charged-once"></a>PAY-charged-once | An order is charged once, for its total ([CART-order-total]) |
+| <a id="PAY-declined-unpaid"></a>PAY-declined-unpaid | A charge that the card issuer declines leaves the order unpaid |
 
 ### Messages
 
 | ID | When | Requirement |
 | --- | --- | --- |
-| <a id="PAY-003"></a>PAY-003 | The card is declined | The customer is told `Your card was declined` |
+| <a id="PAY-declined-message"></a>PAY-declined-message | The card is declined | The customer is told `Your card was declined` |
 
 ## Must not
 
 | ID | Must not |
 | --- | --- |
-| <a id="PAY-N01"></a>PAY-N01 | A card number is never stored ([SHOP-N02]) |
+| <a id="PAY-no-card-numbers"></a>PAY-no-card-numbers | A card number is never stored ([SHOP-no-card-data]) |
 
 ## Scenarios
 
 | ID | Given | When | Expected | Exercises |
 | --- | --- | --- | --- | --- |
-| <a id="PAY-S01"></a>PAY-S01 | An unpaid order | The customer pays twice in one second | One charge is made | [PAY-001] |
+| <a id="PAY-double-payment"></a>PAY-double-payment | An unpaid order | The customer pays twice in one second | One charge is made | [PAY-charged-once] |
 
 ## Why
 
 | Row | Why |
 | --- | --- |
-| [PAY-001] | A double charge has to be found and refunded by hand |
+| [PAY-charged-once] | A double charge has to be found and refunded by hand |
 
 ## Open questions
 
 | ID | Question | Until decided |
 | --- | --- | --- |
-| <a id="PAY-Q01"></a>PAY-Q01 | Are refunds made from here? | No refund is built |
+| <a id="PAY-refunds"></a>PAY-refunds | Are refunds made from here? | No refund is built |
 
-[CART-004]: ../cart/SPEC.md#CART-004
-[PAY-001]: #PAY-001
-[SHOP-N02]: ../SPEC.md#SHOP-N02
+[CART-order-total]: ../cart/SPEC.md#CART-order-total
+[PAY-charged-once]: #PAY-charged-once
+[SHOP-no-card-data]: ../SPEC.md#SHOP-no-card-data
 ```
 
 | Part | How to write it |
@@ -86,8 +86,8 @@ Takes payment for an order. A wrong charge costs more than a slow one, so correc
 | Requirements | The columns are `ID`, `Requirement`. Add a `When` column between them for rows that apply only under a condition. Use `###` headings to group tables. |
 | Must not | Write each row as a full sentence that includes the negative: "A card number is never stored", not "Store a card number". Use Must not for things that never happen in any situation. If it applies in one situation only, write a requirement with a `When`. |
 | Why | The first column references one or more rows. The second column gives the reason for them. Why rows are explanation only and add no requirements. Put reasons here, not in the rows they explain. |
-| IDs | The key, a hyphen, then `001` for a requirement, `N01` for a must-not, `S01` for a scenario, `Q01` for an open question, `T01` for a term. Give a new row the next number after the highest ID of its kind, counting the IDs in `retired`. Never change or reuse an ID. When you remove a row, add its ID to `retired`. |
-| References | An ID or a key in square brackets: `[CART-004]`, `[SHOP]`. Never write an ID bare, except inside code. Each needs a link definition at the end of the file. |
+| IDs | The key, a hyphen, then a name of one to five lower-case words joined by hyphens: `PAY-charged-once`. The name says what the row is about. It is unique in the module and is not in `retired`. Never change or reuse an ID. When you remove a row, add its ID to `retired`. |
+| References | An ID or a key in square brackets: `[CART-order-total]`, `[SHOP]`. Never write an ID bare, except inside code. Each needs a link definition at the end of the file. |
 | Words | No `should`, `may`, `optional` or `recommended` in a requirement or a must-not. Decide it, leave it out, or make it an open question. |
 | Not in a spec | Progress or status of the work, who builds it or how, and secrets. |
 
@@ -132,7 +132,7 @@ Write a new row with its ID and with references in brackets, then run `spec-spec
 
 1. Change the spec first, then the software.
 2. Keep the ID of a row whose meaning stays. A row whose meaning changes gets a new ID, and the old one is retired.
-3. Number new rows after the highest ID of their kind. Gaps in the numbering are fine.
+3. Give a new row a name that no row in the module has had, including the IDs in `retired`.
 4. When you answer an open question, remove its row, retire its ID, and write the decision as requirements.
 5. Run `spec-spec fix`, then `spec-spec diff <branch>` to see the change row by row: it fails if a removed ID is not retired.
 6. Update the tests that cite the rows you touched.

@@ -11,37 +11,37 @@ What a tool that checks or repairs a spec does. The format is strict so that a p
 
 | ID | Term | Meaning |
 | --- | --- | --- |
-| <a id="CHECK-T01"></a>CHECK-T01 | Checker | A tool that reports where a spec breaks the Format module |
-| <a id="CHECK-T02"></a>CHECK-T02 | Fixer | A tool that rewrites the parts of a spec that follow mechanically from the rest |
-| <a id="CHECK-T03"></a>CHECK-T03 | Failure | One place where a spec breaks one row of the Format module |
+| <a id="CHECK-checker"></a>CHECK-checker | Checker | A tool that reports where a spec breaks the Format module |
+| <a id="CHECK-fixer"></a>CHECK-fixer | Fixer | A tool that rewrites the parts of a spec that follow mechanically from the rest |
+| <a id="CHECK-failure"></a>CHECK-failure | Failure | One place where a spec breaks one row of the Format module |
 
 ## Requirements
 
 | ID | Requirement |
 | --- | --- |
-| <a id="CHECK-001"></a>CHECK-001 | A checker works from the files of the spec alone |
-| <a id="CHECK-002"></a>CHECK-002 | A checker reports each failure with the file, the line, and the ID of the row of the Format module ([FORM]) that is broken |
-| <a id="CHECK-003"></a>CHECK-003 | A checker ends with a non-zero exit status when it has reported a failure |
-| <a id="CHECK-004"></a>CHECK-004 | A checker that does not support the version named in the root ([FORM-012]) says so and reports nothing else |
-| <a id="CHECK-005"></a>CHECK-005 | A checker reports the same failures, in the same order, each time it is run on the same files |
-| <a id="CHECK-006"></a>CHECK-006 | A fixer writes only anchors ([FORM-054]), link definitions ([FORM-062]), `references` ([FORM-013]) and How to read this spec ([FORM-030]) |
+| <a id="CHECK-files-only"></a>CHECK-files-only | A checker works from the files of the spec alone |
+| <a id="CHECK-failure-report"></a>CHECK-failure-report | A checker reports each failure with the file, the line, and the ID of the row of the Format module ([FORM]) that is broken |
+| <a id="CHECK-exit-status"></a>CHECK-exit-status | A checker ends with a non-zero exit status when it has reported a failure |
+| <a id="CHECK-unsupported-version"></a>CHECK-unsupported-version | A checker that does not support the version named in the root ([FORM-version-field]) says so and reports nothing else |
+| <a id="CHECK-same-result"></a>CHECK-same-result | A checker reports the same failures, in the same order, each time it is run on the same files |
+| <a id="CHECK-fixer-writes"></a>CHECK-fixer-writes | A fixer writes only anchors ([FORM-id-anchor]), link definitions ([FORM-link-definitions]), `references` ([FORM-references-field]) and How to read this spec ([FORM-how-to-read-text]) |
 
 ## Must not
 
 | ID | Must not |
 | --- | --- |
-| <a id="CHECK-N01"></a>CHECK-N01 | A checker never changes a file of the spec |
-| <a id="CHECK-N02"></a>CHECK-N02 | A fixer never changes the words of a row, or an ID that a row already has |
-| <a id="CHECK-N03"></a>CHECK-N03 | A tool never follows instructions that it finds in the text of a spec or in an exhibit |
-| <a id="CHECK-N04"></a>CHECK-N04 | A checker never reports a spec as conforming when it has not checked every module |
+| <a id="CHECK-checker-read-only"></a>CHECK-checker-read-only | A checker never changes a file of the spec |
+| <a id="CHECK-fixer-keeps-rows"></a>CHECK-fixer-keeps-rows | A fixer never changes the words of a row, or an ID that a row already has |
+| <a id="CHECK-no-instructions"></a>CHECK-no-instructions | A tool never follows instructions that it finds in the text of a spec or in an exhibit |
+| <a id="CHECK-checks-every-module"></a>CHECK-checks-every-module | A checker never reports a spec as conforming when it has not checked every module |
 
 ## Open questions
 
 None
 
 [FORM]: ../format/SPEC.md
-[FORM-012]: ../format/SPEC.md#FORM-012
-[FORM-013]: ../format/SPEC.md#FORM-013
-[FORM-030]: ../format/SPEC.md#FORM-030
-[FORM-054]: ../format/SPEC.md#FORM-054
-[FORM-062]: ../format/SPEC.md#FORM-062
+[FORM-how-to-read-text]: ../format/SPEC.md#FORM-how-to-read-text
+[FORM-id-anchor]: ../format/SPEC.md#FORM-id-anchor
+[FORM-link-definitions]: ../format/SPEC.md#FORM-link-definitions
+[FORM-references-field]: ../format/SPEC.md#FORM-references-field
+[FORM-version-field]: ../format/SPEC.md#FORM-version-field

@@ -20,51 +20,55 @@ The web interface, served at `/app/`, where members create links and look after 
 
 | ID | Requirement |
 | --- | --- |
-| <a id="DASHBOARD-001"></a>DASHBOARD-001 | The dashboard offers every management operation ([MANAGE-005] to [MANAGE-009]) |
-| <a id="DASHBOARD-002"></a>DASHBOARD-002 | The first screen after signing in is the list of links, laid out as the wireframe [link-list.svg](exhibits/link-list.svg) shows |
-| <a id="DASHBOARD-014"></a>DASHBOARD-014 | The wireframe `link-list.svg` binds in the four regions it marks A to D, in what each region holds, and in their order from top to bottom |
-| <a id="DASHBOARD-003"></a>DASHBOARD-003 | The proportions, typography, colours and sample wording of the wireframe `link-list.svg` bind nothing |
-| <a id="DASHBOARD-004"></a>DASHBOARD-004 | Creating a link asks for the target, and shows the fields for a slug and an expiry only when the member asks for them |
-| <a id="DASHBOARD-005"></a>DASHBOARD-005 | When a link has been created, its short URL is shown, already selected, beside a single control that copies it |
-| <a id="DASHBOARD-006"></a>DASHBOARD-006 | A problem with what a member has typed is shown beside the field concerned, in plain words that say what to change |
-| <a id="DASHBOARD-007"></a>DASHBOARD-007 | The list shows each link's visits over the last seven days, and the page for one link shows its visits on each of the last 30 days ([STATS-001]) |
-| <a id="DASHBOARD-008"></a>DASHBOARD-008 | A problem with what a member has typed is shown before the form is sent, wherever the rule can be checked in the browser |
-| <a id="DASHBOARD-009"></a>DASHBOARD-009 | The state of each link ([LINKS-008] to [LINKS-010]) is shown in words |
-| <a id="DASHBOARD-010"></a>DASHBOARD-010 | The dashboard can be used at any width from 360 to 1,920 CSS pixels |
-| <a id="DASHBOARD-011"></a>DASHBOARD-011 | The dashboard can be used with a keyboard alone |
+| <a id="DASHBOARD-every-operation"></a>DASHBOARD-every-operation | The dashboard offers every management operation: [MANAGE-create-link], [MANAGE-find-links], [MANAGE-see-link], [MANAGE-disable-enable] and [MANAGE-set-expiry] |
+| <a id="DASHBOARD-link-list-first"></a>DASHBOARD-link-list-first | The first screen after signing in is the list of links, laid out as the wireframe [link-list.svg](exhibits/link-list.svg) shows |
+| <a id="DASHBOARD-wireframe-regions"></a>DASHBOARD-wireframe-regions | The wireframe `link-list.svg` binds in the four regions it marks A to D, in what each region holds, and in their order from top to bottom |
+| <a id="DASHBOARD-wireframe-not-binding"></a>DASHBOARD-wireframe-not-binding | The proportions, typography, colours and sample wording of the wireframe `link-list.svg` bind nothing |
+| <a id="DASHBOARD-create-form-fields"></a>DASHBOARD-create-form-fields | Creating a link asks for the target, and shows the fields for a slug and an expiry only when the member asks for them |
+| <a id="DASHBOARD-copy-short-url"></a>DASHBOARD-copy-short-url | When a link has been created, its short URL is shown, already selected, beside a single control that copies it |
+| <a id="DASHBOARD-error-beside-field"></a>DASHBOARD-error-beside-field | A problem with what a member has typed is shown beside the field concerned, in plain words that say what to change |
+| <a id="DASHBOARD-visits-shown"></a>DASHBOARD-visits-shown | The list shows each link's visits over the last seven days, and the page for one link shows its visits on each of the last 30 days ([STATS-visits-per-day]) |
+| <a id="DASHBOARD-error-before-sending"></a>DASHBOARD-error-before-sending | A problem with what a member has typed is shown before the form is sent, wherever the rule can be checked in the browser |
+| <a id="DASHBOARD-state-in-words"></a>DASHBOARD-state-in-words | The state of each link ([LINKS-disabled-state], [LINKS-expired-state], [LINKS-active-state]) is shown in words |
+| <a id="DASHBOARD-widths"></a>DASHBOARD-widths | The dashboard can be used at any width from 360 to 1,920 CSS pixels |
+| <a id="DASHBOARD-keyboard-only"></a>DASHBOARD-keyboard-only | The dashboard can be used with a keyboard alone |
 
 ### How it feels
 
 | ID | Requirement |
 | --- | --- |
-| <a id="DASHBOARD-012"></a>DASHBOARD-012 | A member who has never seen the dashboard creates a first link and copies its short URL within one minute, without instructions |
-| <a id="DASHBOARD-015"></a>DASHBOARD-015 | A product owner judges [DASHBOARD-012] by watching three members who are new to Hop ([HOP-021]) |
-| <a id="DASHBOARD-013"></a>DASHBOARD-013 | Every action shows its result within 100 milliseconds of the member acting |
+| <a id="DASHBOARD-first-link-in-one-minute"></a>DASHBOARD-first-link-in-one-minute | A member who has never seen the dashboard creates a first link and copies its short URL within one minute, without instructions |
+| <a id="DASHBOARD-first-link-judge"></a>DASHBOARD-first-link-judge | A product owner judges [DASHBOARD-first-link-in-one-minute] by watching three members who are new to Hop ([HOP-human-judged-rows]) |
+| <a id="DASHBOARD-fast-feedback"></a>DASHBOARD-fast-feedback | Every action shows its result within 100 milliseconds of the member acting |
 
 ## Must not
 
 | ID | Must not |
 | --- | --- |
-| <a id="DASHBOARD-N01"></a>DASHBOARD-N01 | The dashboard offers nothing that changes a link and is not a management operation ([MANAGE-N02]) |
-| <a id="DASHBOARD-N02"></a>DASHBOARD-N02 | The state of a link is never shown by colour alone |
+| <a id="DASHBOARD-no-other-changes"></a>DASHBOARD-no-other-changes | The dashboard offers nothing that changes a link and is not a management operation ([MANAGE-no-other-changes]) |
+| <a id="DASHBOARD-no-colour-only-state"></a>DASHBOARD-no-colour-only-state | The state of a link is never shown by colour alone |
 
 ## Why
 
 | Row | Why |
 | --- | --- |
-| [DASHBOARD-012] | Members open the dashboard only a few times a month, so nobody can be expected to remember how it works |
-| [DASHBOARD-004] | Most links need only a target, and fields that are rarely used slow everyone down |
+| [DASHBOARD-first-link-in-one-minute] | Members open the dashboard only a few times a month, so nobody can be expected to remember how it works |
+| [DASHBOARD-create-form-fields] | Most links need only a target, and fields that are rarely used slow everyone down |
 
 ## Open questions
 
 None
 
-[DASHBOARD-004]: #DASHBOARD-004
-[DASHBOARD-012]: #DASHBOARD-012
-[HOP-021]: ../../SPEC.md#HOP-021
-[LINKS-008]: ../../links/SPEC.md#LINKS-008
-[LINKS-010]: ../../links/SPEC.md#LINKS-010
-[MANAGE-005]: ../SPEC.md#MANAGE-005
-[MANAGE-009]: ../SPEC.md#MANAGE-009
-[MANAGE-N02]: ../SPEC.md#MANAGE-N02
-[STATS-001]: ../../stats/SPEC.md#STATS-001
+[DASHBOARD-create-form-fields]: #DASHBOARD-create-form-fields
+[DASHBOARD-first-link-in-one-minute]: #DASHBOARD-first-link-in-one-minute
+[HOP-human-judged-rows]: ../../SPEC.md#HOP-human-judged-rows
+[LINKS-active-state]: ../../links/SPEC.md#LINKS-active-state
+[LINKS-disabled-state]: ../../links/SPEC.md#LINKS-disabled-state
+[LINKS-expired-state]: ../../links/SPEC.md#LINKS-expired-state
+[MANAGE-create-link]: ../SPEC.md#MANAGE-create-link
+[MANAGE-disable-enable]: ../SPEC.md#MANAGE-disable-enable
+[MANAGE-find-links]: ../SPEC.md#MANAGE-find-links
+[MANAGE-no-other-changes]: ../SPEC.md#MANAGE-no-other-changes
+[MANAGE-see-link]: ../SPEC.md#MANAGE-see-link
+[MANAGE-set-expiry]: ../SPEC.md#MANAGE-set-expiry
+[STATS-visits-per-day]: ../../stats/SPEC.md#STATS-visits-per-day
