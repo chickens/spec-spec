@@ -17,11 +17,14 @@ Sells things.
 
 ## Contents
 
-- [Prices](shop.md): how prices are shown
-- [Payments](pay.md): taking payment
-- orders/
-  - [Shipping](orders/ship.md): sending orders
+- [Prices](shop.md)
+- [Payments](pay.md)
+- [Shipping](orders/ship.md)
 `;
+
+/** The index with a settings table that has the rows given, each as `name | value`. */
+const withSettings = (...rows: string[]) => (index: string): string =>
+  `${index}\n## Settings\n\n| Setting | Value |\n| --- | --- |\n${rows.map((row) => `| ${row} |\n`).join("")}`;
 
 const SHOP = `# Prices
 
@@ -145,7 +148,7 @@ for (const spec of ["spec", "examples/hop"]) {
 test("the sample module in the standard conforms", () => {
   const format = readFileSync(join(REPOSITORY, "spec/format.md"), "utf8");
   const sample = /^````markdown\n([\s\S]*?)^````$/m.exec(format)![1]!;
-  const index = INDEX.replace("- [Payments](pay.md): taking payment\n- orders/\n  - [Shipping](orders/ship.md): sending orders", "- [Payments](payments.md): taking payment\n- [Cart](cart.md): the cart");
+  const index = INDEX.replace("- [Payments](pay.md)\n- [Shipping](orders/ship.md)", "- [Payments](payments.md)\n- [Cart](cart.md)");
   const shop = SHOP.replaceAll("SHOP-prices-with-tax", "SHOP-no-card-data");
   const cart = SHIP.replaceAll("SHIP-sent-within-day", "CART-order-total");
   assert.deepEqual(loadSpec(write({ "SPEC.md": index, "shop.md": shop, "payments.md": sample, "cart.md": cart })).reports, []);
@@ -178,11 +181,11 @@ test("the small spec conforms and is read in full, with the modules in the order
     "PAY-double-payment requirement",
     "PAY-refunds question",
   ]);
-  assert.equal(pay.rows[1]!.section, "Charging");
+  assert.deepEqual(pay.rows[1]!.headings, ["Payments", "Charging"]);
   assert.deepEqual(pay.rows[1]!.references, ["SHOP-prices-with-tax"]);
   assert.deepEqual(pay.rows[0]!.cells, ["Charge", "One attempt to take payment"]);
   assert.equal(pay.description, "Takes payment for an order.");
-  assert.deepEqual(spec.modules[0]!.scope, { covers: "- Prices", leaves: "- Colours" });
+  assert.deepEqual(spec.modules[0]!.scopes, [{ of: null, line: 5, covers: "- Prices", leaves: "- Colours" }]);
 });
 
 test("the root is found from a directory inside it, and from the directory that holds spec/", () => {
@@ -200,7 +203,7 @@ test("a Markdown file that the contents list does not link to is not a module", 
 });
 
 test("the key of a module is read from its IDs", () => {
-  const spec = loadSpec(write({ ...FILES, "notes.md": "# Notes\n\nNothing is decided yet.\n\n## Scope\n\n### Covers\n\n- Notes\n\n### Leaves\n\n- Nothing\n", "SPEC.md": INDEX.replace("- orders/", "- [Notes](notes.md): notes\n- orders/") }));
+  const spec = loadSpec(write({ ...FILES, "notes.md": "# Notes\n\nNothing is decided yet.\n\n## Scope\n\n### Covers\n\n- Notes\n\n### Leaves\n\n- Nothing\n", "SPEC.md": INDEX.replace("- [Shipping]", "- [Notes](notes.md)\n- [Shipping]") }));
   assert.deepEqual(spec.reports, []);
   assert.deepEqual(spec.modules.map((module) => module.key), ["SHOP", "PAY", "", "SHIP"]);
   assert.match(show(spec, "notes.md"), /^Notes {2}\(notes\.md\)\n\nNothing is decided yet\./);
@@ -232,7 +235,7 @@ test("a section holds any Markdown, and only the three tables declare rows", () 
   ].join("\n");
   const spec = loadSpec(write({ ...FILES, "orders/ship.md": SHIP.replace("## Sending\n\n", more + "\n") }));
   assert.deepEqual(spec.reports, []);
-  assert.deepEqual(spec.modules[2]!.rows.map((row) => `${row.id} ${row.section} ${row.group}`), ["SHIP-sent-within-day Sending By post"]);
+  assert.deepEqual(spec.modules[2]!.rows.map((row) => `${row.id} ${row.headings.join(" > ")}`), ["SHIP-sent-within-day Shipping > Sending > By post"]);
 });
 
 type Case = [name: string, rule: string, path: string, change: (text: string) => string, more?: Files];
@@ -241,7 +244,7 @@ const CASES: Case[] = [
   ["a module with front matter", "FORM-no-front-matter", "orders/ship.md", (t) => "---\nkey: SHIP\n---\n\n" + t],
   ["a key in lower case", "FORM-id-shape", "orders/ship.md", (t) => t.replaceAll("SHIP", "ship")],
   ["a key that two modules use", "FORM-module-key", "orders/ship.md", (t) => t.replaceAll("SHIP", "PAY")],
-  ["a version that is not a string", "FORM-config-version", "SPEC.md", (t) => t, { ".spec-config.json": '{"spec-spec": 0.1}' }],
+  ["a version that is not two numbers", "FORM-setting-version", "SPEC.md", withSettings("spec-spec | latest")],
   ["a link definition that leads to no file", "FORM-file-links", "pay.md", (t) => t.replace("orders/ship.md#SHIP", "orders/sent.md#SHIP")],
   ["a link definition that leads outside the spec folder", "FORM-path-allowed", "pay.md", (t) => t.replace("orders/ship.md#SHIP", "../shared/ship.md#SHIP")],
   ["a link definition that leads to another module than the one that declares the ID", "FORM-link-definitions", "pay.md", (t) => t.replace("orders/ship.md#SHIP", "SPEC.md#SHIP")],
@@ -249,31 +252,30 @@ const CASES: Case[] = [
   ["a link definition for a file outside the spec folder", "FORM-path-allowed", "orders/ship.md", (t) => t + "\nSee [the code][code].\n\n[code]: ../../src/ship.ts\n"],
   ["a link to a file that does not exist", "FORM-file-links", "orders/ship.md", (t) => t.replace("within a day", "within [a day](assets/day.txt)")],
   ["a link with an absolute path", "FORM-file-links", "orders/ship.md", (t) => t.replace("within a day", "within [a day](/etc/hosts)")],
-  ["a config file that is not JSON", "FORM-config-file", "SPEC.md", (t) => t, { ".spec-config.json": "allow: none" }],
-  ["a config file that is not an object", "FORM-config-file", "SPEC.md", (t) => t, { ".spec-config.json": "[]" }],
-  ["a config file with a member that the standard does not have", "FORM-config-file", "SPEC.md", (t) => t, { ".spec-config.json": '{"strict": true}' }],
-  ["allow that is not a list of paths", "FORM-config-allow", "SPEC.md", (t) => t, { ".spec-config.json": '{"allow": "../shared"}' }],
-  ["allow with a directory that does not exist", "FORM-config-allow", "SPEC.md", (t) => t, { ".spec-config.json": '{"allow": ["../no-such-directory-here"]}' }],
-  ["allow with a directory inside the spec folder", "FORM-config-allow", "SPEC.md", (t) => t, { ".spec-config.json": '{"allow": ["orders"]}' }],
-  ["max-cell-length that is not a whole number", "FORM-config-cell-length", "SPEC.md", (t) => t, { ".spec-config.json": '{"max-cell-length": "400"}' }],
-  ["a cell longer than the config file's max-cell-length", "FORM-cell-length", "orders/ship.md", (t) => t, { ".spec-config.json": '{"max-cell-length": 20}' }],
-  ["a second title", "FORM-title", "orders/ship.md", (t) => t.replace("## Sending", "# Sending")],
-  ["no description", "FORM-description", "orders/ship.md", (t) => t.replace("Sends orders.\n", "")],
-  ["a module without a Scope", "FORM-module-has-scope", "shop.md", (t) => t.replace("## Scope\n\n### Covers\n\n- Prices\n\n### Leaves\n\n- Colours\n\n", "")],
+  ["a setting that the standard does not have", "FORM-settings-table", "SPEC.md", withSettings("strict | true")],
+  ["a setting that is given twice", "FORM-settings-table", "SPEC.md", withSettings("spec-spec | 0.1", "spec-spec | 0.1")],
+  ["a setting without a value", "FORM-settings-table", "SPEC.md", withSettings("max-cell-length | ")],
+  ["two settings tables", "FORM-settings-table", "SPEC.md", (t) => withSettings("spec-spec | 0.1")(withSettings("max-cell-length | 400")(t))],
+  ["allow with a directory that does not exist", "FORM-setting-allow", "SPEC.md", withSettings("allow | ../no-such-directory-here")],
+  ["allow with a directory inside the spec folder", "FORM-setting-allow", "SPEC.md", withSettings("allow | orders")],
+  ["allow with an absolute path", "FORM-setting-allow", "SPEC.md", withSettings("allow | /tmp")],
+  ["max-cell-length that is not a whole number", "FORM-setting-cell-length", "SPEC.md", withSettings("max-cell-length | long")],
+  ["a cell longer than the max-cell-length setting", "FORM-cell-length", "orders/ship.md", (t) => t, { "SPEC.md": withSettings("max-cell-length | 20")(INDEX) }],
   ["a Scope without Leaves", "FORM-scope-sections", "shop.md", (t) => t.replace("### Leaves\n\n- Colours\n\n", "")],
   ["a Scope with nothing under Leaves", "FORM-scope-sections", "shop.md", (t) => t.replace("- Colours\n\n", "")],
   ["a Scope with two Covers sections", "FORM-scope-sections", "shop.md", (t) => t.replace("- Colours\n", "- Colours\n\n### Covers\n\n- Sizes\n")],
+  ["a Scope whose Covers and Leaves are not one level below it", "FORM-scope-sections", "shop.md", (t) => t.replace("### Covers", "#### Covers").replace("### Leaves", "#### Leaves")],
+  ["a Scope of a section without Leaves", "FORM-scope-sections", "orders/ship.md", (t) => t.replace("## Sending\n", "## Sending\n\n### Scope\n\n#### Covers\n\n- Parcels\n")],
+  ["a table with IDs straight after a Scope, with no heading between", "FORM-scope-no-rows", "orders/ship.md", (t) => t.replace("## Sending\n", "## Sending\n\n### Scope\n\n#### Covers\n\n- Parcels\n\n#### Leaves\n\n- Boxes\n")],
+  ["two Scopes for the whole module", "FORM-scope-per-section", "shop.md", (t) => t.replace("## Prices\n", "## Scope\n\n### Covers\n\n- Sizes\n\n### Leaves\n\n- Fonts\n\n## Prices\n")],
+  ["two Scopes in one section", "FORM-scope-per-section", "orders/ship.md", (t) => t.replace("## Sending\n", "## Sending\n\n### Scope\n\n#### Covers\n\n- Parcels\n\n#### Leaves\n\n- Boxes\n\n### Scope\n\n#### Covers\n\n- Letters\n\n#### Leaves\n\n- Stamps\n")],
   ["a Scope written as one list", "FORM-scope-sections", "shop.md", (t) => t.replace("### Covers\n\n- Prices\n\n### Leaves\n\n- Colours\n", "- Covers: prices\n- Leaves: colours\n")],
-  ["a file with rows that the contents list does not link to", "FORM-contents-lists-all", "SPEC.md", (t) => t.replace("  - [Shipping](orders/ship.md): sending orders\n", "")],
-  ["a contents item for a file that is listed already", "FORM-contents-list", "SPEC.md", (t) => t.replace("- orders/", "- [Payments again](pay.md): again\n- orders/")],
-  ["a contents item for the index itself", "FORM-contents-list", "SPEC.md", (t) => t.replace("- orders/", "- [Shop](SPEC.md): the index\n- orders/")],
+  ["a file with rows that the contents list does not link to", "FORM-contents-lists-all", "SPEC.md", (t) => t.replace("- [Shipping](orders/ship.md)\n", "")],
+  ["a contents item for a file that is listed already", "FORM-contents-list", "SPEC.md", (t) => t.replace("- [Shipping]", "- [Payments again](pay.md)\n- [Shipping]")],
+  ["a contents item for the index itself", "FORM-contents-list", "SPEC.md", (t) => t.replace("- [Shipping]", "- [Shop](SPEC.md)\n- [Shipping]")],
   ["an index without a Contents section", "FORM-contents-list", "SPEC.md", (t) => t.replace("## Contents", "## Modules")],
-  ["a module in a directory that is listed at the top level", "FORM-contents-nesting", "SPEC.md", (t) => t.replace("- orders/\n  - [Shipping]", "- [Shipping]")],
-  ["a module that is listed under a directory it is not in", "FORM-contents-nesting", "SPEC.md", (t) => t.replace("- [Payments]", "- billing/\n  - [Payments]")],
-  ["a module at the top of the folder that is listed under a directory", "FORM-contents-nesting", "SPEC.md", (t) => t.replace("- orders/", "- orders/\n  - [Payments again](pay.md): again").replace("- [Payments](pay.md): taking payment\n", "")],
   ["an index that declares an ID", "FORM-index-no-ids", "SPEC.md", (t) => t + "\n| ID | Requirement |\n| --- | --- |\n| <a id=\"TOP-fast\"></a>TOP-fast | The shop is fast |\n"],
-  ["a contents item that links to no file", "FORM-file-links", "SPEC.md", (t) => t.replace("- orders/", "- [Notes](notes.md): notes\n- orders/")],
-  ["a contents item that is neither a link nor a directory", "FORM-contents-list", "SPEC.md", (t) => t.replace("- [Payments](pay.md): taking payment", "- Payments: taking payment")],
+  ["a contents item that links to no file", "FORM-file-links", "SPEC.md", (t) => t.replace("- [Shipping]", "- [Notes](notes.md)\n- [Shipping]")],
   ["a table with an ID column and headings of its own", "FORM-id-tables", "orders/ship.md", (t) => t.replace(TABLE, "| ID | Rule |\n| --- | --- |")],
   ["an ID declared outside a table", "FORM-id-tables", "orders/ship.md", (t) => t.replace("## Sending\n", '## Sending\n\n<a id="SHIP-loose-anchor"></a>Orders go by post.\n')],
   ["a requirement with nothing under Requirement", "FORM-cells-filled", "orders/ship.md", (t) => t.replace("| A paid order is sent within a day |", "| |")],
@@ -323,19 +325,58 @@ test("two modules can use rows of each other", () => {
   assert.deepEqual(loadSpec(write({ ...FILES, "orders/ship.md": ship })).reports, []);
 });
 
-test("a spec follows the version its config file names, or the newest that the tool supports", () => {
+test("a spec follows the version its settings table names, or the newest that the tool supports", () => {
   assert.equal(loadSpec(write(FILES)).version, "0.1");
-  assert.equal(loadSpec(write({ ...FILES, ".spec-config.json": '{"spec-spec": "0.1"}' })).version, "0.1");
-  assert.throws(() => loadSpec(write({ ...FILES, ".spec-config.json": '{"spec-spec": "9.0"}' })), /names Spec Spec 9\.0/);
+  assert.equal(loadSpec(write({ ...FILES, "SPEC.md": withSettings("spec-spec | 0.1")(INDEX) })).version, "0.1");
+  assert.equal(loadSpec(write({ ...FILES, "SPEC.md": withSettings("`spec-spec` | `0.1`")(INDEX) })).version, "0.1");
+  assert.throws(() => loadSpec(write({ ...FILES, "SPEC.md": withSettings("spec-spec | 9.0")(INDEX) })), /names Spec Spec 9\.0/);
 });
 
-test("the config file is optional, and max-cell-length replaces the limit of 300", () => {
+test("the settings table is optional, and max-cell-length replaces the limit of 300", () => {
   const long = SHIP.replace("within a day", "within a day" + " and a day".repeat(30));
-  assert.deepEqual(loadSpec(write({ ...FILES, ".spec-config.json": "{}" })).reports, []);
   assert.equal(loadSpec(write(FILES)).maxCellLength, 300);
-  const spec = loadSpec(write({ ...FILES, "orders/ship.md": long, ".spec-config.json": '{"max-cell-length": 400}' }));
+  const spec = loadSpec(write({ ...FILES, "orders/ship.md": long, "SPEC.md": withSettings("max-cell-length | 400")(INDEX) }));
   assert.deepEqual(spec.reports, []);
   assert.equal(spec.maxCellLength, 400);
+});
+
+test("a table headed Setting, Value is a settings table only in the index", () => {
+  const spec = loadSpec(write({ ...FILES, "shop.md": SHOP + "\n| Setting | Value |\n| --- | --- |\n| currency | GBP |\n" }));
+  assert.deepEqual(spec.reports, []);
+});
+
+test("a module is any Markdown: it needs no title, no description and no Scope", () => {
+  const bare = "| ID | Requirement |\n| --- | --- |\n| <a id=\"SHOP-prices-with-tax\"></a>SHOP-prices-with-tax | Prices are shown with tax |\n";
+  const spec = loadSpec(write({ ...FILES, "shop.md": bare }));
+  assert.deepEqual(spec.reports, []);
+  const shop = spec.modules[0]!;
+  assert.deepEqual([shop.title, shop.description, shop.scopes.length, shop.rows[0]!.headings.length], ["", "", 0, 0]);
+  assert.match(show(spec, "SHOP"), /^SHOP {2}\(shop\.md\)\n\nRequirements/);
+  const out = mkdtempSync(join(tmpdir(), "spec-spec-"));
+  assert.match(readFileSync(buildSpec(spec, out)[0]!, "utf8"), /<a id="SHOP"><\/a>\n\nModule `shop\.md`/);
+});
+
+test("headings can be at any level and in any order", () => {
+  const text = SHIP.replace("# Shipping", "### Shipping").replace("## Sending", "# Sending") + "\n# Returns\n\nReturns are free.\n";
+  const spec = loadSpec(write({ ...FILES, "orders/ship.md": text }));
+  assert.deepEqual(spec.reports, []);
+  assert.equal(spec.modules[2]!.title, "Shipping");
+  assert.deepEqual(spec.modules[2]!.rows[0]!.headings, ["Sending"]);
+});
+
+test("a Scope applies to the section that holds it, at any level", () => {
+  const scope = "### Scope\n\nWhat this section settles.\n\n#### Covers\n\n- Parcels\n\n#### Leaves\n\n- Boxes\n\n##### Kinds of box\n\nAny.\n";
+  const spec = loadSpec(write({ ...FILES, "orders/ship.md": SHIP.replace("## Sending\n", `## Sending\n\n${scope}\n### By post\n`) }));
+  assert.deepEqual(spec.reports, []);
+  assert.deepEqual(spec.modules[2]!.scopes.map((entry) => `${entry.of}: ${entry.covers} / ${entry.leaves}`), ["null: - Sending / - Packaging", "Sending: - Parcels / - Boxes\nAny."]);
+  assert.match(show(spec, "SHIP"), /Scope of Sending\n {2}Covers\n {4}- Parcels\n {2}Leaves\n {4}- Boxes/);
+});
+
+test("the contents is a list of links, nested and numbered as the authors like", () => {
+  const index = INDEX.replace("- [Payments](pay.md)\n- [Shipping](orders/ship.md)", "- [Payments](pay.md)\n  1. [Shipping](orders/ship.md)\n- Later: returns\n- [The carrier](https://example.com/carrier)");
+  const spec = loadSpec(write({ ...FILES, "SPEC.md": index.replace("## Contents", "## About\n\n### Contents") }));
+  assert.deepEqual(spec.reports, []);
+  assert.deepEqual(spec.modules.map((module) => module.path), ["shop.md", "pay.md", "orders/ship.md"]);
 });
 
 test("a module outside the spec folder is read only when allow lists a directory that holds it", () => {
@@ -347,8 +388,8 @@ test("a module outside the spec folder is read only when allow lists a directory
   assert.ok(refused.reports.some((report) => report.rule === "FORM-path-allowed"));
   assert.equal(refused.modules.length, 3);
 
-  const listing = INDEX.replace("- orders/", "- ../shared/\n  - [Rate limiting](../shared/limit.md): limits\n- orders/");
-  const root = write({ ...files(listing), "spec/.spec-config.json": '{"allow": ["../shared"]}' });
+  const listing = INDEX.replace("- [Shipping]", "- [Rate limiting](../shared/limit.md)\n- [Shipping]");
+  const root = write(files(withSettings("allow | ../shared")(listing)));
   const spec = loadSpec(join(root, "spec"));
   assert.deepEqual(spec.reports, []);
   assert.deepEqual(spec.modules.map((module) => `${module.key} ${module.path} ${module.outside}`), ["SHOP shop.md false", "PAY pay.md false", "LIMIT ../shared/limit.md true", "SHIP orders/ship.md false"]);
@@ -385,11 +426,11 @@ test("the formatter writes anchors and link definitions, and nothing else", () =
 // -- showing ---------------------------------------------------------------------------
 
 test("the export gives every row with its cells by heading", () => {
-  const data = exportSpec(loadSpec(write(FILES))) as { modules: { key: string; path: string; rows: { id: string; section: string; cells: Record<string, string> }[] }[] };
+  const data = exportSpec(loadSpec(write(FILES))) as { modules: { key: string; path: string; rows: { id: string; headings: string[]; cells: Record<string, string> }[] }[] };
   assert.equal(data.modules[1]!.path, "pay.md");
   const row = data.modules[1]!.rows.find((r) => r.id === "PAY-double-payment")!;
   assert.equal(row.cells.Requirement, "When the customer pays for an unpaid order twice, one charge is made ([PAY-charged-once])");
-  assert.equal(row.section, "Charging");
+  assert.deepEqual(row.headings, ["Payments", "Charging"]);
 });
 
 test("show prints the modules that a module uses, its Scope, its own rows, and the rows it references", () => {
@@ -460,9 +501,8 @@ test("a file that build wrote is not taken for the root of a spec", () => {
 
 test("a built spec holds a file from outside the spec folder under outside/", () => {
   const root = write({
-    "spec/SPEC.md": INDEX.replace("Sells things.", "Sells things. See [the price list](../shared/prices.csv)."),
+    "spec/SPEC.md": withSettings("allow | ../shared")(INDEX.replace("Sells things.", "Sells things. See [the price list](../shared/prices.csv).")),
     "spec/shop.md": SHOP,
-    "spec/.spec-config.json": '{"allow": ["../shared"]}',
     "spec/pay.md": PAY,
     "spec/orders/ship.md": SHIP,
     "shared/prices.csv": "item,price\n",

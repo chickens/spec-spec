@@ -11,4 +11,4 @@ export {
   statement,
   SUPPORTED_VERSIONS,
 } from "./spec.ts";
-export type { Citation, Kind, Module, Report, Row, Spec } from "./spec.ts";
+export type { Citation, Kind, Module, Report, Row, Scope, Spec } from "./spec.ts";

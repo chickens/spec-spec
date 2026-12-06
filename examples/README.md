@@ -6,7 +6,7 @@ Hop is a fictional link shortener. Its spec takes about twenty minutes to read a
 
 ```text
 hop/
-├── SPEC.md                          the index: what Hop is, and the contents
+├── SPEC.md                          the index: what Hop is, the contents and the settings
 ├── product.md            HOP        requirements for the whole product
 ├── links.md              LINKS      what a link is
 ├── redirect.md           REDIRECT   what visitors get
@@ -16,17 +16,17 @@ hop/
 ├── manage/
 │   ├── api.md            API        the HTTP contract
 │   └── dashboard.md      DASHBOARD  the web interface
-├── assets/                          reserved slugs, test cases, the OpenAPI document, a wireframe
-└── .spec-config.json                the version of the standard that the spec follows
+└── assets/                          reserved slugs, test cases, the OpenAPI document, a wireframe
 ```
 
-The file names and the `manage/` subdirectory are a choice. A module is any file that the index, `SPEC.md`, lists under `Contents`, wherever it is. The list is nested as the directories are, so `manage/api.md` is under an item named `manage/`.
+The file names and the `manage/` subdirectory are a choice. A module is any file that the index, `SPEC.md`, links to under `Contents`, wherever it is. The headings inside each module are a choice too.
 
 ## Where to find each feature
 
 | Feature | Where Hop uses it |
 | --- | --- |
-| Description | The first paragraph of every module |
+| Contents and settings | `SPEC.md` lists the modules under `Contents`, and its settings table names the version of the standard |
+| A paragraph that says what the module is for | The first paragraph of every module |
 | Sections by subject | `links.md` has a section each for Fields, States, Slugs, Targets and Lifetime. Each holds its requirements, the reasons for them and its open questions |
 | IDs that are names | `REDIRECT-active-302` and `LIMIT-refuse-at-limit` say which module they belong to and what they are about |
 | Requirements for the whole product | `HOP-no-visitor-data` (privacy) and `HOP-container-image` (delivery) are in `product.md`, a module like any other. Modules that rely on its rows reference them |
@@ -41,7 +41,7 @@ The file names and the `manage/` subdirectory are a choice. A module is any file
 | A requirement that a person must judge | `DASHBOARD-first-link-in-one-minute`. `DASHBOARD-first-link-judge` says who judges it and how, as `HOP-human-judged-rows` requires |
 | An assumption the builder can rely on | `HOP-reverse-proxy`: Hop runs behind a reverse proxy |
 | Open questions, in the section they are about | `LINKS-change-target` under Targets, `MANAGE-script-tokens` under Access, and `STATS-referrer` under Counting |
-| Link definitions as imports | The link definitions at the end of `manage/api.md` name each row it uses from `SPEC.md`, `links.md`, `manage.md` and `rate-limit.md` |
+| Link definitions as imports | The link definitions at the end of `manage/api.md` name each row it uses from `product.md`, `links.md`, `manage.md` and `rate-limit.md` |
 | A link to a whole module | `REDIRECT-rate-limit-settings` links to `rate-limit.md` |
 | A data file used directly by the software | `LINKS-reserved-slugs` and `reserved-slugs.txt` |
 | A data file of test cases | `LINKS-target-cases` and `target-cases.csv` |

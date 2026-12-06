@@ -1,19 +1,19 @@
 # Format
 
-The files of a spec and what goes in them. A spec is written for people and checked by programs. People get sections arranged by subject, with any text, tables and examples that help. Programs get three kinds of table with fixed headings, an ID for every row in them, and references that can be followed and checked.
+The files of a spec and what a tool recognises in them. A spec is ordinary Markdown, written for people and checked by programs. The authors choose the headings, their order and everything under them. A program recognises a small set of things by their headings, wherever they are: three kinds of table whose rows have IDs, Scope sections, the contents and the settings in the index, and references that can be followed and checked.
 
 ## Scope
 
 ### Covers
 
 - The files of a spec folder
-- The layout of a module
+- What a tool recognises in a module, and by which headings
 - The tables with IDs, the IDs, and the references between rows
 
 ### Leaves
 
 - What a spec says
-- How authors arrange the text of a section
+- How authors arrange a module: its headings, their levels and their order
 - How a spec is displayed
 
 ## Terms
@@ -22,14 +22,16 @@ The files of a spec and what goes in them. A spec is written for people and chec
 | --- | --- | --- |
 | Spec folder | The directory that holds a spec: the index, the modules, and the files they link to | <a id="FORM-spec-folder"></a>FORM-spec-folder |
 | Module | A file that the index lists, and the part of the software that the file covers | <a id="FORM-module"></a>FORM-module |
-| Index | The file `SPEC.md` at the top of the spec folder, which says what the spec is for and lists its modules | <a id="FORM-index"></a>FORM-index |
+| Index | The file `SPEC.md` at the top of the spec folder, which lists the modules of the spec and holds its settings | <a id="FORM-index"></a>FORM-index |
+| Section | A heading and everything after it, up to the next heading at the same level or above | <a id="FORM-section"></a>FORM-section |
+| Scope | A section named `Scope`, which lists what the spec covers and what it leaves to the builder | <a id="FORM-scope"></a>FORM-scope |
 | Row | A table row that declares an ID: a term, a requirement or an open question | <a id="FORM-row"></a>FORM-row |
 | Key | The capital letters and digits before the first hyphen of an ID, such as `API` in `API-slug-taken` | <a id="FORM-key"></a>FORM-key |
 | Asset | A file that a module links to and that is not a module, such as an image, a schema or test data | <a id="FORM-asset"></a>FORM-asset |
 
 ## Files
 
-A spec is a folder of Markdown files. The index, `SPEC.md`, lists the modules, and is where a reader starts. It is not a module: every requirement is in a module, and every module has the same form. The file names and the subdirectories are the authors' choice. Keeping assets in a directory named `assets` is a convention, and nothing checks it.
+A spec is a folder of Markdown files. The index, `SPEC.md`, lists the modules, and is where a reader starts. It is not a module: every requirement is in a module, and no module has rules that the others lack. The file names and the subdirectories are the authors' choice. Keeping assets in a directory named `assets` is a convention, and nothing checks it.
 
 ```text
 spec/
@@ -47,76 +49,103 @@ spec/
 | <a id="FORM-index-file"></a>FORM-index-file | A spec folder has a file named `SPEC.md` at its top, which is the index |
 | <a id="FORM-module-files"></a>FORM-module-files | The modules of a spec are the files that the index lists, whatever their names and whichever directories they are in |
 | <a id="FORM-markdown"></a>FORM-markdown | A module is UTF-8 text in GitHub Flavored Markdown |
-| <a id="FORM-no-front-matter"></a>FORM-no-front-matter | A module has no front matter: it begins with its title |
+| <a id="FORM-no-front-matter"></a>FORM-no-front-matter | A module has no front matter |
 
-## Config file
+## Settings
 
-A spec folder can have a config file, `.spec-config.json`, at its top. It holds the settings of the spec that belong to no module. A spec without the file, or without one of its members, uses the values that this standard gives. A spec that names no version is checked against the newest version that the checker supports.
+The index can hold one table of settings, headed `Setting`, `Value`, under any heading. It holds what applies to the whole spec. A spec without the table, or without one of the settings, uses the values that this standard gives. A spec that names no version is checked against the newest version that the checker supports. A name or a value can be written as code.
 
-```json
-{
-  "spec-spec": "0.1",
-  "allow": ["../shared/spec"],
-  "max-cell-length": 400
-}
+```markdown
+| Setting | Value |
+| --- | --- |
+| spec-spec | 0.1 |
+| allow | ../shared/spec |
+| max-cell-length | 400 |
 ```
 
 | ID | Requirement |
 | --- | --- |
-| <a id="FORM-config-file"></a>FORM-config-file | A spec folder has at most one config file, named `.spec-config.json`, at its top: one JSON object with no member other than `spec-spec`, `allow` and `max-cell-length` |
-| <a id="FORM-config-version"></a>FORM-config-version | `spec-spec` in the config file is the version of this standard that the spec follows, as a string such as `"0.1"` |
-| <a id="FORM-config-allow"></a>FORM-config-allow | `allow` in the config file lists directories outside the spec folder, each as a relative path from the spec folder to a directory that exists |
-| <a id="FORM-config-cell-length"></a>FORM-config-cell-length | `max-cell-length` in the config file is a whole number of at least 1 |
+| <a id="FORM-settings-table"></a>FORM-settings-table | The index has at most one table headed `Setting`, `Value`. Each row gives the name of one of the settings `spec-spec`, `allow` and `max-cell-length`, and its value, and no setting other than `allow` has two rows |
+| <a id="FORM-setting-version"></a>FORM-setting-version | The value of `spec-spec` is the version of this standard that the spec follows, such as `0.1` |
+| <a id="FORM-setting-allow"></a>FORM-setting-allow | The value of `allow` is a relative path from the spec folder to a directory outside it that exists. A spec that allows several directories has a row for each |
+| <a id="FORM-setting-cell-length"></a>FORM-setting-cell-length | The value of `max-cell-length` is a whole number of at least 1 |
 
 ## Paths
 
-A spec says what the software does, so it does not depend on the code that implements it. In a repository that holds both, every path in a spec stays inside the spec folder. The config file can list directories outside the folder that the spec is allowed to use, such as a folder of modules shared by several specs. Without it, there are none.
+A spec says what the software does, so it does not depend on the code that implements it. In a repository that holds both, every path in a spec stays inside the spec folder. An `allow` setting names a directory outside the folder that the spec is allowed to use, such as a folder of modules shared by several specs. Without one, there are none.
 
 | ID | Requirement |
 | --- | --- |
 | <a id="FORM-file-links"></a>FORM-file-links | A link to a file gives a relative path to a file that exists, spelt in the same upper and lower case as the file's name |
-| <a id="FORM-path-allowed"></a>FORM-path-allowed | Every path in a module leads to a file in the spec folder, or to a file under a directory that `allow` in the config file lists ([FORM-config-allow]) |
-| <a id="FORM-source-link-refused"></a>FORM-source-link-refused | When a module in `spec/` links to `../src/limiter.ts`, and the spec has no config file, the spec does not conform ([FORM-path-allowed]) |
-| <a id="FORM-shared-module-allowed"></a>FORM-shared-module-allowed | When the config file has `"allow": ["../shared"]` and the index lists `../shared/rate-limit.md`, `rate-limit.md` is a module of the spec ([FORM-path-allowed], [FORM-module-files]) |
+| <a id="FORM-path-allowed"></a>FORM-path-allowed | Every path in a module leads to a file in the spec folder, or to a file under a directory that an `allow` setting names ([FORM-setting-allow]) |
+| <a id="FORM-source-link-refused"></a>FORM-source-link-refused | When a module in `spec/` links to `../src/limiter.ts`, and the index has no `allow` setting, the spec does not conform ([FORM-path-allowed]) |
+| <a id="FORM-shared-module-allowed"></a>FORM-shared-module-allowed | When the index has the setting `allow` with the value `../shared`, and its contents link to `../shared/rate-limit.md`, `rate-limit.md` is a module of the spec ([FORM-path-allowed], [FORM-module-files]) |
 
-## Title and sections
+## Headings and content
 
-A module is arranged by subject. Each `##` section covers one subject and holds everything about it: the text that explains it, examples, the terms it defines, its requirements and its open questions. A section can then be read alone, and moved to another module in one piece.
+A module is ordinary Markdown. The authors choose its headings, their levels and their order, and what goes under them. A tool recognises a small set of things by their headings, wherever they are in a file, and checks only those: the three tables with IDs, a section named `Scope`, and in the index a section named `Contents` and a table of settings.
+
+A module is easiest to read when it begins with a title and a few sentences that say what it is for, and when each section holds everything about one subject: the text that explains it, its terms, its requirements and its open questions. The standard does not require this.
 
 | ID | Requirement |
 | --- | --- |
-| <a id="FORM-title"></a>FORM-title | A module begins with one `#` heading, which is its title |
-| <a id="FORM-description"></a>FORM-description | The description follows the title: plain prose that says what the module is for |
-| <a id="FORM-sections"></a>FORM-sections | After the description come sections, each a `##` heading, with names and an order that the authors choose |
-| <a id="FORM-free-content"></a>FORM-free-content | A section holds any Markdown: text, lists, code blocks, images, tables and headings below `##` |
+| <a id="FORM-free-markdown"></a>FORM-free-markdown | A module holds any Markdown, under headings that the authors choose, at any levels and in any order |
 | <a id="FORM-id-tables"></a>FORM-id-tables | An ID is declared only in a table of requirements, of terms or of open questions, and no other table has a heading `ID` |
 
-## Scope and the index
+## Scope sections
 
-One section name is fixed. Every module has a section named `Scope`, which says what a builder does where the module is silent. The index lists the modules in a section named `Contents`. The list is nested in the same way as the directories that hold the files, so it shows where each module is:
+A Scope says what a builder does where the spec is silent ([Reading](reading.md)). It is a section named `Scope`, at any heading level, with a section named `Covers` and a section named `Leaves` one level below it. A Scope is not required. A Scope applies to the section that holds it, so a Scope directly under the title of a module applies to the whole module, and this one applies to Refunds:
+
+```markdown
+## Refunds
+
+### Scope
+
+#### Covers
+
+- Which orders can be refunded
+
+#### Leaves
+
+- The wording of the refund email
+
+### Rules
+
+| ID | Requirement |
+| --- | --- |
+```
+
+A Scope runs to the next heading at its own level or above. A table with IDs that follows a Scope therefore needs a heading before it, as `Rules` is here.
+
+| ID | Requirement |
+| --- | --- |
+| <a id="FORM-scope-sections"></a>FORM-scope-sections | A section named `Scope` has, one level below its heading, one section named `Covers` and one named `Leaves`, and each holds text |
+| <a id="FORM-scope-applies"></a>FORM-scope-applies | A Scope applies to the section under the nearest heading above it that has a higher level, or to the whole module when there is no such heading |
+| <a id="FORM-scope-per-section"></a>FORM-scope-per-section | No two Scopes apply to the same section, or to the same whole module |
+| <a id="FORM-scope-no-rows"></a>FORM-scope-no-rows | No row with an ID is declared inside a Scope |
+
+## The index
+
+The index lists the modules under a heading named `Contents`, as an ordinary Markdown table of contents: a list of links, nested as the authors like.
 
 ```markdown
 ## Contents
 
-- [Links](links.md): what a link is
-- [Management](manage.md): how members look after links
-- manage/
-  - [API](manage/api.md): the HTTP interface
+- [Links](links.md)
+- [Management](manage.md)
+  - [API](manage/api.md)
+  - [Dashboard](manage/dashboard.md)
 ```
 
 | ID | Requirement |
 | --- | --- |
-| <a id="FORM-module-has-scope"></a>FORM-module-has-scope | Every module has a section named `Scope` |
-| <a id="FORM-scope-sections"></a>FORM-scope-sections | A section named `Scope` has one section headed `### Covers` and one headed `### Leaves`, and each holds text |
-| <a id="FORM-contents-list"></a>FORM-contents-list | The index has a section named `Contents` that holds a list, in which every item either begins with a link to the file of a module or is the name of a directory ending in `/`, and no file is listed twice |
-| <a id="FORM-contents-nesting"></a>FORM-contents-nesting | The item for a module is nested under the items that name the directories its file is in, in order, and under no other directory item, so a file at the top of the spec folder is under none |
-| <a id="FORM-index-form"></a>FORM-index-form | The index begins with a `#` title and a description of what the spec is for, as a module does |
+| <a id="FORM-contents-list"></a>FORM-contents-list | The index has a section named `Contents` that holds a list. Each item that begins with a link to a file names a module, and no file is listed twice |
 | <a id="FORM-index-no-ids"></a>FORM-index-no-ids | The index declares no ID: every row with an ID is in a module |
 | <a id="FORM-contents-lists-all"></a>FORM-contents-lists-all | Every Markdown file in the spec folder that declares an ID is listed in the contents of the index |
 
 ## Tables with IDs
 
-A table is one of these three when it has exactly these headings. They can be in any section, and a section can have more than one.
+A table is one of these three when it has exactly these headings. They can be under any heading, and a section can have more than one.
 
 | Headings | Holds |
 | --- | --- |
@@ -130,7 +159,7 @@ A table is one of these three when it has exactly these headings. They can be in
 | <a id="FORM-terms-table"></a>FORM-terms-table | A table headed `Term`, `Meaning`, `ID` has one row for each term |
 | <a id="FORM-questions-table"></a>FORM-questions-table | A table headed `ID`, `Question`, `Until decided` has one row for each open question |
 | <a id="FORM-cells-filled"></a>FORM-cells-filled | Every row of these tables has as many cells as the table has headings, and no cell is empty |
-| <a id="FORM-cell-length"></a>FORM-cell-length | A cell of these tables holds at most 300 characters, or at most the number that the config file gives as `max-cell-length` ([FORM-config-cell-length]) |
+| <a id="FORM-cell-length"></a>FORM-cell-length | A cell of these tables holds at most 300 characters, or at most the number that the `max-cell-length` setting gives ([FORM-setting-cell-length]) |
 | <a id="FORM-rows-stand-alone"></a>FORM-rows-stand-alone | A row is understood without the rows next to it |
 
 A long cell usually holds more than one fact, and reads better as two rows. This is the reason for [FORM-cell-length].
@@ -266,8 +295,6 @@ Your card was declined
 ````
 
 [FORM-cell-length]: #FORM-cell-length
-[FORM-config-allow]: #FORM-config-allow
-[FORM-config-cell-length]: #FORM-config-cell-length
 [FORM-id-anchor]: #FORM-id-anchor
 [FORM-ids-never-change]: #FORM-ids-never-change
 [FORM-link-definitions]: #FORM-link-definitions
@@ -277,3 +304,5 @@ Your card was declined
 [FORM-no-unused-definitions]: #FORM-no-unused-definitions
 [FORM-path-allowed]: #FORM-path-allowed
 [FORM-rows-stand-alone]: #FORM-rows-stand-alone
+[FORM-setting-allow]: #FORM-setting-allow
+[FORM-setting-cell-length]: #FORM-setting-cell-length

@@ -38,9 +38,9 @@ jobs:
         run: |
           node packages/spec-spec/src/cli.ts build standard/spec-spec-standard spec
           cp -R spec standard/spec-spec-standard/source
-          cp GUIDE.md CHEATSHEET.md LICENSE standard/spec-spec-standard/
+          cp AGENTS.md LICENSE standard/spec-spec-standard/
           tar -czf out/spec-spec-standard.tar.gz -C standard spec-spec-standard
-          cp GUIDE.md CHEATSHEET.md packages/spec-spec/install.sh out/
+          cp AGENTS.md packages/spec-spec/install.sh out/
       - uses: actions/upload-artifact@v4
         with:
           name: package

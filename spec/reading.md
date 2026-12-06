@@ -21,7 +21,7 @@ How a builder reads a spec: what must be met, what to do where the spec says not
 | Term | Meaning | ID |
 | --- | --- | --- |
 | In force | Said of a module whose requirements must be met, and of the rows in it | <a id="READ-in-force"></a>READ-in-force |
-| Silent | Said of a spec on a matter that no row, and no description, settles | <a id="READ-silent"></a>READ-silent |
+| Silent | Said of a spec on a matter that no row, and no other text of a module, settles | <a id="READ-silent"></a>READ-silent |
 | Record | A note that a builder keeps outside the spec, for the authors to read | <a id="READ-record"></a>READ-record |
 
 ## What must be met
@@ -29,7 +29,7 @@ How a builder reads a spec: what must be met, what to do where the spec says not
 | ID | Requirement |
 | --- | --- |
 | <a id="READ-requirements-met"></a>READ-requirements-met | Every requirement of the spec must be met |
-| <a id="READ-description-guides"></a>READ-description-guides | Where the rows leave a choice, the builder takes the option that best fits the description of the module |
+| <a id="READ-description-guides"></a>READ-description-guides | Where the rows leave a choice, the builder takes the option that best fits the text of the module |
 | <a id="READ-term-meaning"></a>READ-term-meaning | A term means what its row says in the module that defines it, and wherever another module references the row |
 | <a id="READ-asset-met"></a>READ-asset-met | An asset must be met as far as the requirement that links to it says, and no further |
 | <a id="READ-explanation-only"></a>READ-explanation-only | Everything outside the tables of requirements adds no requirements |
@@ -39,14 +39,14 @@ How a builder reads a spec: what must be met, what to do where the spec says not
 
 | ID | Requirement |
 | --- | --- |
-| <a id="READ-covered-ask"></a>READ-covered-ask | Where the spec is silent on a matter that Scope lists under Covers, the builder asks the authors and builds nothing for it |
-| <a id="READ-left-decide"></a>READ-left-decide | Where the spec is silent on a matter that Scope lists under Leaves, the builder decides |
-| <a id="READ-unlisted-decide-record"></a>READ-unlisted-decide-record | Where the spec is silent on a matter that Scope lists under neither, the builder decides and makes a record of the decision |
+| <a id="READ-covered-ask"></a>READ-covered-ask | Where the spec is silent on a matter that a Scope lists under Covers, the builder asks the authors and builds nothing for it |
+| <a id="READ-left-decide"></a>READ-left-decide | Where the spec is silent on a matter that a Scope lists under Leaves, the builder decides |
+| <a id="READ-unlisted-decide-record"></a>READ-unlisted-decide-record | Where the spec is silent on a matter that no Scope lists, the builder decides and makes a record of the decision |
 | <a id="READ-existing-behaviour-stays"></a>READ-existing-behaviour-stays | What existing software already does, and the spec does not cover, stays as it is |
-| <a id="READ-no-guess-covered"></a>READ-no-guess-covered | A builder never guesses at a matter that Scope lists under Covers |
-| <a id="READ-covered-gap"></a>READ-covered-gap | When Scope lists status codes under Covers and no row gives the code for a full disk, the builder asks the authors and builds no answer for that case ([READ-covered-ask], [READ-no-guess-covered]) |
-| <a id="READ-left-gap"></a>READ-left-gap | When Scope lists logging under Leaves and no row covers log formats, the builder chooses a log format and makes no record ([READ-left-decide]) |
-| <a id="READ-unlisted-gap"></a>READ-unlisted-gap | When Scope does not mention retries and no row covers them, the builder chooses a retry rule and makes a record that names the module ([READ-unlisted-decide-record], [READ-record-content]) |
+| <a id="READ-no-guess-covered"></a>READ-no-guess-covered | A builder never guesses at a matter that a Scope lists under Covers |
+| <a id="READ-covered-gap"></a>READ-covered-gap | When a Scope lists status codes under Covers and no row gives the code for a full disk, the builder asks the authors and builds no answer for that case ([READ-covered-ask], [READ-no-guess-covered]) |
+| <a id="READ-left-gap"></a>READ-left-gap | When a Scope lists logging under Leaves and no row covers log formats, the builder chooses a log format and makes no record ([READ-left-decide]) |
+| <a id="READ-unlisted-gap"></a>READ-unlisted-gap | When no Scope mentions retries and no row covers them, the builder chooses a retry rule and makes a record that names the module ([READ-unlisted-decide-record], [READ-record-content]) |
 
 A guess on a matter that the spec covers ships as behaviour that no author decided. This is the reason for [READ-covered-ask].
 

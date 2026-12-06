@@ -37,7 +37,7 @@ What the words of this standard mean, what it is to conform to it, how its versi
 | ID | Requirement |
 | --- | --- |
 | <a id="SPEC-version-number"></a>SPEC-version-number | A version of this standard is numbered `MAJOR.MINOR` |
-| <a id="SPEC-one-version"></a>SPEC-one-version | A spec follows exactly one version, which its config file can name ([FORM-config-version]) |
+| <a id="SPEC-one-version"></a>SPEC-one-version | A spec follows exactly one version, which the settings table of its index can name ([FORM-setting-version]) |
 | <a id="SPEC-versions-fixed"></a>SPEC-versions-fixed | A published version is never altered, and a correction is a new version |
 | <a id="SPEC-compatible-from-1"></a>SPEC-compatible-from-1 | From version 1.0, a spec that conforms to one version conforms to every later version with the same `MAJOR`, and means the same |
 | <a id="SPEC-breaking-before-1"></a>SPEC-breaking-before-1 | Before version 1.0, a new version is free to break specs written to an older one |
@@ -53,9 +53,9 @@ A spec that names a factory has to be rewritten when the factory is replaced. Th
 
 | ID | Question | Until decided |
 | --- | --- | --- |
-| <a id="SPEC-external-modules"></a>SPEC-external-modules | How does a spec use a module that is kept in another repository? | The module is copied into the spec folder, or kept in a directory that `allow` in the config file lists ([FORM-config-allow]) |
+| <a id="SPEC-external-modules"></a>SPEC-external-modules | How does a spec use a module that is kept in another repository? | The module is copied into the spec folder, or kept in a directory that an `allow` setting names ([FORM-setting-allow]) |
 | <a id="SPEC-hidden-test-cases"></a>SPEC-hidden-test-cases | How does a spec keep some test cases out of sight of the builder that they test? | Every requirement is in the spec, and the builder sees it |
 
-[FORM-config-allow]: format.md#FORM-config-allow
-[FORM-config-version]: format.md#FORM-config-version
+[FORM-setting-allow]: format.md#FORM-setting-allow
+[FORM-setting-version]: format.md#FORM-setting-version
 [SPEC-no-factory]: #SPEC-no-factory

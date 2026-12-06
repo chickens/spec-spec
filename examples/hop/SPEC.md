@@ -4,12 +4,17 @@ Hop is a link shortener for one company's own use. Staff turn long URLs into sho
 
 ## Contents
 
-- [Product](product.md): what is true of Hop as a whole: terms, delivery, conventions, the quality bar and privacy
-- [Links](links.md): what a link is, and the rules every link obeys
-- [Redirect](redirect.md): what visitors get when they follow a short URL
-- [Rate limiting](rate-limit.md): protection against clients that ask too much
-- [Analytics](stats.md): counting visits without tracking visitors
-- [Management](manage.md): how members create links and look after them, through an API and a dashboard
-- manage/
-  - [API](manage/api.md): the HTTP interface for scripts and other systems
-  - [Dashboard](manage/dashboard.md): the web interface for people
+- [Product](product.md)
+- [Links](links.md)
+- [Redirect](redirect.md)
+- [Rate limiting](rate-limit.md)
+- [Analytics](stats.md)
+- [Management](manage.md)
+  - [API](manage/api.md)
+  - [Dashboard](manage/dashboard.md)
+
+## Settings
+
+| Setting | Value |
+| --- | --- |
+| spec-spec | 0.1 |

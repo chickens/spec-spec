@@ -30,7 +30,7 @@ What a tool that checks or formats a spec does. The format is strict so that a p
 | <a id="CHECK-files-only"></a>CHECK-files-only | A checker works from the files of the spec alone |
 | <a id="CHECK-failure-report"></a>CHECK-failure-report | A checker reports each failure with the file, the line, and the ID of the requirement of [Format](format.md) that is broken |
 | <a id="CHECK-exit-status"></a>CHECK-exit-status | A checker ends with a non-zero exit status when it has reported a failure |
-| <a id="CHECK-unsupported-version"></a>CHECK-unsupported-version | A checker that does not support the version that the spec names ([FORM-config-version]) says so and reports nothing else |
+| <a id="CHECK-unsupported-version"></a>CHECK-unsupported-version | A checker that does not support the version that the spec names ([FORM-setting-version]) says so and reports nothing else |
 | <a id="CHECK-unnamed-version"></a>CHECK-unnamed-version | A checker checks a spec that names no version against the newest version that the checker supports |
 | <a id="CHECK-same-result"></a>CHECK-same-result | A checker reports the same failures, in the same order, each time it is run on the same files |
 | <a id="CHECK-formatter-writes"></a>CHECK-formatter-writes | A formatter writes only anchors ([FORM-id-anchor]) and link definitions ([FORM-link-definitions]) |
@@ -40,6 +40,6 @@ What a tool that checks or formats a spec does. The format is strict so that a p
 | <a id="CHECK-formatter-inside-folder"></a>CHECK-formatter-inside-folder | A formatter never changes a file outside the spec folder |
 | <a id="CHECK-checks-every-module"></a>CHECK-checks-every-module | A checker never reports a spec as conforming when it has not checked every module |
 
-[FORM-config-version]: format.md#FORM-config-version
 [FORM-id-anchor]: format.md#FORM-id-anchor
 [FORM-link-definitions]: format.md#FORM-link-definitions
+[FORM-setting-version]: format.md#FORM-setting-version

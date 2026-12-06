@@ -25,22 +25,24 @@ Prints one line per error. Each line has the file, the line number, a message an
 ```text
 payments.md:18: [SHIP-gift-wrap] leads nowhere: SHIP declares no such ID [FORM-reference-exists]
 payments.md:22: [SHIP-sent-within-day] has no link definition: add `[SHIP-sent-within-day]: shipping.md#SHIP-sent-within-day`, or run spec-spec format [FORM-link-definitions]
-payments.md:31: the link to ../src/charge.ts leads outside the spec folder, and `allow` in .spec-config.json does not list a directory that holds it [FORM-path-allowed]
+payments.md:31: the link to ../src/charge.ts leads outside the spec folder, and no `allow` setting of the index names a directory that holds it [FORM-path-allowed]
 ```
 
-`check` treats the link definitions at the end of a file as its imports. A file can reference a row only if it has a link definition for it, and the definition must lead to the module that declares the row. `check` also checks every path in the spec, in links and in link definitions. A path must lead to a file that exists inside the spec folder, or under a directory that `.spec-config.json` lists in `allow`.
+`check` treats the link definitions at the end of a file as its imports. A file can reference a row only if it has a link definition for it, and the definition must lead to the module that declares the row. `check` also checks every path in the spec, in links and in link definitions. A path must lead to a file that exists inside the spec folder, or under a directory that an `allow` setting names.
 
-The config file, `.spec-config.json` at the top of the spec folder, is optional. It is a JSON object with three optional members:
+`check` reads the Markdown as it is. It recognises a table by its headings and a Scope or the contents by the name of its heading, at any level, and it checks nothing else about how a file is arranged.
 
-```json
-{
-  "spec-spec": "0.1",
-  "allow": ["../shared/spec"],
-  "max-cell-length": 400
-}
+The settings are an optional table in the index, `SPEC.md`:
+
+```markdown
+| Setting | Value |
+| --- | --- |
+| spec-spec | 0.1 |
+| allow | ../shared/spec |
+| max-cell-length | 400 |
 ```
 
-`spec-spec` names the version of the standard that the spec follows. Without it, `check` uses the newest version it supports. `allow` lists directories outside the spec folder that the spec can link to. `max-cell-length` replaces the limit of 300 characters in a cell.
+`spec-spec` names the version of the standard that the spec follows. Without it, `check` uses the newest version it supports. `allow` names a directory outside the spec folder that the spec can link to, with one row for each directory. `max-cell-length` replaces the limit of 300 characters in a cell.
 
 Some requirements of the standard need human judgement, for example that no fact is stated twice. The CLI does not check these.
 
@@ -55,7 +57,7 @@ It never changes the text of a row or an existing ID. It runs `check` when it fi
 
 ### show
 
-Prints what a builder needs for one module: the other modules it uses, its Scope, its own rows, and the text of each row it references.
+Prints what a builder needs for one module: the other modules it uses, its Scopes, its own rows, and the text of each row it references. The title of a module is its first heading.
 
 ### coverage
 
