@@ -54,6 +54,11 @@ One list of operations keeps the API and the dashboard able to do the same thing
 | --- | --- | --- |
 | <a id="MANAGE-reading-change-records"></a>MANAGE-reading-change-records | How do admins read the records of changes ([MANAGE-change-records])? | The records are kept and nothing shows them |
 
+## References
+
+- [Links](links.md): [LINKS-generated-slug]
+- [Analytics](stats.md): [STATS-visits-per-day]
+
 [LINKS-generated-slug]: links.md#LINKS-generated-slug
 [MANAGE-both-interfaces]: #MANAGE-both-interfaces
 [MANAGE-change-records]: #MANAGE-change-records

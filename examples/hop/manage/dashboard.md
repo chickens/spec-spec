@@ -47,6 +47,13 @@ Most links need only a target, and fields that are rarely used slow everyone dow
 
 Members open the dashboard only a few times a month, so nobody can be expected to remember how it works. This is the reason for [DASHBOARD-first-link-in-one-minute].
 
+## References
+
+- [Product](../product.md): [HOP-human-judged-rows]
+- [Links](../links.md): [LINKS-active-state], [LINKS-disabled-state], [LINKS-expired-state]
+- [Analytics](../stats.md): [STATS-visits-per-day]
+- [Management](../manage.md): [MANAGE-create-link], [MANAGE-disable-enable], [MANAGE-find-links], [MANAGE-no-other-changes], [MANAGE-see-link], [MANAGE-set-expiry]
+
 [DASHBOARD-create-form-fields]: #DASHBOARD-create-form-fields
 [DASHBOARD-first-link-in-one-minute]: #DASHBOARD-first-link-in-one-minute
 [HOP-human-judged-rows]: ../product.md#HOP-human-judged-rows

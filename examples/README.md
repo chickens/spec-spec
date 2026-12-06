@@ -41,6 +41,7 @@ The file names and the `manage/` subdirectory are a choice. A module is any file
 | A requirement that a person must judge | `DASHBOARD-first-link-in-one-minute`. `DASHBOARD-first-link-judge` says who judges it and how, as `HOP-human-judged-rows` requires |
 | An assumption the builder can rely on | `HOP-reverse-proxy`: Hop runs behind a reverse proxy |
 | Open questions, in the section they are about | `LINKS-change-target` under Targets, `MANAGE-script-tokens` under Access, and `STATS-referrer` under Counting |
+| A list of references that a reader can see | The `References` section at the end of each module that uses another, such as `manage/api.md`. `spec-spec format` writes it |
 | Link definitions as imports | The link definitions at the end of `manage/api.md` name each row it uses from `product.md`, `links.md`, `manage.md` and `rate-limit.md` |
 | A link to a whole module | `REDIRECT-rate-limit-settings` links to `rate-limit.md` |
 | A data file used directly by the software | `LINKS-reserved-slugs` and `reserved-slugs.txt` |

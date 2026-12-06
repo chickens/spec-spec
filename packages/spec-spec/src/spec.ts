@@ -28,6 +28,8 @@ const SCOPE_PARTS = ["Covers", "Leaves"];
 const CONTENTS = "Contents";
 /** The section of the index that holds the settings of the spec, each an item of a list: a name, a colon and a value. */
 const INFO = "Specification info";
+/** The section of a file that lists, as links a reader can see, the rows of other modules that the file references. */
+const REFERENCES = "References";
 const INFO_ITEM = /^\s*[-*+]\s+(.*)$/;
 const SETTING = /^`?([A-Za-z][\w-]*)`?\s*:\s*`?(.+?)`?$/;
 const SETTINGS = ["spec-spec", "allow", "max-cell-length"];
@@ -90,9 +92,9 @@ export interface Module {
   isIndex: boolean;
   /** True for a module outside the spec folder, read because the index lists it. */
   outside: boolean;
-  /** The first heading of the file, or an empty string when it has none. */
+  /** The first `#` heading of the file, or an empty string when it has none. */
   title: string;
-  /** The text between the first heading and the next. */
+  /** The text between the title and the next heading. */
   description: string;
   scopes: Scope[];
   /** The settings under Specification info, which only the index has. */
@@ -100,8 +102,10 @@ export interface Module {
   /** The files that the contents list of the index links to, in order. */
   listed: { target: string; line: number }[];
   rows: Row[];
-  /** Every reference to an ID in the body, in order. */
+  /** Every reference to an ID in the body, in order, apart from those in the References section. */
   uses: { label: string; line: number }[];
+  /** The References section, if the file has one: the lines it runs from and to, counted from 0, and the IDs it references. */
+  references: { start: number; end: number; labels: string[] } | null;
   /** The link definitions for IDs. */
   definitions: Map<string, { target: string; line: number }>;
   /** Every other link to a file: the path as written, without any fragment. */
@@ -210,6 +214,7 @@ function parseModule(file: string, root: string, limit: number, reports: Report[
     listed: [],
     rows: [],
     uses: [],
+    references: null,
     definitions: new Map(),
     links: [],
     lines,
@@ -222,6 +227,7 @@ function parseModule(file: string, root: string, limit: number, reports: Report[
   let firstEnds = false;
   // True between the first heading and the next: the text there is the description.
   let describing = false;
+  let titled = false;
   let hasContents = false;
   // The table being read: its headings, and what its rows are.
   let table: { headings: string[]; kind: Kind | "free" } | null = null;
@@ -233,6 +239,8 @@ function parseModule(file: string, root: string, limit: number, reports: Report[
   let scope: { level: number; line: number; parent: { name: string; line: number } | null; parts: Record<string, string[]> } | null = null;
   let part: string | null = null;
   const scopes: { parent: { name: string; line: number } | null; line: number; covers: string; leaves: string }[] = [];
+  // The References section being read, if any.
+  let listing: { level: number; start: number; labels: string[] } | null = null;
   const closeScope = () => {
     if (!scope) return;
     if (!scope.parts.Covers?.length || !scope.parts.Leaves?.length) {
@@ -267,12 +275,23 @@ function parseModule(file: string, root: string, limit: number, reports: Report[
       const [, marks, name] = heading as unknown as [string, string, string];
       const level = marks.length;
       while (stack.length > 0 && stack[stack.length - 1]!.level >= level) stack.pop();
-      describing = first === null;
-      if (first === null) {
-        first = { level, line: number };
+      // The title is the first `#` heading, and the text between it and the next heading is the description.
+      describing = level === 1 && !titled;
+      if (describing) {
+        titled = true;
         module.title = name;
-      } else if (level <= first.level) firstEnds = true;
+      }
+      if (first === null) first = { level, line: number };
+      else if (level <= first.level) firstEnds = true;
       if (scope && level <= scope.level) closeScope();
+      if (listing && level <= listing.level) {
+        module.references = { start: listing.start, end: index, labels: listing.labels };
+        listing = null;
+      }
+      if (name === REFERENCES) {
+        if (module.references || listing) report(number, "FORM-references-list", "the file has two sections named References");
+        else listing = { level, start: index, labels: [] };
+      }
       if (name === SCOPE) {
         // A Scope applies to the section that holds it: the nearest heading above it of a higher level.
         const parent = stack[stack.length - 1] ?? null;
@@ -351,13 +370,18 @@ function parseModule(file: string, root: string, limit: number, reports: Report[
 
     const code = withoutCode(scanned);
     if (!declares && ANCHOR.test(code)) report(number, "FORM-id-tables", "an ID is declared only in a table of requirements, terms or open questions");
-    for (const match of code.matchAll(REFERENCE)) module.uses.push({ label: match[1]!, line: number });
+    // The References section repeats the references of the rest of the file, so it is not counted among them.
+    for (const match of code.matchAll(REFERENCE)) {
+      if (listing && !heading) listing.labels.push(match[1]!);
+      else module.uses.push({ label: match[1]!, line: number });
+    }
     for (const match of code.replace(REFERENCE, " ").replace(/<a id="[^"]*"><\/a>\S+/g, " ").matchAll(BARE_ID)) {
       module.uses.push({ label: `bare:${match[0]}`, line: number });
     }
   }
 
   closeScope();
+  if (listing) module.references = { start: listing.start, end: lines.length, labels: listing.labels };
   // A Scope under the first heading applies to the whole module when that heading holds the whole file.
   const whole = (parent: { line: number } | null) => parent === null || (parent.line === first?.line && !firstEnds);
   module.scopes = scopes.map(({ parent, line, covers, leaves }) => ({ of: whole(parent) ? null : parent!.name, line, covers, leaves }));
@@ -411,6 +435,22 @@ function neededModules(spec: Spec, module: Module): Module[] {
     if (owner && owner !== module && !needed.includes(owner)) needed.push(owner);
   }
   return needed;
+}
+
+/** The IDs of rows of other modules that a module's body references, in alphabetical order. */
+function importsOf(spec: Spec, module: Module): string[] {
+  const labels = new Set(referencesOf(module).map((use) => use.label));
+  return [...labels].filter((label) => spec.modules.some((owner) => owner !== module && owner.rows.some((row) => row.id === label))).sort((a, b) => a.localeCompare(b));
+}
+
+/** The list that a References section holds: for each other module whose rows the file references, a link to it, then those references. */
+function referenceList(spec: Spec, module: Module): string[] {
+  const labels = importsOf(spec, module);
+  return spec.modules.flatMap((owner) => {
+    const rows = labels.filter((label) => owner.rows.some((row) => row.id === label));
+    if (owner === module || rows.length === 0) return [];
+    return [`- [${owner.title || owner.path}](${posix(relative(module.dir, owner.file))}): ${rows.map((label) => `[${label}]`).join(", ")}`];
+  });
 }
 
 /** Reads the settings of the index, if it has any. Without a setting, the standard's own value applies. */
@@ -549,6 +589,13 @@ export function loadSpec(root: string): Spec {
     for (const [label, definition] of module.definitions) {
       if (!used.has(label)) report(definition.line, "FORM-no-unused-definitions", `the link definition for [${label}] is not used`);
     }
+    if (module.references) {
+      const needed = importsOf(spec, module);
+      const listed = new Set(module.references.labels);
+      if (needed.length !== listed.size || needed.some((label) => !listed.has(label))) {
+        report(module.references.start + 1, "FORM-references-list", "the References section does not reference exactly the rows of other modules that the rest of the file references: run spec-spec format");
+      }
+    }
   }
   reports.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
   return spec;
@@ -557,7 +604,7 @@ export function loadSpec(root: string): Spec {
 // -- formatting -----------------------------------------------------------------------
 
 /**
- * Rewrites what can be derived from the rest of the spec: the anchors of ID rows and the link definitions. Returns the files it changed.
+ * Rewrites what can be derived from the rest of the spec: the anchors of ID rows, the lists of References sections and the link definitions. Returns the files it changed.
  */
 export function formatSpec(root: string): string[] {
   const changed: string[] = [];
@@ -572,8 +619,12 @@ export function formatSpec(root: string): string[] {
     for (const definition of module.definitions.values()) drop.add(definition.line - 1);
 
     const output: string[] = [];
+    const references = module.references;
+    const list = references ? referenceList(spec, module) : [];
     lines.forEach((line, index) => {
-      if (!drop.has(index)) output.push(line);
+      if (drop.has(index)) return;
+      if (references && index === references.start) output.push(line, "", ...(list.length > 0 ? [...list, ""] : []));
+      else if (!references || index < references.start || index >= references.end) output.push(line);
     });
     while (output.length > 0 && output[output.length - 1]!.trim() === "") output.pop();
 

@@ -54,11 +54,15 @@ A table headed `ID`, `Question`, `Until decided`. Each row is a decision you hav
 ```markdown
 A double charge has to be found and refunded by hand. This is the reason for [PAY-charged-once].
 
+## References
+
+- [Cart](cart.md): [CART-order-total]
+
 [CART-order-total]: cart.md#CART-order-total
 [PAY-charged-once]: #PAY-charged-once
 ```
 
-An ID in square brackets is a link to that row, in the same file or another. The link definitions at the end of a file work like imports: they list each row the file uses, and the file that declares it. The CLI writes them for you, and reports a reference to a row that does not exist.
+An ID in square brackets is a link to that row, in the same file or another. The link definitions at the end of a file work like imports: they list each row the file uses, and the file that declares it. A renderer does not show them, so a file can also have a heading named `References`, with a list that a reader can see and click: each other module the file uses, and the rows used from it. The CLI writes the list and the link definitions for you, and reports a reference to a row that does not exist.
 
 ### Scope
 
@@ -141,13 +145,13 @@ Judge the code against the Payments module in spec/. Change nothing.
 
 ```sh
 spec-spec check          # validate the spec
-spec-spec format         # write anchors and link definitions into the spec files, then validate
+spec-spec format         # write anchors, References lists and link definitions into the spec files, then validate
 spec-spec show PAY       # print every requirement that applies to one module
 spec-spec coverage src   # list each row with the places in the code and tests that cite it
 spec-spec build out      # write the whole spec as one Markdown file, plus the files it links to
 ```
 
-You write a row with its ID, and references in square brackets. `spec-spec format` writes the rest: an anchor for each ID, and the link definitions.
+You write a row with its ID, and references in square brackets. `spec-spec format` writes the rest: an anchor for each ID, the list under `References`, and the link definitions.
 
 Each error message includes the ID of the requirement in the standard that the spec breaks, such as `FORM-link-definitions`.
 

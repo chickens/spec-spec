@@ -9,8 +9,9 @@ const USAGE = `spec-spec: read and check specs written to the Spec Spec
 
 Usage:
   spec-spec check [dir]          Report where the spec breaks the standard
-  spec-spec format [dir]         Write the anchors and link definitions into
-                                 the spec files, then check
+  spec-spec format [dir]         Write the anchors, the lists under References
+                                 and the link definitions into the spec files,
+                                 then check
   spec-spec show <KEY> [dir]     Print everything that applies to one module,
                                  named by its key or by its path in the spec
   spec-spec coverage <path>...   List each row with the places in the code and

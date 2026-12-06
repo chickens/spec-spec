@@ -53,6 +53,13 @@ Counts that include crawlers say nothing about whether a link is working for the
 | --- | --- | --- |
 | <a id="STATS-export-counts"></a>STATS-export-counts | Can members export counts as a file? | No export is built |
 
+## References
+
+- [Product](product.md): [HOP-no-visitor-data]
+- [Redirect](redirect.md): [REDIRECT-active-302]
+- [API](manage/api.md): [API-see-link]
+- [Dashboard](manage/dashboard.md): [DASHBOARD-visits-shown]
+
 [API-see-link]: manage/api.md#API-see-link
 [DASHBOARD-visits-shown]: manage/dashboard.md#DASHBOARD-visits-shown
 [HOP-no-visitor-data]: product.md#HOP-no-visitor-data

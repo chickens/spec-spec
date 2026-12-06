@@ -56,6 +56,10 @@ A spec that names a factory has to be rewritten when the factory is replaced. Th
 | <a id="SPEC-external-modules"></a>SPEC-external-modules | How does a spec use a module that is kept in another repository? | The module is copied into the spec folder, or kept in a directory that an `allow` setting names ([FORM-setting-allow]) |
 | <a id="SPEC-hidden-test-cases"></a>SPEC-hidden-test-cases | How does a spec keep some test cases out of sight of the builder that they test? | Every requirement is in the spec, and the builder sees it |
 
+## References
+
+- [Format](format.md): [FORM-setting-allow], [FORM-setting-version]
+
 [FORM-setting-allow]: format.md#FORM-setting-allow
 [FORM-setting-version]: format.md#FORM-setting-version
 [SPEC-no-factory]: #SPEC-no-factory

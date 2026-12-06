@@ -82,6 +82,11 @@ A double charge has to be found and refunded by hand. This is the reason for [PA
 | --- | --- | --- |
 | <a id="PAY-refunds"></a>PAY-refunds | Are refunds made from here? | No refund is built |
 
+## References
+
+- [Prices](shop.md): [SHOP-prices-with-tax]
+- [Shipping](orders/ship.md): [SHIP-sent-within-day]
+
 [PAY-charged-once]: #PAY-charged-once
 [SHIP-sent-within-day]: orders/ship.md#SHIP-sent-within-day
 [SHOP-prices-with-tax]: shop.md#SHOP-prices-with-tax
@@ -297,6 +302,9 @@ const CASES: Case[] = [
   ["a link definition for a local ID with a path", "FORM-local-link-definition", "pay.md", (t) => t.replace("[PAY-charged-once]: #", "[PAY-charged-once]: pay.md#")],
   ["an ID outside square brackets", "FORM-no-bare-ids", "orders/ship.md", (t) => t.replace("within a day", "within a day of PAY-charged-once")],
   ["an ID outside square brackets in the text of a section", "FORM-no-bare-ids", "orders/ship.md", (t) => t.replace("## Sending\n", "## Sending\n\nSee SHIP-sent-within-day.\n")],
+  ["a References section that leaves out a row the file references", "FORM-references-list", "pay.md", (t) => t.replace("- [Shipping](orders/ship.md): [SHIP-sent-within-day]\n", "")],
+  ["a References section with a row of the same file", "FORM-references-list", "pay.md", (t) => t.replace("- [Shipping]", "- [Payments](pay.md): [PAY-charged-once]\n- [Shipping]")],
+  ["two References sections", "FORM-references-list", "pay.md", (t) => t.replace("## References", "## References\n\n## References")],
   ["a link definition that is not used", "FORM-no-unused-definitions", "orders/ship.md", (t) => t + "\n[PAY-charged-once]: ../pay.md#PAY-charged-once\n"],
 ];
 
@@ -363,7 +371,7 @@ test("headings can be at any level and in any order", () => {
   const text = SHIP.replace("# Shipping", "### Shipping").replace("## Sending", "# Sending") + "\n# Returns\n\nReturns are free.\n";
   const spec = loadSpec(write({ ...FILES, "orders/ship.md": text }));
   assert.deepEqual(spec.reports, []);
-  assert.equal(spec.modules[2]!.title, "Shipping");
+  assert.equal(spec.modules[2]!.title, "Sending");
   assert.deepEqual(spec.modules[2]!.rows[0]!.headings, ["Sending"]);
 });
 
@@ -385,7 +393,8 @@ test("the contents is a list of links, nested and numbered as the authors like",
 test("a module outside the spec folder is read only when allow lists a directory that holds it", () => {
   const limit = SHIP.replaceAll("SHIP-sent-within-day", "LIMIT-refuse-at-limit");
   const pay = PAY.replace("A card number is never stored", "A card number is never stored ([LIMIT-refuse-at-limit])")
-    .replace("[PAY-charged-once]: #", "[LIMIT-refuse-at-limit]: ../shared/limit.md#LIMIT-refuse-at-limit\n[PAY-charged-once]: #");
+    .replace("[PAY-charged-once]: #", "[LIMIT-refuse-at-limit]: ../shared/limit.md#LIMIT-refuse-at-limit\n[PAY-charged-once]: #")
+    .replace("- [Shipping](orders/ship.md): [SHIP", "- [Shipping](../shared/limit.md): [LIMIT-refuse-at-limit]\n- [Shipping](orders/ship.md): [SHIP");
   const files = (index: string): Files => ({ "spec/SPEC.md": index, "spec/shop.md": SHOP, "spec/pay.md": pay, "spec/orders/ship.md": SHIP, "shared/limit.md": limit, "src/pay.ts": "// code\n" });
   const refused = loadSpec(join(write(files(INDEX)), "spec"));
   assert.ok(refused.reports.some((report) => report.rule === "FORM-path-allowed"));
@@ -409,11 +418,12 @@ test("a path that differs from the file's name in upper and lower case is report
 
 // -- formatting ----------------------------------------------------------------------------
 
-test("the formatter writes anchors and link definitions, and nothing else", () => {
+test("the formatter writes anchors, the lists of References sections and link definitions, and nothing else", () => {
   const strip = (text: string) =>
     text
       .replace(/<a id="[^"]*"><\/a>/g, "")
       .replace(/^\[[A-Z0-9a-z-]+\]: .*\n/gm, "")
+      .replace(/^- \[[^\]]+\]\([^)]+\): \[.*\n/gm, "")
       .trimEnd() + "\n";
   const root = write(Object.fromEntries(Object.entries(FILES).map(([path, text]) => [path, strip(text)])));
   assert.notDeepEqual(loadSpec(root).reports, []);
@@ -424,6 +434,22 @@ test("the formatter writes anchors and link definitions, and nothing else", () =
   assert.equal(readFileSync(join(root, "pay.md"), "utf8"), PAY);
   assert.equal(readFileSync(join(root, "orders/ship.md"), "utf8"), SHIP);
   assert.deepEqual(formatSpec(root), []);
+});
+
+test("a References section is optional, can be anywhere in a file, and holds what the formatter writes", () => {
+  const without = PAY.replace("## References\n\n- [Prices](shop.md): [SHOP-prices-with-tax]\n- [Shipping](orders/ship.md): [SHIP-sent-within-day]\n\n", "");
+  assert.deepEqual(loadSpec(write({ ...FILES, "pay.md": without })).reports, []);
+  // A stale list under a heading in the middle of the file is replaced, and the heading after it stays.
+  const stale = without.replace("## Charging", "### References\n\nOld text.\n\n- [Cart](cart.md): [CART-order-total]\n## Charging");
+  const root = write({ ...FILES, "pay.md": stale, "shop.md": SHOP.replace("# Prices\n\n", "") });
+  assert.deepEqual(formatSpec(root).map((file) => file.slice(root.length + 1)), ["pay.md"]);
+  assert.deepEqual(loadSpec(root).reports, []);
+  assert.match(readFileSync(join(root, "pay.md"), "utf8"), /\n### References\n\n- \[shop\.md\]\(shop\.md\): \[SHOP-prices-with-tax\]\n- \[Shipping\]\(orders\/ship\.md\): \[SHIP-sent-within-day\]\n\n## Charging\n/);
+  // A file that references no other module has an empty section.
+  const alone = write({ ...FILES, "shop.md": SHOP + "\n## References\n\n- [Payments](pay.md): [PAY-charge]\n" });
+  formatSpec(alone);
+  assert.equal(readFileSync(join(alone, "shop.md"), "utf8"), SHOP + "\n## References\n");
+  assert.deepEqual(loadSpec(alone).reports, []);
 });
 
 // -- showing ---------------------------------------------------------------------------

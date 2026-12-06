@@ -70,6 +70,13 @@ The count matters to the company and not to the visitor, so a visitor never wait
 
 A visitor's browser does not use the rate limit headers, so a redirect leaves them out. This is the reason for [REDIRECT-rate-limit-settings].
 
+## References
+
+- [Product](product.md): [HOP-reverse-proxy]
+- [Links](links.md): [LINKS-reserved-slugs], [LINKS-slug-lower-case]
+- [Rate limiting](rate-limit.md): [LIMIT-client], [LIMIT-headers], [LIMIT-limit], [LIMIT-refuse-at-limit], [LIMIT-window]
+- [Analytics](stats.md): [STATS-visit-definition]
+
 [HOP-reverse-proxy]: product.md#HOP-reverse-proxy
 [LIMIT-client]: rate-limit.md#LIMIT-client
 [LIMIT-headers]: rate-limit.md#LIMIT-headers

@@ -8,7 +8,7 @@ The CLI supports version 0.1 of the standard. It is not on npm. Install it from 
 
 ```sh
 spec-spec check [dir]          # validate the spec
-spec-spec format [dir]         # write anchors and link definitions into the spec files, then validate
+spec-spec format [dir]         # write anchors, References lists and link definitions into the spec files, then validate
 spec-spec show <KEY> [dir]     # print every requirement that applies to one module, named by its key or its path
 spec-spec coverage <path>...   # list each row with the places in the code and tests that cite it
 spec-spec build <out> [dir]    # write the whole spec into <out> as one Markdown file, plus the files it links to
@@ -51,13 +51,14 @@ Some requirements of the standard need human judgement, for example that no fact
 The only command that changes spec files. It:
 
 - adds the `<a id>` anchor to each row
+- rewrites the list under a heading named `References`, in a file that has one: for each other module that the file uses, a link to it and the rows used from it
 - regenerates the link definitions at the end of each file
 
 It never changes the text of a row or an existing ID. It runs `check` when it finishes.
 
 ### show
 
-Prints what a builder needs for one module: the other modules it uses, its Scopes, its own rows, and the text of each row it references. The title of a module is its first heading.
+Prints what a builder needs for one module: the other modules it uses, its Scopes, its own rows, and the text of each row it references. The title of a module is its first `#` heading.
 
 ### coverage
 

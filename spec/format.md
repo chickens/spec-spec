@@ -83,7 +83,7 @@ A spec says what the software does, so it does not depend on the code that imple
 
 ## Headings and content
 
-A module is ordinary Markdown. The authors choose its headings, their levels and their order, and what goes under them. A tool recognises a small set of things by their headings, wherever they are in a file, and checks only those: the three tables with IDs, a section named `Scope`, and in the index a section named `Contents` and a section named `Specification info`.
+A module is ordinary Markdown. The authors choose its headings, their levels and their order, and what goes under them. A tool recognises a small set of things by their headings, wherever they are in a file, and checks only those: the three tables with IDs, a section named `Scope`, a section named `References`, and in the index a section named `Contents` and a section named `Specification info`.
 
 A module is easiest to read when it begins with a title and a few sentences that say what it is for, and when each section holds everything about one subject: the text that explains it, its terms, its requirements and its open questions. The standard does not require this.
 
@@ -202,7 +202,7 @@ The key shows which module a row is in wherever the ID is written: in another mo
 
 Code, tests and commits cite a row by its ID. If an ID changed, or was given to another row, those citations would point at the wrong row. The history in version control is the record of the rows that were removed. This is the reason for [FORM-ids-never-change].
 
-## References
+## References and link definitions
 
 In a module, a reference is the ID of a row in square brackets, such as `[LINKS-owner-field]`. At the end of the file, a link definition gives the file that declares the ID:
 
@@ -223,6 +223,19 @@ The link definitions work like imports in source code. A file can use a row of a
 | <a id="FORM-no-unused-definitions"></a>FORM-no-unused-definitions | A file has no link definition for an ID that the file does not reference |
 
 A reader sees at the end of a file what it relies on, as with the imports in source code, and a checker can follow every reference without searching. This is the reason for [FORM-link-definitions] and [FORM-no-unused-definitions].
+
+A renderer does not show link definitions. A file can show the same information to a reader in a section named `References`, usually at its end: a list with an item for each other module that the file uses, which links to the module and references the rows used. The section is not required, and a formatter writes its list.
+
+```markdown
+## References
+
+- [Links](../links.md): [LINKS-owner-field]
+- [Rate limiting](../rate-limit.md): [LIMIT-limit]
+```
+
+| ID | Requirement |
+| --- | --- |
+| <a id="FORM-references-list"></a>FORM-references-list | A file has at most one section named `References`. The section references every row of another module that the rest of the file references, and no other row |
 
 ## What a spec leaves out
 
@@ -288,6 +301,11 @@ The checkout page shows the message above the card form:
 Your card was declined
 [ Card number          ]
 ```
+
+## References
+
+- [Shop](shop.md): [SHOP-no-card-data]
+- [Cart](cart.md): [CART-order-total]
 
 [CART-order-total]: cart.md#CART-order-total
 [PAY-charged-once]: #PAY-charged-once

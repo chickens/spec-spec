@@ -121,6 +121,13 @@ Content-Type: application/problem+json
 | <a id="API-create-with-slug"></a>API-create-with-slug | When no link has the slug `spring-sale`, and a member posts `{"target": "https://example.com/sale", "slug": "Spring-Sale"}`, the answer is `201`, with `slug` equal to `spring-sale` and `owner` equal to that member ([API-create-answers-201], [LINKS-slug-lower-case]) |
 | <a id="API-create-without-slug"></a>API-create-without-slug | When a member posts a target and no slug, the answer is `201`, with a `slug` that satisfies [LINKS-generated-slug-length] and [LINKS-generated-slug-characters] ([API-create-answers-201], [LINKS-generated-slug]) |
 
+## References
+
+- [Product](../product.md): [HOP-reverse-proxy]
+- [Links](../links.md): [LINKS-generated-slug], [LINKS-generated-slug-characters], [LINKS-generated-slug-length], [LINKS-reserved-slugs], [LINKS-slug-characters], [LINKS-slug-hyphens], [LINKS-slug-length], [LINKS-slug-lower-case], [LINKS-slug-unique]
+- [Rate limiting](../rate-limit.md): [LIMIT-client], [LIMIT-limit], [LIMIT-window]
+- [Management](../manage.md): [MANAGE-create-link], [MANAGE-disable-enable], [MANAGE-find-links], [MANAGE-owner-or-admin-changes], [MANAGE-see-link], [MANAGE-set-expiry], [MANAGE-sign-in]
+
 [API-breaking-changes]: #API-breaking-changes
 [API-contract]: #API-contract
 [API-create-answers-201]: #API-create-answers-201
