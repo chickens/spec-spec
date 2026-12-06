@@ -26,7 +26,7 @@ spec/
     └── exhibits/         images, schemas and test data for payments
 ```
 
-Every module uses the same sections, in the same order. Each section contains only tables. Here is a complete module:
+Every module uses the same sections, in the same order. Each requirement is a row in a table. Text and code blocks around the tables explain the rows. Here is a complete module:
 
 ```markdown
 ---
@@ -47,15 +47,14 @@ Takes payment for an order. A wrong charge costs more than a slow one, so correc
 
 ## Requirements
 
-| ID | Requirement |
-| --- | --- |
-| <a id="PAY-charged-once"></a>PAY-charged-once | An order is charged once, for its total ([CART-order-total]) |
-| <a id="PAY-declined-unpaid"></a>PAY-declined-unpaid | A charge that the card issuer declines leaves the order unpaid |
-| <a id="PAY-no-card-numbers"></a>PAY-no-card-numbers | A card number is never stored ([SHOP-no-card-data]) |
+The customer pays by card. The payment provider makes the charge, and tells Shop whether it was accepted.
 
-| ID | Given | When | Expected | Exercises |
-| --- | --- | --- | --- | --- |
-| <a id="PAY-double-payment"></a>PAY-double-payment | An unpaid order | The customer pays twice in one second | One charge is made | [PAY-charged-once] |
+| ID | When | Requirement | Example of |
+| --- | --- | --- | --- |
+| <a id="PAY-charged-once"></a>PAY-charged-once | | An order is charged once, for its total ([CART-order-total]) | |
+| <a id="PAY-declined-unpaid"></a>PAY-declined-unpaid | | A charge that the card issuer declines leaves the order unpaid | |
+| <a id="PAY-no-card-numbers"></a>PAY-no-card-numbers | | A card number is never stored ([SHOP-no-card-data]) | |
+| <a id="PAY-double-payment"></a>PAY-double-payment | The customer pays for an unpaid order twice in one second | One charge is made | [PAY-charged-once] |
 
 ## Why
 
@@ -79,8 +78,8 @@ Takes payment for an order. A wrong charge costs more than a slow one, so correc
 | `references` | The modules this file depends on, like imports. The CLI reports an error if the list does not match the references in the file. |
 | Description | The paragraph under the title. It says what the module is for. The builder uses it to make choices that the rows do not cover. |
 | Scope | What the builder does when the spec does not answer a question. If the topic is under `Covers`, the builder asks the authors. If it is under `Leaves`, the builder decides. |
-| Requirements | Things that must be true, and things that must never happen. A `When` column gives the condition, if there is one. |
-| Scenarios | Concrete test cases: a starting state, an action and the expected result. Each scenario table sits under Requirements, after the requirements it tests. |
+| Requirements | Each row is something that must be true, or something that must never happen. `When` gives the condition, and is empty if the row always applies. Text and code blocks outside the table explain the rows. They add no requirements. |
+| Scenarios | A row with `Example of` filled in is a scenario: a concrete test case. `When` gives the case, `Requirement` gives the result, and `Example of` references the requirements it tests. |
 | Why | The reason for a requirement. This section is explanation only. It adds no requirements. |
 | Open questions | Decisions the authors have not made yet. Each one says what the builder does in the meantime. |
 

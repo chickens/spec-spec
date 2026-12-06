@@ -198,9 +198,10 @@ Run them from anywhere in your repository. The CLI finds `spec/` itself.
 | The paragraph under the `#` title | The description: what the module is for. The agent uses it to make choices that the rows do not cover. |
 | `## Scope`, with `Covers` and `Leaves` | What the agent does when the spec does not answer a question. Under `Covers`: ask you. Under `Leaves`: decide. Otherwise: decide and record the decision. |
 | `## Terms`, row `PAY-charge` | A word with a fixed meaning in this module and the ones below it. |
-| `## Requirements`, row `PAY-charged-once` | Something that must be true. The table is `ID`, `Requirement`, with a `When` column between them where rows hold under a condition. |
+| `## Requirements`, row `PAY-charged-once` | Something that must be true. The columns are `ID`, `When`, `Requirement`, `Example of`. `When` gives the condition, and is empty if the row always applies. |
+| Text and code blocks under `## Requirements` | Explanation and examples. They add no requirements. |
 | `## Why` | The reason for a requirement. It is explanation only and adds no requirements. |
-| A scenario table under `## Requirements`, row `PAY-double-payment` | A concrete test case: a starting state, an action, the expected result, and the rows it tests. |
+| A row with `Example of` filled in, such as `PAY-double-payment` | A scenario: a concrete test case. `When` gives the case, `Requirement` gives the result, and `Example of` references the rows it tests. |
 | `## Open questions`, row `PAY-refunds` | Undecided. The agent does what `Until decided` says. |
 | `[CART-order-total]` | A reference, and a link, to that row. `[CART]` references a module. |
 | `status: draft` | Not in force. Nothing in it is built. |

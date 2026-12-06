@@ -9,10 +9,10 @@ A QR code for every link, for members who put short URLs on printed material and
 
 ## Requirements
 
-| ID | Requirement |
-| --- | --- |
-| <a id="QR-code-per-link"></a>QR-code-per-link | Every link has a QR code that encodes its short URL |
-| <a id="QR-download-formats"></a>QR-download-formats | A member can download the QR code from the dashboard as SVG or as PNG |
+| ID | When | Requirement | Example of |
+| --- | --- | --- | --- |
+| <a id="QR-code-per-link"></a>QR-code-per-link | | Every link has a QR code that encodes its short URL | |
+| <a id="QR-download-formats"></a>QR-download-formats | | A member can download the QR code from the dashboard as SVG or as PNG | |
 
 ## Open questions
 

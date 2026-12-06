@@ -38,8 +38,8 @@ export function howToRead(version: string): string {
   return `This spec follows the Spec Spec, version ${version}. In brief:
 
 - A directory with a \`SPEC.md\` is a module. It is bound by everything in the modules above it.
-- Every requirement and every scenario binds. The paragraph under the title says what the module is for, and settles choices that the rows leave.
-- Requirements say what must be true and what must never happen, with any condition under When. Scenarios sit beside the requirements they test: each is a worked case that must come out as written.
+- Every row of a table under Requirements binds. Other text and code blocks under Requirements explain the rows and bind nothing. The paragraph under the title says what the module is for, and settles choices that the rows leave.
+- A requirement says what must be true or what must never happen. When gives the condition, and is empty for a requirement that always holds. A row with Example of filled in is a scenario: a worked case of the requirements it lists, which must come out as written.
 - Terms gives words a fixed meaning. Why gives reasons, which explain and do not bind.
 - An ID in square brackets is a link to the row with that ID. \`references\`, at the top of a file, lists the other modules it links to.
 - Scope says what to do where the spec is silent. On a matter it Covers, ask and build nothing. On a matter it Leaves, decide. On anything else, decide and record what you decided.
@@ -57,15 +57,15 @@ const KIND_OF_SECTION: Record<string, Kind> = {
   "Open questions": "question",
 };
 
-/** The headings of a table of scenarios, which sits in Requirements beside the requirements it tests. */
-const SCENARIO_HEADINGS = "ID|Given|When|Expected|Exercises";
+/** The cells of a Requirements row that can be empty: When, for a requirement that always holds, and Example of, for a row that is not a scenario. */
+const CAN_BE_EMPTY = ["When", "Example of"];
 
-/** The headings a section's table must have. Requirements can also have a When column. */
+/** The headings a section's table must have. */
 const HEADINGS: Record<string, string[]> = {
   Scope: ["This spec", "What"],
   Modules: ["Module", "About"],
   Terms: ["Term", "Meaning", "ID"],
-  Requirements: ["ID", "Requirement"],
+  Requirements: ["ID", "When", "Requirement", "Example of"],
   Why: ["Row", "Why"],
   "Open questions": ["ID", "Question", "Until decided"],
 };
@@ -265,7 +265,10 @@ function parseModule(file: string, parent: Module | null, reports: Report[]): Mo
     const line = lines[index]!;
     const number = index + 1;
     const stray = () => {
-      if (section && section !== SECTIONS[0]) report(number, "FORM-section-content", `${section} holds text that is not in a table`);
+      // Requirements also holds text and code blocks, which explain the rows.
+      if (section && section !== SECTIONS[0] && section !== "Requirements") {
+        report(number, "FORM-section-content", `${section} holds text that is not in a table`);
+      }
     };
     if (/^\s*(```|~~~)/.test(line)) {
       inFence = !inFence;
@@ -315,22 +318,22 @@ function parseModule(file: string, parent: Module | null, reports: Report[]): Mo
         table = cells;
         rowsRead = 0;
         const wanted = section ? HEADINGS[section] : undefined;
-        const fits =
-          !wanted ||
-          wanted.join("|") === cells.join("|") ||
-          (section === "Requirements" && (cells.join("|") === "ID|When|Requirement" || cells.join("|") === SCENARIO_HEADINGS));
+        const fits = !wanted || wanted.join("|") === cells.join("|");
         if (!section) report(number, "FORM-description", "there is a table before the first section");
         else if (!fits) {
-          const shape = (wanted ?? []).join(", ") + (section === "Requirements" ? ", or ID, When, Requirement, or for scenarios ID, Given, When, Expected, Exercises" : "");
-          report(number, SECTION_RULE[section] ?? "FORM-section-order", `the table in ${section} is not headed ${shape}`);
+          report(number, SECTION_RULE[section] ?? "FORM-section-order", `the table in ${section} is not headed ${(wanted ?? []).join(", ")}`);
         }
       } else if (rowsRead++ === 0 && cells.every((cell) => /^:?-+:?$/.test(cell))) {
         // the line that separates the headings from the rows
       } else {
-        if (cells.length !== table.length || cells.some((cell) => cell === "")) {
-          report(number, "FORM-cells-filled", "the row has an empty cell, or not as many cells as the table has headings");
+        const canBeEmpty = section === "Requirements" ? CAN_BE_EMPTY : [];
+        if (cells.length !== table.length) report(number, "FORM-cells-filled", "the row does not have as many cells as the table has headings");
+        else if (cells.some((cell, at) => cell === "" && !canBeEmpty.includes(table![at]!))) {
+          report(number, "FORM-cells-filled", `the row has an empty cell${canBeEmpty.length ? `: only ${canBeEmpty.join(" and ")} can be empty` : ""}`);
         }
-        const kind = section === "Requirements" && table.join("|") === SCENARIO_HEADINGS ? "scenario" : section ? KIND_OF_SECTION[section] : undefined;
+        // A row of Requirements with Example of filled in is a scenario.
+        const exampleOf = section === "Requirements" ? table.indexOf("Example of") : -1;
+        const kind = exampleOf >= 0 && cells[exampleOf] ? "scenario" : section ? KIND_OF_SECTION[section] : undefined;
         const first = cells[0] ?? "";
         // The ID cell is the last in a table of terms, so that the term is read first, and the first elsewhere.
         const idAt = kind === "term" ? cells.length - 1 : 0;
@@ -532,7 +535,7 @@ export function loadSpec(root: string): Spec {
       if (row.kind !== "scenario") continue;
       const exercised = referencesIn(row.cells[row.cells.length - 1] ?? "").filter((label) => ID.test(label));
       if (!exercised.some((label) => kinds.get(label) === "requirement")) {
-        report(row.line, "FORM-exercises-cell", `${row.id} exercises no requirement`);
+        report(row.line, "FORM-example-of-cell", `the Example of cell of ${row.id} references no requirement`);
       }
     }
   }
@@ -617,9 +620,8 @@ const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n ==
 export function statement(row: Row): string {
   const cell = (name: string) => row.cells[row.columns.indexOf(name)] ?? "";
   if (row.kind === "term") return `${cell("Term")}: ${cell("Meaning")}`;
-  if (row.kind === "scenario") return `Given ${cell("Given")}; when ${cell("When")}; expected ${cell("Expected")}`;
   if (row.kind === "question") return `${cell("Question")} Until decided: ${cell("Until decided")}`;
-  return row.columns.includes("When") ? `When ${cell("When")}: ${cell("Requirement")}` : (row.cells[0] ?? "");
+  return cell("When") ? `When ${cell("When")}: ${cell("Requirement")}` : cell("Requirement");
 }
 
 /** Everything that binds one module: its own rows, the rows above it, its Scope, and the rows it references. */

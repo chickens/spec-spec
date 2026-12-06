@@ -24,25 +24,25 @@ Tells members how much their links are used, and nothing about who used them. Th
 
 ### Counting
 
-| ID | Requirement |
-| --- | --- |
-| <a id="STATS-visits-per-day"></a>STATS-visits-per-day | For every link, Hop keeps the number of visits on each day |
-| <a id="STATS-visit-definition"></a>STATS-visit-definition | A visit is one `GET` request answered under [REDIRECT-active-302], and no other request is a visit |
-| <a id="STATS-count-delay"></a>STATS-count-delay | A visit appears in the counts within 60 seconds |
-| <a id="STATS-count-accuracy"></a>STATS-count-accuracy | In normal running, the count for any day is right to within 1% |
-| <a id="STATS-crash-loss"></a>STATS-crash-loss | After a crash, at most 60 seconds of visits are lost |
-| <a id="STATS-no-bots"></a>STATS-no-bots | Visits made by automated agents that announce themselves as such are left out of the counts |
-| <a id="STATS-retention"></a>STATS-retention | Daily counts are kept for 400 days and are then removed |
-| <a id="STATS-no-double-count"></a>STATS-no-double-count | A visit is never counted twice |
-| <a id="STATS-no-bot-request-data"></a>STATS-no-bot-request-data | Hop keeps nothing about a request that it examined to recognise an automated agent ([HOP-no-visitor-data]) |
+| ID | When | Requirement | Example of |
+| --- | --- | --- | --- |
+| <a id="STATS-visits-per-day"></a>STATS-visits-per-day | | For every link, Hop keeps the number of visits on each day | |
+| <a id="STATS-visit-definition"></a>STATS-visit-definition | | A visit is one `GET` request answered under [REDIRECT-active-302], and no other request is a visit | |
+| <a id="STATS-count-delay"></a>STATS-count-delay | | A visit appears in the counts within 60 seconds | |
+| <a id="STATS-count-accuracy"></a>STATS-count-accuracy | | In normal running, the count for any day is right to within 1% | |
+| <a id="STATS-crash-loss"></a>STATS-crash-loss | | After a crash, at most 60 seconds of visits are lost | |
+| <a id="STATS-no-bots"></a>STATS-no-bots | | Visits made by automated agents that announce themselves as such are left out of the counts | |
+| <a id="STATS-retention"></a>STATS-retention | | Daily counts are kept for 400 days and are then removed | |
+| <a id="STATS-no-double-count"></a>STATS-no-double-count | | A visit is never counted twice | |
+| <a id="STATS-no-bot-request-data"></a>STATS-no-bot-request-data | | Hop keeps nothing about a request that it examined to recognise an automated agent ([HOP-no-visitor-data]) | |
 
 ### Reading the counts
 
-| ID | Requirement |
-| --- | --- |
-| <a id="STATS-reading-counts"></a>STATS-reading-counts | Counts are read through `getLinkStats` in the API ([API-see-link]) and shown in the dashboard ([DASHBOARD-visits-shown]) |
-| <a id="STATS-every-day-listed"></a>STATS-every-day-listed | The answer has one entry for each day of the range asked for, including the days with no visits |
-| <a id="STATS-default-range"></a>STATS-default-range | Unless both its first and its last day are given, the range is the 30 days that end with the current day |
+| ID | When | Requirement | Example of |
+| --- | --- | --- | --- |
+| <a id="STATS-reading-counts"></a>STATS-reading-counts | | Counts are read through `getLinkStats` in the API ([API-see-link]) and shown in the dashboard ([DASHBOARD-visits-shown]) | |
+| <a id="STATS-every-day-listed"></a>STATS-every-day-listed | | The answer has one entry for each day of the range asked for, including the days with no visits | |
+| <a id="STATS-default-range"></a>STATS-default-range | | Unless both its first and its last day are given, the range is the 30 days that end with the current day | |
 
 ## Why
 
