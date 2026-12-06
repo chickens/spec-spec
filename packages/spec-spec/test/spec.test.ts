@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
-import { buildSpec, coverage, diffSpecs, exportSpec, findRoot, formatSpec, loadSpec, show, SpecError, statement } from "../src/index.ts";
+import { buildSpec, coverage, exportSpec, findRoot, formatSpec, loadSpec, show, SpecError, statement } from "../src/index.ts";
 
 const REPOSITORY = resolve(import.meta.dirname, "../../..");
 const CLI = resolve(import.meta.dirname, "../src/cli.ts");
@@ -235,8 +235,6 @@ const CASES: Case[] = [
   ["a key in lower case", "FORM-key-field", "orders/ship.md", (t) => t.replaceAll("SHIP", "ship")],
   ["a key that two modules use", "FORM-key-field", "orders/ship.md", (t) => t.replaceAll("SHIP", "PAY")],
   ["spec-spec outside the root", "FORM-version-field", "orders/ship.md", (t) => t.replace("key: SHIP", 'key: SHIP\nspec-spec: "0.1"')],
-  ["a status that is not known", "FORM-status-field", "orders/ship.md", (t) => t.replace("key: SHIP", "key: SHIP\nstatus: done")],
-  ["a retired ID of another module", "FORM-retired-field", "orders/ship.md", (t) => t.replace("key: SHIP", "key: SHIP\nretired: [PAY-old-row]")],
   ["a reference to a row of a module that references does not list", "FORM-references-field", "pay.md", (t) => t.replace("  - orders/ship.md\n", "")],
   ["a references entry that the body does not use", "FORM-references-field", "orders/ship.md", (t) => withReferences(t, "../pay.md")],
   ["a references entry that is not a module", "FORM-references-field", "orders/ship.md", (t) => withReferences(t, "../notes.txt"), { "notes.txt": "Notes.\n" }],
@@ -275,13 +273,11 @@ const CASES: Case[] = [
   ["a row whose first cell is not an ID", "FORM-id-shape", "orders/ship.md", (t) => t.replace('<a id="SHIP-sent-within-day"></a>SHIP-sent-within-day', "?")],
   ["a row without its anchor", "FORM-id-anchor", "orders/ship.md", (t) => t.replace('<a id="SHIP-sent-within-day"></a>', "")],
   ["an ID declared twice", "FORM-id-unique", "pay.md", (t) => t.replaceAll("PAY-paid-order-sent", "PAY-charged-once")],
-  ["a retired ID that is declared again", "FORM-ids-never-change", "orders/ship.md", (t) => t.replace("key: SHIP", "key: SHIP\nretired: [SHIP-sent-within-day]")],
   ["a reference to a row that does not exist", "FORM-reference-exists", "pay.md", (t) => t.replaceAll("SHOP-prices-with-tax", "SHOP-no-such-row")],
   ["a reference to a module that does not exist", "FORM-reference-exists", "orders/ship.md", (t) => t.replace("within a day", "within a day ([CART-order-total])")],
   ["a reference without a link definition", "FORM-link-definitions", "pay.md", (t) => t.replace("[SHIP-sent-within-day]: orders/ship.md#SHIP-sent-within-day\n", "")],
   ["a link definition with the wrong path", "FORM-link-definitions", "pay.md", (t) => t.replace("orders/ship.md#", "ship.md#")],
   ["a link definition for a local ID with a path", "FORM-local-link-definition", "pay.md", (t) => t.replace("[PAY-charged-once]: #", "[PAY-charged-once]: pay.md#")],
-  ["a reference into a draft module", "FORM-no-reference-to-draft", "orders/ship.md", (t) => t.replace("key: SHIP", "key: SHIP\nstatus: draft")],
   ["an ID outside square brackets", "FORM-no-bare-ids", "orders/ship.md", (t) => t.replace("within a day", "within a day of PAY-charged-once")],
   ["an ID outside square brackets in the text of a section", "FORM-no-bare-ids", "orders/ship.md", (t) => t.replace("## Sending\n", "## Sending\n\nSee SHIP-sent-within-day.\n")],
   ["a link definition that is not used", "FORM-no-unused-definitions", "orders/ship.md", (t) => t + "\n[PAY-charged-once]: ../pay.md#PAY-charged-once\n"],
@@ -296,13 +292,6 @@ for (const [name, rule, path, change, more] of CASES) {
 
 test("code is not scanned for references or IDs", () => {
   assert.deepEqual(broken("orders/ship.md", (t) => t.replace("within a day", "within a day, as `[PAY-sent-within-day]` and `PAY-charged-once` show")), []);
-});
-
-test("a reference to a retired ID says that it is retired", () => {
-  const ship = SHIP.replace("key: SHIP", "key: SHIP\nretired: [SHIP-packed-in-box]");
-  assert.deepEqual(loadSpec(write({ ...FILES, "orders/ship.md": ship })).reports, []);
-  const files = { ...FILES, "pay.md": PAY.replaceAll("SHIP-sent-within-day", "SHIP-packed-in-box"), "orders/ship.md": ship };
-  assert.match(loadSpec(write(files)).reports[0]!.message, /retired/);
 });
 
 // -- references and paths ---------------------------------------------------------------
@@ -398,32 +387,16 @@ test("show prints a module's own rows, the root's rows, and the rows it referenc
 });
 
 test("coverage finds citations, wrong citations and rows that nothing cites", () => {
-  const root = write({ ...FILES, "orders/ship.md": SHIP.replace("key: SHIP", "key: SHIP\nretired: [SHIP-packed-in-box]") });
-  const code = write({ "pay.test.ts": "// PAY-charged-once and PAY-double-payment\n// SHIP-packed-in-box, SHIP-missing-row, SHIP-only, UTF-8 and OTHER-some-row\n", "node_modules/x.js": "PAY-paid-order-sent" });
+  const root = write(FILES);
+  const code = write({ "pay.test.ts": "// PAY-charged-once and PAY-double-payment\n// SHIP-missing-row, SHIP-only, UTF-8 and OTHER-some-row\n", "node_modules/x.js": "PAY-paid-order-sent" });
   const result = coverage(loadSpec(root), [code]);
   assert.deepEqual(result.citations.map((c) => `${c.id}:${c.line} ${c.problem}`), [
     "PAY-charged-once:1 null",
     "PAY-double-payment:1 null",
-    "SHIP-packed-in-box:2 is retired",
     "SHIP-missing-row:2 is not in the spec",
   ]);
   assert.deepEqual(result.uncited.map((row) => row.id), ["SHOP-prices-with-tax", "PAY-paid-order-sent", "PAY-no-card-numbers", "SHIP-sent-within-day"]);
   assert.equal(result.rows, 6);
-});
-
-test("diff lists rows added, removed and reworded, and fails a removal that is not retired", () => {
-  const before = loadSpec(write(FILES));
-  const pay = PAY.replace("An order is charged once", "An order is charged at most once")
-    .replace('| <a id="PAY-paid-order-sent"></a>PAY-paid-order-sent | | A paid order is sent ([SHIP-sent-within-day]) | |\n', "")
-    .replace("[SHIP-sent-within-day]: orders/ship.md#SHIP-sent-within-day\n", "")
-    .replace("  - orders/ship.md\n", "");
-  const ship = SHIP + '| <a id="SHIP-packed-in-box"></a>SHIP-packed-in-box | | An order is packed in a box | |\n';
-  const after = loadSpec(write({ ...FILES, "pay.md": pay, "orders/ship.md": ship }));
-  assert.deepEqual(after.reports, []);
-  const changes = diffSpecs(before, after);
-  assert.deepEqual(changes.map((c) => `${c.what} ${c.id} ${c.failure ? "fails" : "ok"}`), ["reworded PAY-charged-once ok", "removed PAY-paid-order-sent fails", "added SHIP-packed-in-box ok"]);
-  const retired = diffSpecs(before, loadSpec(write({ ...FILES, "pay.md": pay.replace("key: PAY", "key: PAY\nretired: [PAY-paid-order-sent]") })));
-  assert.equal(retired.find((c) => c.id === "PAY-paid-order-sent")!.failure, null);
 });
 
 test("a key can be a word of up to twelve letters", () => {
@@ -490,12 +463,11 @@ test("check exits 0 on a spec that conforms and 1 on one that does not", () => {
   assert.match(result.stdout, /ship\.md:13: SHIP-sent-within-day has no anchor.*\[FORM-id-anchor\]\n3 modules, 8 rows, 1 open question: 1 failure/);
 });
 
-test("coverage and check --since run from the command line", () => {
+test("coverage runs from the command line", () => {
   const cited = run("coverage", "packages/spec-spec/test");
-  assert.match(cited.stdout, /rows in force are cited/);
+  assert.match(cited.stdout, /rows are cited/);
   assert.match(cited.stdout, /\nFORM-cell-length {2}A cell of these tables holds at most 200 characters\n {2}packages\/spec-spec\/test\/spec\.test\.ts:\d+\n/);
   assert.match(cited.stdout, /\nSPEC-version-number {2}.*\n {2}\(not cited\)\n/);
-  assert.notEqual(run("check", "spec", "--since", "HEAD").status, 2);
 });
 
 test("the command exits 2 when it cannot act", () => {
@@ -504,7 +476,6 @@ test("the command exits 2 when it cannot act", () => {
   assert.equal(run("show").status, 2);
   assert.equal(run("outline").status, 2);
   assert.equal(run("coverage").status, 2);
-  assert.equal(run("check", "examples/hop", "--since", "no-such-revision").status, 2);
-  assert.equal(run("show", "PAY", "--since", "HEAD").status, 2);
+  assert.equal(run("check", "spec", "--since", "HEAD").status, 2);
   assert.match(run("--version").stdout, /Spec Spec 0\.1/);
 });

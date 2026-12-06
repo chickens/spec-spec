@@ -11,7 +11,6 @@ hop/
 ├── redirect.md           REDIRECT   what visitors get
 ├── rate-limit.md         LIMIT      a limiter with settings, used by two modules
 ├── stats.md              STATS      counting visits
-├── qr-codes.md           QR         a draft, not built
 ├── manage.md             MANAGE     requirements shared by the API and the dashboard
 ├── manage/
 │   ├── api.md            API        the HTTP contract
@@ -48,8 +47,6 @@ The file names and the `manage/` subdirectory are a choice. The CLI treats every
 | An image, of which only some aspects must be met | `DASHBOARD-link-list-first`, `DASHBOARD-wireframe-not-binding` and `DASHBOARD-wireframe-regions`, with `link-list.svg` |
 | A reusable module with settings | `rate-limit.md` defines its settings as terms (`LIMIT-limit`, `LIMIT-window`, `LIMIT-client` and `LIMIT-headers`). `REDIRECT-rate-limit-settings` and `API-rate-limit-settings` each give values for them |
 | A requirement that names its exceptions | `REDIRECT-responses-apply` names `REDIRECT-database-down-503` and `LIMIT-refuse-at-limit` as exceptions, so the three rows do not conflict |
-| A retired ID | `LINKS-slug-mixed-case` is listed under `retired` in the front matter of `links.md`. It is never reused |
-| A draft module | `qr-codes.md`. It adds no requirements and is not built |
 
 ## Run the CLI on it
 

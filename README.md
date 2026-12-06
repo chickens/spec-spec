@@ -86,7 +86,7 @@ A double charge has to be found and refunded by hand. This is the reason for [PA
 
 You do not write the `<a id>` anchors, the link definitions at the end of the file or the `references` list by hand. Write a new row with its ID, for example `PAY-declined-message`, and write references as `[CART-order-total]`. Then run `spec-spec format`. It generates the rest.
 
-For a larger example, see [Hop](examples/hop/README.md), a spec for a link shortener in nine modules.
+For a larger example, see [Hop](examples/hop/README.md), a spec for a link shortener in eight modules.
 
 ## Get started
 
@@ -104,7 +104,6 @@ For Windows, or to install the npm package, see [Release files](#release-files).
 
 ```sh
 spec-spec check          # validate the spec
-spec-spec check --since main   # also fail if a row removed since main is not in `retired`
 spec-spec format         # write anchors, link definitions and `references` into the spec files, then validate
 spec-spec show PAY       # print every requirement that applies to one module
 spec-spec coverage src   # list each row with the places in the code and tests that cite it

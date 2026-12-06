@@ -1,6 +1,5 @@
 ---
 key: LINKS
-retired: [LINKS-slug-mixed-case]
 ---
 
 # Links

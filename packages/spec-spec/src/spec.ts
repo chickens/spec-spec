@@ -31,8 +31,7 @@ const MODULES_HEADINGS = "Module|About";
 const CAN_BE_EMPTY = ["When", "Example of"];
 
 const CELL_LIMIT = 200;
-const FIELDS = ["spec-spec", "key", "references", "allow", "status", "retired"];
-const STATUSES = ["draft", "retired"];
+const FIELDS = ["spec-spec", "key", "references", "allow"];
 const KEY = /^[A-Z][A-Z0-9]{1,11}$/;
 const ID_SOURCE = "[A-Z][A-Z0-9]{1,11}-[a-z][a-z0-9]*(?:-[a-z0-9]+){0,4}";
 const ID = new RegExp(`^${ID_SOURCE}$`);
@@ -82,14 +81,11 @@ export interface Module {
   isRoot: boolean;
   /** True for a module outside the spec folder, read because another module lists it in `references`. */
   outside: boolean;
-  status: string;
-  inForce: boolean;
   version: string | null;
   /** The `references` field, as written: paths from this file to other modules. */
   references: string[];
   /** The `allow` field of the root, as written. */
   allow: string[];
-  retired: string[];
   title: string;
   description: string;
   sections: string[];
@@ -208,15 +204,11 @@ function parseModule(file: string, root: string, reports: Report[]): Module {
   }
   const key = typeof fields.key === "string" ? fields.key : "";
   if (!KEY.test(key)) report(1, "FORM-key-field", "`key` is missing, or is not two to twelve capital letters and digits");
-  const status = fields.status === undefined ? "active" : String(fields.status);
-  if (fields.status !== undefined && !STATUSES.includes(status)) report(1, "FORM-status-field", `\`status\` is \`${status}\`, not draft or retired`);
   const references = strings(fields.references);
   if (!references) report(1, "FORM-references-field", "`references` is not a list of paths");
   const allow = strings(fields.allow);
   if (!allow) report(1, "FORM-allow-field", "`allow` is not a list of paths");
   else if (allow.length > 0 && !isRootFile) report(1, "FORM-allow-field", "only the root has `allow`");
-  const retired = strings(fields.retired);
-  if (!retired) report(1, "FORM-retired-field", "`retired` is not a list of IDs");
   const version = fields["spec-spec"] === undefined ? null : String(fields["spec-spec"]);
   if (version !== null && typeof fields["spec-spec"] !== "string") report(1, "FORM-version-field", "`spec-spec` is not a quoted string");
   if (version !== null && !isRootFile) report(1, "FORM-version-field", "only the root has `spec-spec`");
@@ -228,12 +220,9 @@ function parseModule(file: string, root: string, reports: Report[]): Module {
     path: posix(relative(root, file)),
     isRoot: isRootFile,
     outside: !within(root, file),
-    status,
-    inForce: status === "active",
     version,
     references: references ?? [],
     allow: allow ?? [],
-    retired: retired ?? [],
     title: "",
     description: "",
     sections: [],
@@ -338,7 +327,6 @@ function parseModule(file: string, root: string, reports: Report[]): Module {
             if (declaration[1] !== id) report(number, "FORM-id-anchor", `${id} has no anchor: write <a id="${id}"></a>${id}, or run spec-spec format`);
             if (keyOf(id) !== key) report(number, "FORM-id-shape", `${id} does not begin with the module's key, ${key}`);
             if (declared.has(id)) report(number, "FORM-id-unique", `${id} is declared twice`);
-            if (module.retired.includes(id)) report(number, "FORM-ids-never-change", `${id} is retired and cannot be used again`);
             declared.add(id);
             module.rows.push({ id, kind, section, group, line: number, columns: headings.filter((_, at) => at !== idAt), cells: others, references: referencesIn(scanned) });
             if (kind === "requirement") {
@@ -369,9 +357,6 @@ function parseModule(file: string, root: string, reports: Report[]): Module {
     else module.scope = { covers: scope.Covers ?? "", leaves: scope.Leaves ?? "" };
   }
   if (module.sections.includes("Modules") && !tablesIn.modules) report(1, "FORM-modules-table", "Modules needs a table headed `Module`, `About`");
-  for (const id of module.retired) {
-    if (!ID.test(id) || keyOf(id) !== key) report(1, "FORM-retired-field", `\`${id}\` in \`retired\` is not an ID of this module`);
-  }
   return module;
 }
 
@@ -456,7 +441,6 @@ export function loadSpec(root: string): Spec {
       modules.push(outside); // read in turn, for what it references
     }
   }
-  for (const module of modules) module.inForce = module.status === "active" && rootModule.status === "active";
   // Put the modules in the order in which the root's Modules table lists them, with any that it does not list last.
   const place = (module: Module) => {
     const at = rootModule.listed.findIndex((listed) => resolve(root, listed.target) === module.file);
@@ -539,18 +523,17 @@ export function loadSpec(root: string): Spec {
     for (const { label, line } of module.uses) {
       if (label.startsWith("bare:")) {
         const id = label.slice(5);
-        if (kinds.has(id) || byKey.get(keyOf(id))?.retired.includes(id)) report(line, "FORM-no-bare-ids", `${id} is written outside square brackets: write [${id}]`);
+        if (kinds.has(id)) report(line, "FORM-no-bare-ids", `${id} is written outside square brackets: write [${id}]`);
         continue;
       }
       const owner = byKey.get(keyOf(label));
       const target = targetOf(spec, module, label);
       if (target === null) {
-        const why = !owner ? "no module has that key" : owner.retired.includes(label) ? "that ID is retired" : `${owner.key} declares no such ID`;
+        const why = !owner ? "no module has that key" : `${owner.key} declares no such ID`;
         if (!used.has(label)) report(line, "FORM-reference-exists", `[${label}] leads nowhere: ${why}`);
         used.add(label);
         continue;
       }
-      if (module.inForce && !owner!.inForce) report(line, "FORM-no-reference-to-draft", `[${label}] is in a module that is not in force`);
       if (used.has(label)) continue;
       used.add(label);
       const definition = module.definitions.get(label);
@@ -643,7 +626,7 @@ export function show(spec: Spec, key: string): string {
   const start = spec.modules.find((module) => module.key === key);
   if (!start) throw new SpecError(`the spec has no module with the key ${key}`);
   const root = spec.modules[0]!;
-  const out: string[] = [`${start.key}  ${start.title}  (${start.path})${start.inForce ? "" : "  [not in force]"}`, "", start.description];
+  const out: string[] = [`${start.key}  ${start.title}  (${start.path})`, "", start.description];
   const list = (title: string, rows: Row[]) => {
     if (rows.length === 0) return;
     out.push("", title);
@@ -669,11 +652,11 @@ export interface Citation {
   id: string;
   file: string;
   line: number;
-  /** Why the citation is wrong, or null when it names a row in force. */
+  /** Why the citation is wrong, or null when it names a row of the spec. */
   problem: string | null;
 }
 
-/** Where the files under `paths` cite the IDs of the spec, and which rows in force nothing cites. */
+/** Where the files under `paths` cite the IDs of the spec, and which requirements and scenarios nothing cites. */
 export function coverage(spec: Spec, paths: string[]): { citations: Citation[]; uncited: Row[]; rows: number } {
   const cited = new RegExp(`(?<![\\w-])${ID_SOURCE}(?![\\w-])`, "g");
   const citations: Citation[] = [];
@@ -690,8 +673,8 @@ export function coverage(spec: Spec, paths: string[]): { citations: Citation[]; 
           if (!owner) continue;
           const exists = owner.rows.some((row) => row.id === id);
           // A single word after a key, such as API-key, is ordinary prose unless a row has that ID.
-          if (!exists && !owner.retired.includes(id) && !id.slice(id.indexOf("-") + 1).includes("-")) continue;
-          const problem = !exists ? (owner.retired.includes(id) ? "is retired" : "is not in the spec") : owner.inForce ? null : "is in a module that is not in force";
+          if (!exists && !id.slice(id.indexOf("-") + 1).includes("-")) continue;
+          const problem = exists ? null : "is not in the spec";
           citations.push({ id, file: path, line: index + 1, problem });
         }
       });
@@ -701,38 +684,8 @@ export function coverage(spec: Spec, paths: string[]): { citations: Citation[]; 
     if (!existsSync(path)) throw new SpecError(`${path} does not exist`);
     visit(resolve(path));
   }
-  const binding = spec.modules.filter((module) => module.inForce).flatMap((module) => module.rows.filter((row) => ["requirement", "scenario"].includes(row.kind)));
+  const binding = spec.modules.flatMap((module) => module.rows.filter((row) => ["requirement", "scenario"].includes(row.kind)));
   return { citations, uncited: binding.filter((row) => !citations.some((citation) => citation.id === row.id)), rows: binding.length };
-}
-
-export interface Change {
-  what: "added" | "removed" | "reworded" | "module";
-  id: string;
-  before: string | null;
-  after: string | null;
-  /** Set when the change breaks the standard. */
-  failure: string | null;
-}
-
-/** What changed between two readings of a spec, row by row. */
-export function diffSpecs(before: Spec, after: Spec): Change[] {
-  const changes: Change[] = [];
-  const describe = (module: Module) => `${module.status}; ${module.description}; covers ${module.scope?.covers ?? "-"}; leaves ${module.scope?.leaves ?? "-"}`;
-  for (const key of new Set([...before.modules, ...after.modules].map((module) => module.key))) {
-    const was = before.modules.find((module) => module.key === key);
-    const is = after.modules.find((module) => module.key === key);
-    const [old, now] = [was ? describe(was) : null, is ? describe(is) : null];
-    if (old !== now) changes.push({ what: "module", id: key, before: old, after: now, failure: null });
-    for (const id of new Set([...(was?.rows ?? []), ...(is?.rows ?? [])].map((row) => row.id))) {
-      const a = was?.rows.find((row) => row.id === id);
-      const b = is?.rows.find((row) => row.id === id);
-      const [textA, textB] = [a ? statement(a) : null, b ? statement(b) : null];
-      if (textA === textB) continue;
-      const failure = a && !b && is && !is.retired.includes(id) ? `${id} was removed and is not in \`retired\`` : null;
-      changes.push({ what: !a ? "added" : !b ? "removed" : "reworded", id, before: textA, after: textB, failure });
-    }
-  }
-  return changes;
 }
 
 /**
@@ -783,10 +736,7 @@ export function buildSpec(spec: Spec, out: string): string[] {
         if (!ID.test(definition[1]!)) text.push(`[${definition[1]}]: ${link(definition[2]!)}`);
       } else if (!titled && line.startsWith("# ")) {
         titled = true;
-        const notes = [`Module \`${module.key}\``, `\`${module.path}\``];
-        if (module.status !== "active") notes.push(`status: ${module.status}`);
-        else if (!module.inForce) notes.push("not in force");
-        text.push(`# <a id="${module.key}"></a>${line.slice(2)}`, "", notes.join(" · "));
+        text.push(`# <a id="${module.key}"></a>${line.slice(2)}`, "", `Module \`${module.key}\` · \`${module.path}\``);
       } else {
         // Rewrite the links, and leave code as it is.
         const parts = line.split(/(`[^`]*`)/);
@@ -818,12 +768,9 @@ export function exportSpec(spec: Spec): unknown {
     modules: spec.modules.map((module) => ({
       key: module.key,
       path: module.path,
-      status: module.status,
-      inForce: module.inForce,
       title: module.title,
       description: module.description,
       references: module.references,
-      retired: module.retired,
       scope: module.scope,
       rows: module.rows.map((row) => ({
         id: row.id,

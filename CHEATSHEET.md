@@ -59,7 +59,7 @@ have to answer before it could be built. Say what each module's Scope would
 decide, and what it would leave.
 ```
 
-When the sketch is right: `Add it to the spec as draft modules.` A draft module adds no requirements and is not built.
+When the sketch is right: `Add the modules to the spec on a new branch.` Merge the branch when you want them built.
 
 ### Code you already have
 
@@ -79,7 +79,7 @@ The result is a proposal. It has no effect until you accept it. Behaviour it doe
 ### Build from the spec
 
 ```text
-Build <module KEY, or everything in force> from spec/. Follow "Building from a
+Build <module KEY, or everything> from spec/. Follow "Building from a
 spec" in the guide. Read what `spec-spec show <KEY>` prints first.
 Cite each row ID in a comment above the code that implements it and in the
 name of each test that checks it. Write a test for every scenario. Do
@@ -92,8 +92,8 @@ row by row, and your questions for me.
 
 ```text
 I want <change>. Change the spec first: show me the diff to spec/ and wait.
-Keep existing IDs, give new rows new IDs, and retire the IDs of rows you
-remove. When I approve, build it and update the tests that cite the rows you
+Keep existing IDs, and give new rows IDs that were never used before.
+When I approve, build it and update the tests that cite the rows you
 touched.
 ```
 
@@ -124,9 +124,8 @@ Change nothing.
 
 ```text
 Review the changes to spec/ on <branch>. Follow "Changing a spec" in the guide.
-Run `spec-spec check --since <main>`, which fails if a removed row was not retired.
 Go row by row: added, removed, reworded. Point out small edits that change the
-requirements: a status, a Scope row, a reworded row that kept its ID, an open question
+requirements: a Scope row, a reworded row that kept its ID, an open question
 that became a requirement. For each, say which rows
 reference it. Run `spec-spec check`.
 ```
@@ -137,7 +136,7 @@ reference it. Run `spec-spec check`.
 List the open questions in spec/ and take me through them, one at a
 time: what is undecided, the options, and what each would mean for the
 software. When I decide, write the decision as requirements, with my reason
-in the text beside them, remove the question, and retire its ID.
+in the text beside them, and remove the question.
 ```
 
 ### Keep what the agent decided
@@ -179,7 +178,6 @@ The root module names the version the spec follows. Nothing changes until you up
 
 ```sh
 spec-spec check          # validate the spec
-spec-spec check --since main   # also fail if a row removed since main is not in `retired`
 spec-spec format         # write anchors and link definitions into the spec files, then validate
 spec-spec show PAY       # print every requirement that applies to one module
 spec-spec coverage src   # list each row with the places in the code and tests that cite it
@@ -204,8 +202,6 @@ Run them from anywhere in your repository. The CLI finds `spec/` itself.
 | A table headed `ID`, `Question`, `Until decided` | Open questions. The agent does what `Until decided` says. |
 | Any other text, table or code block | Explanation, examples and reasons. They add no requirements. |
 | `[CART-order-total]` | A reference, and a link, to that row. |
-| `status: draft` | Not in force. Nothing in it is built. |
-| `retired: [PAY-gift-cards]` | IDs of rows that were removed. They are never used again. |
 | `assets/` | Images, schemas and data. A file must be met only to the extent that the requirement linking to it says so. |
 | `allow:` in the root, with a list of directories | Directories outside `spec/` that the spec can link to. Without it, a link that leaves `spec/` is an error, so the spec cannot depend on the code. |
 

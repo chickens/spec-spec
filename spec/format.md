@@ -1,7 +1,5 @@
 ---
 key: FORM
-references:
-  - reading.md
 ---
 
 # Format
@@ -54,11 +52,9 @@ allow:
 | ID | When | Requirement | Example of |
 | --- | --- | --- | --- |
 | <a id="FORM-front-matter"></a>FORM-front-matter | | A module begins with front matter: YAML fields between two lines of `---` | |
-| <a id="FORM-no-other-fields"></a>FORM-no-other-fields | | Front matter has no field other than `key`, `spec-spec`, `references`, `allow`, `status` and `retired` | |
+| <a id="FORM-no-other-fields"></a>FORM-no-other-fields | | Front matter has no field other than `key`, `spec-spec`, `references` and `allow` | |
 | <a id="FORM-key-field"></a>FORM-key-field | | `key` is two to twelve capital letters and digits, starting with a letter, that no other module in the spec uses | |
 | <a id="FORM-version-field"></a>FORM-version-field | In the root, and in no other module | `spec-spec` is the version of this standard that the spec follows, as a quoted string such as `"0.1"` | |
-| <a id="FORM-status-field"></a>FORM-status-field | The module is a draft, or is retired | `status` is `draft` or `retired` | |
-| <a id="FORM-retired-field"></a>FORM-retired-field | A row has been removed from the module | `retired` lists every ID that the module once declared and has since removed | |
 
 The fields `references` and `allow` are covered under References and Paths in this module.
 
@@ -145,11 +141,11 @@ An ID is a name, like the name of a function or a test. It says what the row is 
 | <a id="FORM-id-name"></a>FORM-id-name | | The name in an ID uses lower-case letters and digits only, and starts with a letter | |
 | <a id="FORM-id-anchor"></a>FORM-id-anchor | | A row declares its ID in the cell under `ID`, as an anchor followed by the ID: `<a id="API-slug-taken"></a>API-slug-taken` | |
 | <a id="FORM-id-unique"></a>FORM-id-unique | | An ID is declared by one row only | |
-| <a id="FORM-removed-is-retired"></a>FORM-removed-is-retired | | When a row is removed, its ID is added to `retired` ([FORM-retired-field]) | |
-| <a id="FORM-ids-never-change"></a>FORM-ids-never-change | | The ID of a row never changes, and a retired ID is never given to another row | |
-| <a id="FORM-removed-row-retired"></a>FORM-removed-row-retired | An author removes the row `API-slug-taken` from a module with the key `API` | The spec conforms only if `retired` in that module lists `API-slug-taken`, and no row declares it | [FORM-removed-is-retired], [FORM-ids-never-change] |
+| <a id="FORM-ids-never-change"></a>FORM-ids-never-change | | The ID of a row never changes, and the ID of a removed row is never given to another row | |
 
 A Markdown renderer makes no anchor for a table row, so the row carries its own. This is the reason for [FORM-id-anchor].
+
+Code, tests and commits cite a row by its ID. If an ID changed, or was given to another row, those citations would point at the wrong row. The history in version control is the record of the rows that were removed. This is the reason for [FORM-ids-never-change].
 
 ## References
 
@@ -175,7 +171,6 @@ In the body, a reference is the ID in square brackets. The link definitions at t
 | <a id="FORM-outside-modules"></a>FORM-outside-modules | | A module outside the spec folder is a module of the spec when a module of the spec lists it in `references` | |
 | <a id="FORM-link-definitions"></a>FORM-link-definitions | | A file has one link definition for each ID that its body references: the path to the file that declares the ID, then `#` and the ID: `[LINKS-slug-length]: ../links.md#LINKS-slug-length` | |
 | <a id="FORM-local-link-definition"></a>FORM-local-link-definition | | The link definition for an ID that the same file declares gives `#` and the ID alone: `[API-slug-taken]: #API-slug-taken` | |
-| <a id="FORM-no-reference-to-draft"></a>FORM-no-reference-to-draft | | A row of a module in force ([READ-module-in-force]) references no row of a module that is not in force | |
 | <a id="FORM-no-bare-ids"></a>FORM-no-bare-ids | | An ID is never written outside square brackets, code and the row that declares it | |
 | <a id="FORM-no-unused-definitions"></a>FORM-no-unused-definitions | | A file has no link definition for an ID that its body does not reference | |
 | <a id="FORM-cross-module-reference"></a>FORM-cross-module-reference | The body of `manage/api.md` references `[LINKS-owner-field]`, a row of `links.md` | The spec conforms only if `references` in `manage/api.md` lists `../links.md`, and the file has `[LINKS-owner-field]: ../links.md#LINKS-owner-field` | [FORM-references-field], [FORM-link-definitions] |
@@ -261,7 +256,4 @@ Your card was declined
 [FORM-outside-modules]: #FORM-outside-modules
 [FORM-path-allowed]: #FORM-path-allowed
 [FORM-references-field]: #FORM-references-field
-[FORM-removed-is-retired]: #FORM-removed-is-retired
-[FORM-retired-field]: #FORM-retired-field
 [FORM-rows-stand-alone]: #FORM-rows-stand-alone
-[READ-module-in-force]: reading.md#READ-module-in-force

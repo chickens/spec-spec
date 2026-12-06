@@ -30,12 +30,6 @@ payments.md:31: the link to ../src/charge.ts leads outside the spec folder, and 
 
 `check` treats `references` as a list of imports. A file can reference its own rows and the rows of the modules it lists, and nothing else. It also checks every path in the spec: links, link definitions and `references`. A path must lead to a file that exists inside the spec folder, or under a directory that the root lists in `allow`.
 
-With `--since <ref>`, `check` also compares the spec with the same spec at that git revision. It fails if a row was removed and its ID was not added to `retired`:
-
-```sh
-spec-spec check --since main
-```
-
 Some requirements of the standard need human judgement, for example that no fact is stated twice. The CLI does not check these.
 
 ### format
@@ -54,7 +48,7 @@ Prints what a builder needs for one module: the module's own rows, the root's ro
 
 ### coverage
 
-Scans the given files and directories for IDs, and prints each requirement and scenario in force with the places that cite it:
+Scans the given files and directories for IDs, and prints each requirement and scenario with the places that cite it:
 
 ```text
 PAY-charged-once  An order is charged once, for its total
@@ -66,7 +60,7 @@ PAY-declined-unpaid  A charge that the card issuer declines leaves the order unp
 
 This is the link from the implementation back to the spec. The convention is that the ID is written in a comment above the code that implements a row, and in the name of each test that checks it. A citation is a claim: the CLI shows that the claim exists and names a real row, and a person or an agent judges whether it is true.
 
-It exits 1 if a file cites a row that does not exist, is retired, or is in a draft or retired module. Run it from inside the repository; it finds the spec itself.
+It exits 1 if a file cites a row that is not in the spec. Run it from inside the repository; it finds the spec itself.
 
 ### build
 

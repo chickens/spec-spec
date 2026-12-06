@@ -22,7 +22,6 @@ Hop is a link shortener for one company's own use. Staff turn long URLs into sho
 | [Redirect](redirect.md) | What visitors get when they follow a short URL |
 | [Rate limiting](rate-limit.md) | Protection against clients that ask too much |
 | [Analytics](stats.md) | Counting visits without tracking visitors |
-| [QR codes](qr-codes.md) | QR codes for links: a draft, not in force |
 | [Management](manage.md) | How members create links and look after them, through an API and a dashboard |
 | [API](manage/api.md) | The HTTP interface for scripts and other systems |
 | [Dashboard](manage/dashboard.md) | The web interface for people |
@@ -70,7 +69,7 @@ Hop is a link shortener for one company's own use. Staff turn long URLs into sho
 
 | ID | When | Requirement | Example of |
 | --- | --- | --- | --- |
-| <a id="HOP-checks-cite-ids"></a>HOP-checks-cite-ids | | Every requirement in force has at least one automated check that cites its ID, unless the row names a person as its judge | |
+| <a id="HOP-checks-cite-ids"></a>HOP-checks-cite-ids | | Every requirement has at least one automated check that cites its ID, unless the row names a person as its judge | |
 | <a id="HOP-human-judged-rows"></a>HOP-human-judged-rows | | A row that names a person as its judge is met only when that person has recorded a judgement against its ID | |
 | <a id="HOP-checks-use-real-parts"></a>HOP-checks-use-real-parts | | Checks run against the built container image ([HOP-container-image]) and a real PostgreSQL ([HOP-postgres]), not substitutes for them | |
 | <a id="HOP-build-done"></a>HOP-build-done | | A build is done when every check passes and no question put to the authors awaits an answer | |

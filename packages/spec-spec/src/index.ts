@@ -2,7 +2,6 @@
 export {
   buildSpec,
   coverage,
-  diffSpecs,
   exportSpec,
   findRoot,
   formatSpec,
@@ -12,4 +11,4 @@ export {
   statement,
   SUPPORTED_VERSIONS,
 } from "./spec.ts";
-export type { Change, Citation, Kind, Module, Report, Row, Spec } from "./spec.ts";
+export type { Citation, Kind, Module, Report, Row, Spec } from "./spec.ts";
