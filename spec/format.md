@@ -42,7 +42,6 @@ spec/
 
 ```yaml
 ---
-spec-spec: "0.1"
 key: SHOP
 ---
 ```
@@ -50,18 +49,18 @@ key: SHOP
 | ID | Requirement |
 | --- | --- |
 | <a id="FORM-front-matter"></a>FORM-front-matter | A module begins with front matter: YAML fields between two lines of `---` |
-| <a id="FORM-no-other-fields"></a>FORM-no-other-fields | Front matter has no field other than `key`, `spec-spec` and `references` |
+| <a id="FORM-no-other-fields"></a>FORM-no-other-fields | Front matter has no field other than `key` and `references` |
 | <a id="FORM-key-field"></a>FORM-key-field | `key` is two to twelve capital letters and digits, starting with a letter, that no other module in the spec uses |
-| <a id="FORM-version-field"></a>FORM-version-field | The root, and no other module, has `spec-spec`: the version of this standard that the spec follows, as a quoted string such as `"0.1"` |
 
 The field `references` is covered under References in this module.
 
 ## Config file
 
-A spec folder can have a config file, `.spec-config.json`, at its top. It holds the settings of the spec that belong to no module. A spec without the file, or without one of its members, uses the values that this standard gives.
+A spec folder can have a config file, `.spec-config.json`, at its top. It holds the settings of the spec that belong to no module. A spec without the file, or without one of its members, uses the values that this standard gives. A spec that names no version is checked against the newest version that the checker supports.
 
 ```json
 {
+  "spec-spec": "0.1",
   "allow": ["../shared/spec"],
   "max-cell-length": 400
 }
@@ -69,7 +68,8 @@ A spec folder can have a config file, `.spec-config.json`, at its top. It holds 
 
 | ID | Requirement |
 | --- | --- |
-| <a id="FORM-config-file"></a>FORM-config-file | A spec folder has at most one config file, named `.spec-config.json`, at its top: one JSON object with no member other than `allow` and `max-cell-length` |
+| <a id="FORM-config-file"></a>FORM-config-file | A spec folder has at most one config file, named `.spec-config.json`, at its top: one JSON object with no member other than `spec-spec`, `allow` and `max-cell-length` |
+| <a id="FORM-config-version"></a>FORM-config-version | `spec-spec` in the config file is the version of this standard that the spec follows, as a string such as `"0.1"` |
 | <a id="FORM-config-allow"></a>FORM-config-allow | `allow` in the config file lists directories outside the spec folder, each as a relative path from the spec folder to a directory that exists |
 | <a id="FORM-config-cell-length"></a>FORM-config-cell-length | `max-cell-length` in the config file is a whole number of at least 1 |
 

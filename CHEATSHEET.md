@@ -168,11 +168,11 @@ Say where it is silent, and what Scope says to do there.
 ```text
 Our spec follows Spec Spec <0.1>. Read version <0.2> of the standard, in the
 Spec Spec repository, and list what affects us.
-Propose the edits, change `spec-spec` in our root, replace our copy of the
+Propose the edits, change `spec-spec` in .spec-config.json, replace our copy of the
 guide, and run `spec-spec check`.
 ```
 
-The root module names the version the spec follows. Nothing changes until you update it.
+`.spec-config.json` names the version the spec follows. Nothing changes until you update it.
 
 ## Commands
 
@@ -203,7 +203,7 @@ Run them from anywhere in your repository. The CLI finds `spec/` itself.
 | Any other text, table or code block | Explanation, examples and reasons. They add no requirements. |
 | `[CART-order-total]` | A reference, and a link, to that row. |
 | `assets/` | Images, schemas and data. A file must be met only to the extent that the requirement linking to it says so. |
-| `.spec-config.json`, which is optional | Settings. `allow` lists directories outside `spec/` that the spec can link to. Without it, a link that leaves `spec/` is an error, so the spec cannot depend on the code. `max-cell-length` replaces the limit of 300 characters in a cell. |
+| `.spec-config.json`, which is optional | Settings. `spec-spec` names the version of the standard that the spec follows. `allow` lists directories outside `spec/` that the spec can link to. Without it, a link that leaves `spec/` is an error, so the spec cannot depend on the code. `max-cell-length` replaces the limit of 300 characters in a cell. |
 
 Every requirement is a table row. A cell has at most 300 characters. Give each new row an ID of its own, such as `PAY-charged-once`. `spec-spec format` generates the anchors and link definitions.
 

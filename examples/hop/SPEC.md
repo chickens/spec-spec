@@ -1,5 +1,4 @@
 ---
-spec-spec: "0.1"
 key: HOP
 ---
 

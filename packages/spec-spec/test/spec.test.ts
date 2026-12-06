@@ -12,7 +12,6 @@ const CLI = resolve(import.meta.dirname, "../src/cli.ts");
 // -- a small spec that conforms, and ways of changing it -------------------------
 
 const ROOT = `---
-spec-spec: "0.1"
 key: SHOP
 ---
 
@@ -226,7 +225,8 @@ const CASES: Case[] = [
   ["a field that the standard does not have", "FORM-no-other-fields", "orders/ship.md", (t) => t.replace("key: SHIP", "key: SHIP\nowner: Sam")],
   ["a key in lower case", "FORM-key-field", "orders/ship.md", (t) => t.replaceAll("SHIP", "ship")],
   ["a key that two modules use", "FORM-key-field", "orders/ship.md", (t) => t.replaceAll("SHIP", "PAY")],
-  ["spec-spec outside the root", "FORM-version-field", "orders/ship.md", (t) => t.replace("key: SHIP", 'key: SHIP\nspec-spec: "0.1"')],
+  ["spec-spec in front matter", "FORM-no-other-fields", "SPEC.md", (t) => t.replace("key: SHOP", 'key: SHOP\nspec-spec: "0.1"')],
+  ["a version that is not a string", "FORM-config-version", "SPEC.md", (t) => t, { ".spec-config.json": '{"spec-spec": 0.1}' }],
   ["a reference to a row of a module that references does not list", "FORM-references-field", "pay.md", (t) => t.replace("  - orders/ship.md\n", "")],
   ["a references entry that the body does not use", "FORM-references-field", "orders/ship.md", (t) => withReferences(t, "../pay.md")],
   ["a references entry that is not a module", "FORM-references-field", "orders/ship.md", (t) => withReferences(t, "../notes.txt"), { "notes.txt": "Notes.\n" }],
@@ -306,6 +306,12 @@ test("a module uses only the rows of modules that it lists itself", () => {
 test("two modules can list each other", () => {
   const ship = withReferences(SHIP.replace("within a day", "within a day ([PAY-charged-once])"), "../pay.md") + "\n[PAY-charged-once]: ../pay.md#PAY-charged-once\n";
   assert.deepEqual(loadSpec(write({ ...FILES, "orders/ship.md": ship })).reports, []);
+});
+
+test("a spec follows the version its config file names, or the newest that the tool supports", () => {
+  assert.equal(loadSpec(write(FILES)).version, "0.1");
+  assert.equal(loadSpec(write({ ...FILES, ".spec-config.json": '{"spec-spec": "0.1"}' })).version, "0.1");
+  assert.throws(() => loadSpec(write({ ...FILES, ".spec-config.json": '{"spec-spec": "9.0"}' })), /names Spec Spec 9\.0/);
 });
 
 test("the config file is optional, and max-cell-length replaces the limit of 300", () => {

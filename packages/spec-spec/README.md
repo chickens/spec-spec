@@ -30,16 +30,17 @@ payments.md:31: the link to ../src/charge.ts leads outside the spec folder, and 
 
 `check` treats `references` as a list of imports. A file can reference its own rows and the rows of the modules it lists, and nothing else. It also checks every path in the spec: links, link definitions and `references`. A path must lead to a file that exists inside the spec folder, or under a directory that `.spec-config.json` lists in `allow`.
 
-The config file, `.spec-config.json` at the top of the spec folder, is optional. It is a JSON object with two optional members:
+The config file, `.spec-config.json` at the top of the spec folder, is optional. It is a JSON object with three optional members:
 
 ```json
 {
+  "spec-spec": "0.1",
   "allow": ["../shared/spec"],
   "max-cell-length": 400
 }
 ```
 
-`allow` lists directories outside the spec folder that the spec can link to. `max-cell-length` replaces the limit of 300 characters in a cell.
+`spec-spec` names the version of the standard that the spec follows. Without it, `check` uses the newest version it supports. `allow` lists directories outside the spec folder that the spec can link to. `max-cell-length` replaces the limit of 300 characters in a cell.
 
 Some requirements of the standard need human judgement, for example that no fact is stated twice. The CLI does not check these.
 

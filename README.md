@@ -24,7 +24,7 @@ spec/
 ├── cart.md          the cart module
 ├── payments.md      the payments module
 ├── assets/          images, schemas and test data
-└── .spec-config.json   optional settings
+└── .spec-config.json   optional settings, such as the version of the standard
 ```
 
 A module is arranged by subject. Each `##` section can hold any Markdown. Three kinds of table have fixed headings, and the CLI checks them: requirements, terms and open questions. Here is a complete module:

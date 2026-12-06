@@ -1,5 +1,4 @@
 ---
-spec-spec: "0.1"
 key: SPEC
 references:
   - format.md
@@ -54,7 +53,7 @@ A standard for writing the specifications that software factories build from. A 
 | ID | Requirement |
 | --- | --- |
 | <a id="SPEC-version-number"></a>SPEC-version-number | A version of this standard is numbered `MAJOR.MINOR` |
-| <a id="SPEC-one-version"></a>SPEC-one-version | A spec follows exactly one version, which its root names ([FORM-version-field]) |
+| <a id="SPEC-one-version"></a>SPEC-one-version | A spec follows exactly one version, which its config file can name ([FORM-config-version]) |
 | <a id="SPEC-versions-fixed"></a>SPEC-versions-fixed | A published version is never altered, and a correction is a new version |
 | <a id="SPEC-compatible-from-1"></a>SPEC-compatible-from-1 | From version 1.0, a spec that conforms to one version conforms to every later version with the same `MAJOR`, and means the same |
 | <a id="SPEC-breaking-before-1"></a>SPEC-breaking-before-1 | Before version 1.0, a new version is free to break specs written to an older one |
@@ -74,5 +73,5 @@ A spec that names a factory has to be rewritten when the factory is replaced. Th
 | <a id="SPEC-hidden-test-cases"></a>SPEC-hidden-test-cases | How does a spec keep some test cases out of sight of the builder that they test? | Every requirement is in the spec, and the builder sees it |
 
 [FORM-config-allow]: format.md#FORM-config-allow
-[FORM-version-field]: format.md#FORM-version-field
+[FORM-config-version]: format.md#FORM-config-version
 [SPEC-no-factory]: #SPEC-no-factory

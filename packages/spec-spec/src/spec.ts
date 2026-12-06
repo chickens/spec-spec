@@ -30,10 +30,10 @@ const MODULES_HEADINGS = "Module|About";
 
 /** The most characters in a cell of a table with IDs, unless the config file gives another number. */
 const CELL_LIMIT = 300;
-const FIELDS = ["spec-spec", "key", "references"];
+const FIELDS = ["key", "references"];
 /** The optional file at the top of a spec folder that holds the settings of the spec. */
 export const CONFIG_FILE = ".spec-config.json";
-const CONFIG_MEMBERS = ["allow", "max-cell-length"];
+const CONFIG_MEMBERS = ["spec-spec", "allow", "max-cell-length"];
 const KEY = /^[A-Z][A-Z0-9]{1,11}$/;
 const ID_SOURCE = "[A-Z][A-Z0-9]{1,11}-[a-z][a-z0-9]*(?:-[a-z0-9]+){0,4}";
 const ID = new RegExp(`^${ID_SOURCE}$`);
@@ -83,7 +83,6 @@ export interface Module {
   isRoot: boolean;
   /** True for a module outside the spec folder, read because another module lists it in `references`. */
   outside: boolean;
-  version: string | null;
   /** The `references` field, as written: paths from this file to other modules. */
   references: string[];
   title: string;
@@ -131,7 +130,7 @@ function frontMatter(text: string): { fields: Record<string, unknown>; end: numb
 
 function isRoot(dir: string): boolean {
   const file = join(dir, "SPEC.md");
-  return existsSync(file) && "spec-spec" in frontMatter(readText(file)).fields;
+  return existsSync(file) && "key" in frontMatter(readText(file)).fields;
 }
 
 /** Finds the spec folder: `start`, `start/spec`, then the same in each directory above. */
@@ -208,9 +207,6 @@ function parseModule(file: string, root: string, limit: number, reports: Report[
   if (!KEY.test(key)) report(1, "FORM-key-field", "`key` is missing, or is not two to twelve capital letters and digits");
   const references = strings(fields.references);
   if (!references) report(1, "FORM-references-field", "`references` is not a list of paths");
-  const version = fields["spec-spec"] === undefined ? null : String(fields["spec-spec"]);
-  if (version !== null && typeof fields["spec-spec"] !== "string") report(1, "FORM-version-field", "`spec-spec` is not a quoted string");
-  if (version !== null && !isRootFile) report(1, "FORM-version-field", "only the root has `spec-spec`");
 
   const module: Module = {
     key,
@@ -219,7 +215,6 @@ function parseModule(file: string, root: string, limit: number, reports: Report[
     path: posix(relative(root, file)),
     isRoot: isRootFile,
     outside: !within(root, file),
-    version,
     references: references ?? [],
     title: "",
     description: "",
@@ -412,8 +407,8 @@ function neededModules(spec: Spec, module: Module): Module[] {
 }
 
 /** Reads the config file of the spec in `root`, if it has one. Without the file, or without a member, the standard's own values apply. */
-function readConfig(root: string, reports: Report[]): { allow: string[]; maxCellLength: number } {
-  const config = { allow: [] as string[], maxCellLength: CELL_LIMIT };
+function readConfig(root: string, reports: Report[]): { version: string | null; allow: string[]; maxCellLength: number } {
+  const config = { version: null as string | null, allow: [] as string[], maxCellLength: CELL_LIMIT };
   const file = join(root, CONFIG_FILE);
   if (!existsSync(file)) return config;
   const report = (rule: string, message: string) => reports.push({ file, line: 1, rule, message });
@@ -432,6 +427,9 @@ function readConfig(root: string, reports: Report[]): { allow: string[]; maxCell
   for (const member of Object.keys(members)) {
     if (!CONFIG_MEMBERS.includes(member)) report("FORM-config-file", `${CONFIG_FILE} has the unknown member \`${member}\``);
   }
+  const version = members["spec-spec"];
+  if (typeof version === "string") config.version = version;
+  else if (version !== undefined) report("FORM-config-version", "`spec-spec` is not a string such as \"0.1\"");
   const allow = members.allow;
   if (Array.isArray(allow) && allow.every((path) => typeof path === "string")) config.allow = allow;
   else if (allow !== undefined) report("FORM-config-allow", "`allow` is not a list of paths");
@@ -447,18 +445,17 @@ export function loadSpec(root: string): Spec {
   const reports: Report[] = [];
   const rootFile = join(root, "SPEC.md");
   if (!existsSync(rootFile)) throw new SpecError(`${root} has no SPEC.md`);
-  const version = frontMatter(readText(rootFile)).fields["spec-spec"];
-  if (version === undefined) throw new SpecError(`${rootFile} is not a root: it has no \`spec-spec\` field`);
-  if (!SUPPORTED_VERSIONS.includes(String(version))) {
-    throw new SpecError(
-      `${rootFile} follows Spec Spec ${String(version)}; this tool supports ${SUPPORTED_VERSIONS.join(", ")}`,
-    );
-  }
+  if (!readText(rootFile).startsWith("---")) throw new SpecError(`${rootFile} is not a root: it does not begin with front matter`);
   const config = readConfig(root, reports);
+  // A spec that names no version is checked against the newest version that this tool supports.
+  const version = config.version ?? SUPPORTED_VERSIONS[SUPPORTED_VERSIONS.length - 1]!;
+  if (!SUPPORTED_VERSIONS.includes(version)) {
+    throw new SpecError(`${join(root, CONFIG_FILE)} names Spec Spec ${version}; this tool supports ${SUPPORTED_VERSIONS.join(", ")}`);
+  }
   const modules = moduleFiles(root).map((file) => parseModule(file, root, config.maxCellLength, reports));
   const rootModule = modules[0]!;
   const allow = config.allow.map((path) => resolve(root, path));
-  const spec: Spec = { root, version: String(version), allow, maxCellLength: config.maxCellLength, modules, reports };
+  const spec: Spec = { root, version, allow, maxCellLength: config.maxCellLength, modules, reports };
   /** A path the spec can use: inside the spec folder, or under a directory that `allow` lists. */
   const allowed = (file: string) => within(root, file) || allow.some((dir) => within(dir, file));
 
