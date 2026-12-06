@@ -1,6 +1,6 @@
 # Hop: an example spec
 
-Hop is a fictional link shortener. Its spec takes about twenty minutes to read and uses every feature of the [Spec Spec](../spec/SPEC.md). This file is a guide to the example. The spec itself is the folder [hop/](hop/SPEC.md), and starts at [hop/SPEC.md](hop/SPEC.md).
+Hop is a fictional link shortener. Its spec takes about twenty minutes to read and uses every component of the [Spec Spec](../spec/SPEC.md). This file is a guide to the example. The spec itself is the folder [hop/](hop/SPEC.md), and starts at [hop/SPEC.md](hop/SPEC.md).
 
 ## Modules
 
@@ -27,21 +27,27 @@ The file names and the `manage/` subdirectory are a choice. A module is any file
 | --- | --- |
 | Contents and specification info | `SPEC.md` lists the modules under `Contents`, and names the version of the standard under `Specification info` |
 | A paragraph that says what the module is for | The first paragraph of every module |
-| Sections by subject | `links.md` has a section each for Fields, States, Slugs, Targets and Lifetime. Each holds its requirements, the reasons for them and its open questions |
+| Sections by subject | `links.md` has a section each for Fields, States, Slugs, Generated slugs, Targets and Lifetime. Each holds its explanation, its requirements, the reasons for them and its open questions |
+| Headings at more than one level | `manage/api.md` puts Error codes under Errors, and Listing links and Creating a link under Operations |
+| Terms beside the text that uses them | `rate-limit.md` defines its settings under Settings and the limiter under Counting and refusing. `redirect.md` defines the two pages under Pages |
+| Terms in a section of their own | `product.md` holds the words that every module uses under Terms |
+| An ordinary table and an image in the text | The table of states under States in `links.md`, and the wireframe under The first screen in `manage/dashboard.md`. They explain, and add no requirements |
 | IDs that are names | `REDIRECT-active-302` and `LIMIT-refuse-at-limit` say which module they belong to and what they are about |
 | Requirements for the whole product | `HOP-no-visitor-data` (privacy) and `HOP-container-image` (delivery) are in `product.md`, a module like any other. Modules that rely on its rows reference them |
 | A narrow Scope and a wide one | `manage/api.md` covers almost everything. `manage/dashboard.md` leaves the visual design and the wording to the builder |
-| A choice left to the builder, with limits | `links.md` leaves slug generation to the builder, but `LINKS-generated-slug-length`, `LINKS-generated-slug-characters` and `LINKS-generated-slug-unguessable` constrain the result |
+| A Scope for one section | Generated slugs in `links.md` ends with its own Scope, which applies to that section only. The Scope under the title of `links.md` applies to the whole module |
+| A choice left to the builder, with limits | The Scope of Generated slugs in `links.md` leaves slug generation to the builder, but `LINKS-generated-slug-length`, `LINKS-generated-slug-characters` and `LINKS-generated-slug-unguessable` constrain the result |
 | Requirements that apply in one case | The responses in `redirect.md` (such as `REDIRECT-active-302`), the error codes in `manage/api.md` (such as `API-slug-taken`), and the states in `links.md` (such as `LINKS-expired-state`) |
 | Requirements that forbid something | `LINKS-never-deleted` ("A link is never deleted") and `HOP-no-visitor-cookies`, each in the section for its subject |
 | Concrete cases in the same table as the requirements they are cases of | `API-duplicate-slug` under Error codes in `manage/api.md`, and `LIMIT-fourth-request-refused` in `rate-limit.md` |
 | Text and examples beside the requirements | The `429` response in `rate-limit.md`, and the error body under Errors in `manage/api.md` |
 | Reasons | The sentence after a table that ends "This is the reason for" and a reference. For example, Responses in `redirect.md` says why a redirect is a `302`, and Privacy in `product.md` says why Hop stores nothing about visitors |
-| A reference to a term | `API-serves-contract` links to the term `API-contract` (the contract) |
+| A reference to a term | `API-serves-contract` links to the term `API-contract` (the contract) in its own module. `LINKS-owner-field` links to the term `HOP-member` in `product.md` |
 | A requirement that a person must judge | `DASHBOARD-first-link-in-one-minute`. `DASHBOARD-first-link-judge` says who judges it and how, as `HOP-human-judged-rows` requires |
 | An assumption the builder can rely on | `HOP-reverse-proxy`: Hop runs behind a reverse proxy |
 | Open questions, in the section they are about | `LINKS-change-target` under Targets, `MANAGE-script-tokens` under Access, and `STATS-referrer` under Counting |
 | A list of references that a reader can see | The `References` section at the end of each module that uses another, such as `manage/api.md`. `spec-spec format` writes it |
+| A module that uses no other | `product.md` and `rate-limit.md` reference only their own rows, so they have no `References` section. `rate-limit.md` can be copied into another spec as it is |
 | Link definitions as imports | The link definitions at the end of `manage/api.md` name each row it uses from `product.md`, `links.md`, `manage.md` and `rate-limit.md` |
 | A link to a whole module | `REDIRECT-rate-limit-settings` links to `rate-limit.md` |
 | A data file used directly by the software | `LINKS-reserved-slugs` and `reserved-slugs.txt` |

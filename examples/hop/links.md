@@ -11,7 +11,7 @@ What a link is, and the rules every link obeys, whichever part of Hop creates or
 
 ### Leaves
 
-- How a slug is generated, within [LINKS-generated-slug-length], [LINKS-generated-slug-characters] and [LINKS-generated-slug-unguessable]
+- How a link is stored
 
 ## Fields
 
@@ -19,13 +19,21 @@ What a link is, and the rules every link obeys, whichever part of Hop creates or
 | --- | --- |
 | <a id="LINKS-slug-field"></a>LINKS-slug-field | A link has a `slug`: text that identifies the link |
 | <a id="LINKS-target-field"></a>LINKS-target-field | A link has a `target`: the URL where visitors are sent |
-| <a id="LINKS-owner-field"></a>LINKS-owner-field | A link has an `owner`: the member who created the link |
+| <a id="LINKS-owner-field"></a>LINKS-owner-field | A link has an `owner`: the member ([HOP-member]) who created the link |
 | <a id="LINKS-created-at-field"></a>LINKS-created-at-field | A link has a `created_at`: the time when the link was created |
 | <a id="LINKS-expires-at-field"></a>LINKS-expires-at-field | A link has an `expires_at`: the time when the link stops working, or nothing if it never does |
 | <a id="LINKS-disabled-field"></a>LINKS-disabled-field | A link has a `disabled`: yes or no, whether a member has switched the link off |
 | <a id="LINKS-no-other-fields"></a>LINKS-no-other-fields | A link has no field other than `slug`, `target`, `owner`, `created_at`, `expires_at` and `disabled` |
 
 ## States
+
+A link is in exactly one of three states, which follow from two of its fields:
+
+| `disabled` | `expires_at` | State |
+| --- | --- | --- |
+| yes | anything | Disabled |
+| no | a time that is not in the future | Expired |
+| no | nothing, or a time in the future | Active |
 
 | ID | Requirement |
 | --- | --- |
@@ -44,16 +52,34 @@ What a link is, and the rules every link obeys, whichever part of Hop creates or
 | <a id="LINKS-slug-lower-case"></a>LINKS-slug-lower-case | A slug supplied in upper or mixed case is put into lower case before anything else is done with it |
 | <a id="LINKS-reserved-slugs"></a>LINKS-reserved-slugs | A slug listed in [reserved-slugs.txt](assets/reserved-slugs.txt), which has one slug to a line and is used exactly as it stands, is never given to a link |
 | <a id="LINKS-slug-unique"></a>LINKS-slug-unique | A slug, once given to a link, is never given to another |
-| <a id="LINKS-generated-slug"></a>LINKS-generated-slug | When a member supplies no slug, Hop generates one |
-| <a id="LINKS-generated-slug-length"></a>LINKS-generated-slug-length | A generated slug is 6 to 8 characters long |
-| <a id="LINKS-generated-slug-characters"></a>LINKS-generated-slug-characters | A generated slug contains no hyphen and none of the characters `0`, `o`, `1` and `l` |
-| <a id="LINKS-generated-slug-unguessable"></a>LINKS-generated-slug-unguessable | Someone who knows every slug generated so far has less than one chance in a million of guessing the next at a single attempt |
 | <a id="LINKS-slug-never-changes"></a>LINKS-slug-never-changes | The slug of a link never changes |
 | <a id="LINKS-mixed-case-slug"></a>LINKS-mixed-case-slug | When no link has the slug `spring-sale`, and a member supplies the slug `Spring-Sale`, the link has the slug `spring-sale` ([LINKS-slug-lower-case]) |
 
 A short URL that is already in print keeps its target or stops working, and never leads somewhere else. This is the reason for [LINKS-slug-unique] and [LINKS-never-deleted].
 
+## Generated slugs
+
+A member who does not care what the slug is supplies none, and Hop makes one up.
+
+| ID | Requirement |
+| --- | --- |
+| <a id="LINKS-generated-slug"></a>LINKS-generated-slug | When a member supplies no slug, Hop generates one |
+| <a id="LINKS-generated-slug-length"></a>LINKS-generated-slug-length | A generated slug is 6 to 8 characters long |
+| <a id="LINKS-generated-slug-characters"></a>LINKS-generated-slug-characters | A generated slug contains no hyphen and none of the characters `0`, `o`, `1` and `l` |
+| <a id="LINKS-generated-slug-unguessable"></a>LINKS-generated-slug-unguessable | Someone who knows every slug generated so far has less than one chance in a million of guessing the next at a single attempt |
+
 A generated slug is read aloud and typed in from print, where these characters are mistaken for each other. This is the reason for [LINKS-generated-slug-characters].
+
+### Scope
+
+#### Covers
+
+- The length and the characters of a generated slug
+- How hard a generated slug is to guess
+
+#### Leaves
+
+- How a slug is generated
 
 ## Targets
 
@@ -62,7 +88,7 @@ A generated slug is read aloud and typed in from print, where these characters a
 | <a id="LINKS-target-is-http-url"></a>LINKS-target-is-http-url | A target is a URI, as RFC 3986 defines one, with the scheme `http` or `https` and a host |
 | <a id="LINKS-target-length"></a>LINKS-target-length | A target is at most 2,048 characters long |
 | <a id="LINKS-target-stored-as-given"></a>LINKS-target-stored-as-given | A target is stored, and later served, exactly as the member supplied it, apart from the removal of white space around it |
-| <a id="LINKS-target-not-hop"></a>LINKS-target-not-hop | A target whose host is the host of the base URL, compared without regard to case, is refused |
+| <a id="LINKS-target-not-hop"></a>LINKS-target-not-hop | A target whose host is the host of the base URL ([HOP-base-url]), compared without regard to case, is refused |
 | <a id="LINKS-target-not-localhost"></a>LINKS-target-not-localhost | A target whose host is `localhost`, in any mix of case, is refused |
 | <a id="LINKS-target-not-private-ip"></a>LINKS-target-not-private-ip | A target whose host is a literal IP address in `127.0.0.0/8`, `::1`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, `fc00::/7` or `fe80::/10` is refused |
 | <a id="LINKS-target-cases"></a>LINKS-target-cases | With the base URL `https://go.example.com`, each row of [target-cases.csv](assets/target-cases.csv) holds: the `input` is accepted or refused as `outcome` says, and stored as `stored` gives it |
@@ -80,10 +106,15 @@ A target on Hop's own host would redirect in a loop. This is the reason for [LIN
 | --- | --- |
 | <a id="LINKS-never-deleted"></a>LINKS-never-deleted | A link is never deleted |
 
+
+## References
+
+- [Product](product.md): [HOP-base-url], [HOP-member]
+
+[HOP-base-url]: product.md#HOP-base-url
+[HOP-member]: product.md#HOP-member
 [LINKS-expired-state]: #LINKS-expired-state
 [LINKS-generated-slug-characters]: #LINKS-generated-slug-characters
-[LINKS-generated-slug-length]: #LINKS-generated-slug-length
-[LINKS-generated-slug-unguessable]: #LINKS-generated-slug-unguessable
 [LINKS-never-deleted]: #LINKS-never-deleted
 [LINKS-slug-lower-case]: #LINKS-slug-lower-case
 [LINKS-slug-unique]: #LINKS-slug-unique

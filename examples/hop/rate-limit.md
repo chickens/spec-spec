@@ -14,12 +14,13 @@ Caps how many requests one client can make to a protected surface in a period of
 - How requests are counted, within [LIMIT-upper-bound] and [LIMIT-lower-bound]
 - Whether counts survive a restart
 
-## Terms
+## Settings
+
+Another module puts some of its requests under the limiter, and gives a value for each setting.
 
 | Term | Meaning | ID |
 | --- | --- | --- |
 | Protected surface | The requests that another module puts under this limiter | <a id="LIMIT-protected-surface"></a>LIMIT-protected-surface |
-| Limiter | The part of the software that counts and refuses requests | <a id="LIMIT-limiter"></a>LIMIT-limiter |
 | `limit` | A setting: the number of requests a client can make in one window, a whole number of at least 1, which each protected surface sets | <a id="LIMIT-limit"></a>LIMIT-limit |
 | `window` | A setting: the length of the window in seconds, a whole number from 1 to 3,600, which is 60 unless a protected surface sets it | <a id="LIMIT-window"></a>LIMIT-window |
 | `client` | A setting: the rule by which a request is attributed to a client, which each protected surface sets | <a id="LIMIT-client"></a>LIMIT-client |
@@ -28,6 +29,10 @@ Caps how many requests one client can make to a protected surface in a period of
 ## Counting and refusing
 
 The limiter keeps a count for each client. Once the count reaches `limit`, it refuses that client's requests until enough earlier requests are more than `window` seconds old.
+
+| Term | Meaning | ID |
+| --- | --- | --- |
+| Limiter | The part of the software that counts and refuses requests | <a id="LIMIT-limiter"></a>LIMIT-limiter |
 
 | ID | Requirement |
 | --- | --- |

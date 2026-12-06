@@ -21,9 +21,6 @@ The web interface, served at `/app/`, where members create links and look after 
 | ID | Requirement |
 | --- | --- |
 | <a id="DASHBOARD-every-operation"></a>DASHBOARD-every-operation | The dashboard offers every management operation: [MANAGE-create-link], [MANAGE-find-links], [MANAGE-see-link], [MANAGE-disable-enable] and [MANAGE-set-expiry] |
-| <a id="DASHBOARD-link-list-first"></a>DASHBOARD-link-list-first | The first screen after signing in is the list of links, laid out as the wireframe [link-list.svg](../assets/link-list.svg) shows |
-| <a id="DASHBOARD-wireframe-regions"></a>DASHBOARD-wireframe-regions | The wireframe `link-list.svg` binds in the four regions it marks A to D, in what each region holds, and in their order from top to bottom |
-| <a id="DASHBOARD-wireframe-not-binding"></a>DASHBOARD-wireframe-not-binding | The proportions, typography, colours and sample wording of the wireframe `link-list.svg` bind nothing |
 | <a id="DASHBOARD-create-form-fields"></a>DASHBOARD-create-form-fields | Creating a link asks for the target, and shows the fields for a slug and an expiry only when the member asks for them |
 | <a id="DASHBOARD-copy-short-url"></a>DASHBOARD-copy-short-url | When a link has been created, its short URL is shown, already selected, beside a single control that copies it |
 | <a id="DASHBOARD-error-beside-field"></a>DASHBOARD-error-beside-field | A problem with what a member has typed is shown beside the field concerned, in plain words that say what to change |
@@ -35,6 +32,18 @@ The web interface, served at `/app/`, where members create links and look after 
 | <a id="DASHBOARD-no-other-changes"></a>DASHBOARD-no-other-changes | The dashboard offers nothing that changes a link and is not a management operation ([MANAGE-no-other-changes]) |
 
 Most links need only a target, and fields that are rarely used slow everyone down. This is the reason for [DASHBOARD-create-form-fields].
+
+## The first screen
+
+![A wireframe of the list of links, with four regions marked A to D](../assets/link-list.svg)
+
+| ID | Requirement |
+| --- | --- |
+| <a id="DASHBOARD-link-list-first"></a>DASHBOARD-link-list-first | The first screen after signing in is the list of links, laid out as the wireframe [link-list.svg](../assets/link-list.svg) shows |
+| <a id="DASHBOARD-wireframe-regions"></a>DASHBOARD-wireframe-regions | The wireframe `link-list.svg` binds in the four regions it marks A to D, in what each region holds, and in their order from top to bottom |
+| <a id="DASHBOARD-wireframe-not-binding"></a>DASHBOARD-wireframe-not-binding | The proportions, typography, colours and sample wording of the wireframe `link-list.svg` bind nothing |
+
+The wireframe fixes what is on the screen and in what order. Everything else about its appearance is the builder's choice.
 
 ## How it feels
 

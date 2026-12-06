@@ -16,15 +16,13 @@ Lets scripts and other systems carry out the management operations over HTTP. Ot
 - Logging
 - How rate-limit counts are stored
 
-## Terms
+## Contract
+
+The API is described by one OpenAPI document. The rows here say which parts of it must be met, and which operation of it carries out each management operation.
 
 | Term | Meaning | ID |
 | --- | --- | --- |
 | Contract | The OpenAPI 3.1 document [openapi.yaml](../assets/openapi.yaml), whose `summary` and `description` texts explain and do not bind | <a id="API-contract"></a>API-contract |
-| Problem | A response body in the form that RFC 9457 defines | <a id="API-problem"></a>API-problem |
-| Client | The party whose requests are counted together for rate limiting | <a id="API-client"></a>API-client |
-
-## Contract
 
 | ID | Requirement |
 | --- | --- |
@@ -51,6 +49,12 @@ A client written against `/api/v1` keeps working without changes. This is the re
 
 ## Errors
 
+Every error has the same form, so a client can handle all of them with one piece of code.
+
+| Term | Meaning | ID |
+| --- | --- | --- |
+| Problem | A response body in the form that RFC 9457 defines | <a id="API-problem"></a>API-problem |
+
 | ID | Requirement |
 | --- | --- |
 | <a id="API-errors-are-problems"></a>API-errors-are-problems | Every response with a status of 400 or above is a problem ([API-problem]), with the media type `application/problem+json` |
@@ -71,7 +75,9 @@ Content-Type: application/problem+json
 }
 ```
 
-## Error codes
+### Error codes
+
+A client tells errors apart by the `code` member. Each row gives one case, its status and its `code`.
 
 | ID | Requirement |
 | --- | --- |
@@ -95,13 +101,21 @@ Content-Type: application/problem+json
 
 ## Rate limiting
 
+| Term | Meaning | ID |
+| --- | --- | --- |
+| Client | The party whose requests are counted together for rate limiting | <a id="API-client"></a>API-client |
+
 | ID | Requirement |
 | --- | --- |
 | <a id="API-rate-limit-settings"></a>API-rate-limit-settings | Requests to the API are rate limited ([Rate limiting](../rate-limit.md)) with `limit` ([LIMIT-limit]) 600 and `window` ([LIMIT-window]) 60 |
 | <a id="API-client-with-token"></a>API-client-with-token | For a request with a valid token, the client ([LIMIT-client]) is the member whom the token belongs to |
 | <a id="API-client-without-token"></a>API-client-without-token | For a request without a valid token, the client ([LIMIT-client]) is the address of the original client ([HOP-reverse-proxy]) |
 
-## Paging
+## Operations
+
+The rows here add to what the contract says about single operations.
+
+### Listing links
 
 | ID | Requirement |
 | --- | --- |
@@ -112,7 +126,7 @@ Content-Type: application/problem+json
 | <a id="API-cursor-lifetime"></a>API-cursor-lifetime | A cursor stays valid for at least one hour |
 | <a id="API-stable-paging"></a>API-stable-paging | A link created while a client is paging never causes another link to be skipped or repeated |
 
-## Creating a link
+### Creating a link
 
 | ID | Requirement |
 | --- | --- |

@@ -13,16 +13,14 @@ What a visitor gets when they follow a short URL. This is the only part of Hop t
 
 - The wording and appearance of the gone page and the not-found page
 
-## Terms
+## Responses
+
+Hop recognises a redirect request by its path alone. It then answers by the method of the request and the state of the link.
 
 | Term | Meaning | ID |
 | --- | --- | --- |
 | Redirect request | A request for a path of exactly one segment that is not a reserved slug ([LINKS-reserved-slugs]) | <a id="REDIRECT-redirect-request"></a>REDIRECT-redirect-request |
 | The link | The link whose slug equals the segment of a redirect request, once [LINKS-slug-lower-case] has been applied | <a id="REDIRECT-the-link"></a>REDIRECT-the-link |
-| Gone page | The page that says a link no longer works | <a id="REDIRECT-gone-page"></a>REDIRECT-gone-page |
-| Not-found page | The page that says there is no such link | <a id="REDIRECT-not-found-page"></a>REDIRECT-not-found-page |
-
-## Responses
 
 | ID | Requirement |
 | --- | --- |
@@ -39,6 +37,13 @@ What a visitor gets when they follow a short URL. This is the only part of Hop t
 A temporary, uncached redirect means every visit reaches Hop, where it can be counted, and a disabled link stops working at once. This is the reason for [REDIRECT-active-302].
 
 ## Pages
+
+A visitor who cannot be redirected gets one of two pages. Both are small enough to load on a poor connection.
+
+| Term | Meaning | ID |
+| --- | --- | --- |
+| Gone page | The page that says a link no longer works | <a id="REDIRECT-gone-page"></a>REDIRECT-gone-page |
+| Not-found page | The page that says there is no such link | <a id="REDIRECT-not-found-page"></a>REDIRECT-not-found-page |
 
 | ID | Requirement |
 | --- | --- |

@@ -15,13 +15,13 @@ Tells members how much their links are used, and nothing about who used them. Th
 - How automated agents are recognised
 - How counts are stored
 
-## Terms
+## Counting
+
+Hop keeps one number for each link and each day ([STATS-day]), and nothing else about a visit.
 
 | Term | Meaning | ID |
 | --- | --- | --- |
 | Day | A UTC calendar day | <a id="STATS-day"></a>STATS-day |
-
-## Counting
 
 | ID | Requirement |
 | --- | --- |
@@ -64,4 +64,5 @@ Counts that include crawlers say nothing about whether a link is working for the
 [DASHBOARD-visits-shown]: manage/dashboard.md#DASHBOARD-visits-shown
 [HOP-no-visitor-data]: product.md#HOP-no-visitor-data
 [REDIRECT-active-302]: redirect.md#REDIRECT-active-302
+[STATS-day]: #STATS-day
 [STATS-no-bots]: #STATS-no-bots
