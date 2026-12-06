@@ -72,7 +72,7 @@ Takes payment for an order. A wrong charge costs more than a slow one, so correc
 | --- | --- |
 | Front matter | `key`: 2 to 12 capitals and digits, unique in the spec, and a word where one fits: `PAYMENTS`, not `PMT`. `references`: the key of every other module the body references, and no other. `status`: `draft` or `retired`, and otherwise left out. `retired`: IDs of removed rows. The root also has `spec-spec: "0.1"`. No other fields. |
 | Title and description | One `#` heading, then a paragraph that says what the module is for (the description). Use the description to make choices that the rows do not cover. |
-| Sections | `How to read this spec` (root only; `spec-spec fix` writes it), `Scope`, `Modules`, `Terms`, `Requirements`, `Why`, `Open questions`. Use only these sections, in this order. Omit a section that would be empty. The exception is `Open questions`: it is always present, and contains `None` if there are no questions. |
+| Sections | `How to read this spec` (root only; `spec-spec format` writes it), `Scope`, `Modules`, `Terms`, `Requirements`, `Why`, `Open questions`. Use only these sections, in this order. Omit a section that would be empty. The exception is `Open questions`: it is always present, and contains `None` if there are no questions. |
 | Scope | Required in the root module. A module without a Scope uses its parent's. |
 | Modules | The columns are `Module`, `About`. Write one row for each child module, with a reference to it: `[PAY]`. Required if the module has children. |
 | Tables | A section contains only tables: no prose, lists or code blocks. A cell has at most 200 characters and is never empty. Each row must make sense on its own: do not write "the same link" or "as above". |
@@ -84,7 +84,7 @@ Takes payment for an order. A wrong charge costs more than a slow one, so correc
 | Words | No `should`, `may`, `optional` or `recommended` in a requirement. Decide it, leave it out, or make it an open question. |
 | Not in a spec | Progress or status of the work, who builds it or how, and secrets. |
 
-Write a new row with its ID and with references in brackets, then run `spec-spec fix`. It adds the anchors, the link definitions and `references` for you, and then validates the spec.
+Write a new row with its ID and with references in brackets, then run `spec-spec format`. It adds the anchors, the link definitions and `references` for you, and then validates the spec.
 
 ## Reading a spec
 
@@ -113,7 +113,7 @@ Write a new row with its ID and with references in brackets, then run `spec-spec
 3. Take one module at a time. Write a row only for something the person has decided. Write anything undecided as an open question, and say what to do in the meantime.
 4. Write what must never happen as requirements too, next to the others on the same subject. Cover the edge cases with scenarios, in a table after the requirements they test.
 5. Ask what a builder is free to choose, and write it under `Leaves`.
-6. Run `spec-spec fix`, and finish with the list from `spec-spec outline`.
+6. Run `spec-spec format`, and finish with a list of the open questions.
 
 ## Writing a spec for software that already exists
 
@@ -127,7 +127,7 @@ Write a new row with its ID and with references in brackets, then run `spec-spec
 2. Keep the ID of a row whose meaning stays. A row whose meaning changes gets a new ID, and the old one is retired.
 3. Give a new row a name that no row in the module has had, including the IDs in `retired`.
 4. When you answer an open question, remove its row, retire its ID, and write the decision as requirements.
-5. Run `spec-spec fix`, then `spec-spec check --since <branch>`. It fails if a row was removed since that branch and its ID is not in `retired`.
+5. Run `spec-spec format`, then `spec-spec check --since <branch>`. It fails if a row was removed since that branch and its ID is not in `retired`.
 6. Update the tests that cite the rows you touched.
 
 ## Commands
@@ -135,11 +135,8 @@ Write a new row with its ID and with references in brackets, then run `spec-spec
 ```sh
 spec-spec check          # validate the spec
 spec-spec check --since main   # also fail if a row removed since main is not in `retired`
-spec-spec fix            # generate anchors and link definitions, then validate
-spec-spec outline        # print the module tree and the open questions
+spec-spec format         # write anchors and link definitions into the spec files, then validate
 spec-spec show PAY       # print every requirement that applies to one module
-spec-spec closure PAY    # list the files needed to work on one module
 spec-spec coverage src   # list the IDs that the code and tests cite, and the ones they do not
-spec-spec compile out    # write the whole spec as one Markdown file, plus its exhibits
-spec-spec export         # print the whole spec as JSON
+spec-spec build out      # write the whole spec as one Markdown file, plus its exhibits
 ```

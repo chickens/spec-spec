@@ -5,23 +5,20 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import { closure, compileSpec, coverage, diffSpecs, exportSpec, findRoot, fixSpec, loadSpec, outline, show as showModule, SpecError, SUPPORTED_VERSIONS } from "./spec.ts";
+import { buildSpec, coverage, diffSpecs, findRoot, formatSpec, loadSpec, show as showModule, SpecError, SUPPORTED_VERSIONS } from "./spec.ts";
 import type { Spec } from "./spec.ts";
 
 const USAGE = `spec-spec: read and check specs written to the Spec Spec
 
 Usage:
   spec-spec check [dir]          Report where the spec breaks the standard
-  spec-spec fix [dir]            Write the anchors, link definitions and
-                                 \`references\`
-  spec-spec outline [dir]        Show the module tree and the open questions
-  spec-spec show <KEY> [dir]     Print everything that binds one module
-  spec-spec closure <KEY> [dir]  List the files to read for work on one module
+  spec-spec format [dir]         Write the anchors, link definitions and
+                                 \`references\` into the spec files, then check
+  spec-spec show <KEY> [dir]     Print everything that applies to one module
   spec-spec coverage <path>...   Find where code and tests cite rows, and the
                                  rows that nothing cites
-  spec-spec compile <out> [dir]  Write the whole spec into the directory <out> as
+  spec-spec build <out> [dir]    Write the whole spec into the directory <out> as
                                  one Markdown file, with its exhibits beside it
-  spec-spec export [dir]         Print the whole spec as JSON
 
   dir is the directory of the spec's root module. Without it, spec-spec looks
   in the current directory, then in ./spec, then in the directories above.
@@ -106,18 +103,10 @@ function main(argv: string[]): number {
   switch (command) {
     case "check":
       return check(root(0), since);
-    case "fix": {
+    case "format": {
       const dir = root(0);
-      for (const file of fixSpec(dir)) write(`fixed ${show(file)}`);
+      for (const file of formatSpec(dir)) write(`formatted ${show(file)}`);
       return check(dir);
-    }
-    case "outline":
-      write(outline(loadSpec(root(0))));
-      return 0;
-    case "closure": {
-      if (!rest[0]) throw new UsageError("closure needs the key of a module");
-      for (const file of closure(loadSpec(root(1)), rest[0])) write(show(file));
-      return 0;
     }
     case "show": {
       if (!rest[0]) throw new UsageError("show needs the key of a module");
@@ -134,16 +123,13 @@ function main(argv: string[]): number {
       write(`${result.rows - result.uncited.length} of ${result.rows} rows in force are cited; ${wrong.length} wrong ${wrong.length === 1 ? "citation" : "citations"}`);
       return wrong.length > 0 ? 1 : 0;
     }
-    case "compile": {
-      if (!rest[0]) throw new UsageError("compile needs a directory to write to");
+    case "build": {
+      if (!rest[0]) throw new UsageError("build needs a directory to write to");
       const spec = loadSpec(root(1));
-      const others = compileSpec(spec, rest[0]).length - 1;
-      write(`compiled ${spec.modules.length} modules into ${join(rest[0], "SPEC.md")}${others > 0 ? ", with their exhibits beside it" : ""}`);
+      const others = buildSpec(spec, rest[0]).length - 1;
+      write(`built ${spec.modules.length} modules into ${join(rest[0], "SPEC.md")}${others > 0 ? ", with their exhibits beside it" : ""}`);
       return 0;
     }
-    case "export":
-      write(JSON.stringify(exportSpec(loadSpec(root(0))), null, 2));
-      return 0;
     default:
       throw new UsageError(`unknown command ${command}`);
   }

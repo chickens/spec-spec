@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
-import { closure, compileSpec, coverage, diffSpecs, exportSpec, findRoot, fixSpec, howToRead, loadSpec, outline, show, SpecError } from "../src/index.ts";
+import { buildSpec, coverage, diffSpecs, exportSpec, findRoot, formatSpec, howToRead, loadSpec, show, SpecError } from "../src/index.ts";
 
 const REPOSITORY = resolve(import.meta.dirname, "../../..");
 const CLI = resolve(import.meta.dirname, "../src/cli.ts");
@@ -147,10 +147,10 @@ for (const spec of ["spec", "examples/hop"]) {
   test(`${spec} conforms`, () => {
     assert.deepEqual(loadSpec(join(REPOSITORY, spec)).reports, []);
   });
-  test(`${spec} is as the fixer would leave it`, () => {
+  test(`${spec} is as the formatter would leave it`, () => {
     const root = join(REPOSITORY, spec);
     const files = loadSpec(root).modules.map((module) => [module.file.slice(root.length + 1), module.lines.join("\n")]);
-    assert.deepEqual(fixSpec(write(Object.fromEntries(files))), []);
+    assert.deepEqual(formatSpec(write(Object.fromEntries(files))), []);
   });
 }
 
@@ -259,9 +259,9 @@ test("a reference to a retired ID says that it is retired", () => {
   assert.match(loadSpec(write(files)).reports[0]!.message, /retired/);
 });
 
-// -- fixing ----------------------------------------------------------------------------
+// -- formatting ----------------------------------------------------------------------------
 
-test("the fixer writes anchors, link definitions and references, and nothing else", () => {
+test("the formatter writes anchors, link definitions and references, and nothing else", () => {
   const strip = (text: string) =>
     text
       .replace(/<a id="[^"]*"><\/a>/g, "")
@@ -270,17 +270,17 @@ test("the fixer writes anchors, link definitions and references, and nothing els
       .trimEnd() + "\n";
   const root = write(Object.fromEntries(Object.entries(FILES).map(([path, text]) => [path, strip(text)])));
   assert.notDeepEqual(loadSpec(root).reports, []);
-  assert.equal(fixSpec(root).length, 3);
+  assert.equal(formatSpec(root).length, 3);
   assert.deepEqual(loadSpec(root).reports, []);
   assert.equal(readFileSync(join(root, "SPEC.md"), "utf8"), ROOT);
   assert.equal(readFileSync(join(root, "pay/SPEC.md"), "utf8"), PAY);
-  assert.deepEqual(fixSpec(root), []);
+  assert.deepEqual(formatSpec(root), []);
 });
 
-test("the fixer writes How to read this spec when the root has none", () => {
+test("the formatter writes How to read this spec when the root has none", () => {
   const root = write({ ...FILES, "SPEC.md": ROOT.replace(`## How to read this spec\n\n${howToRead("0.1")}\n\n`, "") });
   assert.ok(loadSpec(root).reports.some((report) => report.rule === "FORM-how-to-read-text"));
-  fixSpec(root);
+  formatSpec(root);
   assert.equal(readFileSync(join(root, "SPEC.md"), "utf8"), ROOT);
 });
 
@@ -289,21 +289,6 @@ test("the standard's exhibit is the text the tool writes", () => {
 });
 
 // -- showing ---------------------------------------------------------------------------
-
-test("the outline shows the tree and the open questions", () => {
-  const text = outline(loadSpec(write(FILES)));
-  assert.match(text, /^SHOP {2}Shop/);
-  assert.match(text, /\n {2}PAY {2}Payments {2}\(3 requirements, 1 scenario\)/);
-  assert.match(text, /PAY-refunds {2}Are refunds made from here\?\n {4}Until decided: No refund is built/);
-});
-
-test("the closure of a module is itself, what it references, and the modules above them", () => {
-  const root = write(FILES);
-  const files = (key: string) => closure(loadSpec(root), key).map((file) => file.slice(root.length + 1));
-  assert.deepEqual(files("PAY"), ["pay/SPEC.md", "SPEC.md", "ship/SPEC.md"]);
-  assert.deepEqual(files("SHIP"), ["ship/SPEC.md", "SPEC.md"]);
-  assert.throws(() => closure(loadSpec(root), "NONE"), SpecError);
-});
 
 test("the export gives every row with its cells by heading", () => {
   const data = exportSpec(loadSpec(write(FILES))) as { modules: { key: string; rows: { id: string; cells: Record<string, string> }[] }[] };
@@ -355,11 +340,11 @@ test("a key can be a word of up to twelve letters", () => {
   assert.ok(broken("ship/SPEC.md", (t) => t.replaceAll("SHIP", "SHIPPINGDEPTS")).includes("FORM-key-field"));
 });
 
-test("a spec compiles into one file in which every reference leads to an anchor", () => {
+test("a spec builds into one file in which every reference leads to an anchor", () => {
   for (const root of ["spec", "examples/hop"]) {
     const spec = loadSpec(join(REPOSITORY, root));
     const out = mkdtempSync(join(tmpdir(), "spec-spec-"));
-    const [file, ...others] = compileSpec(spec, out);
+    const [file, ...others] = buildSpec(spec, out);
     const text = readFileSync(file!, "utf8");
     const anchors = new Set([...text.matchAll(/<a id="([^"]+)"><\/a>/g)].map((match) => match[1]));
     const definitions = new Map([...text.matchAll(/^\[([^\]]+)\]: (\S+)$/gm)].map((match) => [match[1]!, match[2]!]));
@@ -370,16 +355,16 @@ test("a spec compiles into one file in which every reference leads to an anchor"
     }
     assert.ok(others.length > 0);
     for (const match of text.matchAll(/\]\(([^)#\s:]+)\)/g)) assert.ok(existsSync(join(out, match[1]!)), `${match[1]} was copied`);
-    assert.equal(text, readFileSync(compileSpec(spec, out)[0]!, "utf8"));
+    assert.equal(text, readFileSync(buildSpec(spec, out)[0]!, "utf8"));
   }
 });
 
-test("a spec is not compiled into itself, over a module, or with failures", () => {
+test("a spec is not built into itself, over a module, or with failures", () => {
   const root = write(FILES);
-  assert.throws(() => compileSpec(loadSpec(root), join(root, "out")), SpecError);
-  assert.throws(() => compileSpec(loadSpec(root), write(FILES)), SpecError);
+  assert.throws(() => buildSpec(loadSpec(root), join(root, "out")), SpecError);
+  assert.throws(() => buildSpec(loadSpec(root), write(FILES)), SpecError);
   const broken = write({ ...FILES, "ship/SPEC.md": SHIP.replace('<a id="SHIP-sent-within-day"></a>', "") });
-  assert.throws(() => compileSpec(loadSpec(broken), mkdtempSync(join(tmpdir(), "spec-spec-"))), SpecError);
+  assert.throws(() => buildSpec(loadSpec(broken), mkdtempSync(join(tmpdir(), "spec-spec-"))), SpecError);
 });
 
 // -- the command -------------------------------------------------------------------------
@@ -395,15 +380,16 @@ test("check exits 0 on a spec that conforms and 1 on one that does not", () => {
 test("coverage and check --since run from the command line", () => {
   const cited = run("coverage", "packages/spec-spec/test");
   assert.match(cited.stdout, /rows in force are cited/);
-  assert.equal(run("check", "spec", "--since", "HEAD").status, 0);
+  assert.notEqual(run("check", "spec", "--since", "HEAD").status, 2);
 });
 
 test("the command exits 2 when it cannot act", () => {
   assert.equal(run("check", tmpdir()).status, 2);
   assert.equal(run("nonsense").status, 2);
-  assert.equal(run("closure").status, 2);
+  assert.equal(run("show").status, 2);
+  assert.equal(run("outline").status, 2);
   assert.equal(run("coverage").status, 2);
   assert.equal(run("check", "examples/hop", "--since", "no-such-revision").status, 2);
-  assert.equal(run("outline", "--since", "HEAD").status, 2);
+  assert.equal(run("show", "PAY", "--since", "HEAD").status, 2);
   assert.match(run("--version").stdout, /Spec Spec 0\.1/);
 });

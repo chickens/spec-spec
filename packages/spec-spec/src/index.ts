@@ -1,15 +1,13 @@
 /** The library behind the `spec-spec` command. */
 export {
-  closure,
-  compileSpec,
+  buildSpec,
   coverage,
   diffSpecs,
   exportSpec,
   findRoot,
-  fixSpec,
+  formatSpec,
   howToRead,
   loadSpec,
-  outline,
   show,
   SpecError,
   statement,

@@ -1,6 +1,6 @@
 /**
  * Reads a spec written to the Spec Spec, reports where it breaks the Format
- * module of the standard, and repairs what can be derived mechanically.
+ * module of the standard, and writes what can be derived mechanically.
  * Every report names the row of the standard that was broken.
  */
 
@@ -339,7 +339,7 @@ function parseModule(file: string, parent: Module | null, reports: Report[]): Mo
           if (!declaration) report(number, "FORM-id-shape", `\`${first}\` is not an ID: write the module's key, a hyphen, and a name of one to five lower-case words joined by hyphens`);
           else {
             const id = declaration[2]!;
-            if (declaration[1] !== id) report(number, "FORM-id-anchor", `${id} has no anchor: write <a id="${id}"></a>${id}, or run spec-spec fix`);
+            if (declaration[1] !== id) report(number, "FORM-id-anchor", `${id} has no anchor: write <a id="${id}"></a>${id}, or run spec-spec format`);
             if (id.slice(0, id.indexOf("-")) !== key) report(number, "FORM-id-shape", `${id} does not begin with the module's key, ${key}`);
             if (declared.has(id)) report(number, "FORM-id-unique", `${id} is declared twice`);
             if (module.retired.includes(id)) report(number, "FORM-ids-never-change", `${id} is retired and cannot be used again`);
@@ -391,7 +391,7 @@ function parseModule(file: string, parent: Module | null, reports: Report[]): Mo
   }
 
   if (!parent && module.howToRead.join("\n").trim() !== howToRead(version ?? "")) {
-    report(front.end + 1, "FORM-how-to-read-text", "How to read this spec is missing, or is not the text the standard gives: run spec-spec fix");
+    report(front.end + 1, "FORM-how-to-read-text", "How to read this spec is missing, or is not the text the standard gives: run spec-spec format");
   }
   if (!module.title) report(front.end + 1, "FORM-title", "the body has no `#` heading for its title");
   if (!module.description) report(front.end + 1, "FORM-description", "there is no description under the title");
@@ -508,7 +508,7 @@ export function loadSpec(root: string): Spec {
       used.add(label);
       const definition = module.definitions.get(label);
       const rule = !isId ? "FORM-key-link-definition" : owner === module ? "FORM-local-link-definition" : "FORM-link-definitions";
-      if (!definition) report(line, rule, `[${label}] has no link definition: add \`[${label}]: ${target}\`, or run spec-spec fix`);
+      if (!definition) report(line, rule, `[${label}] has no link definition: add \`[${label}]: ${target}\`, or run spec-spec format`);
       else if (definition.target !== target) report(definition.line, rule, `the link definition for [${label}] is ${definition.target}, not ${target}`);
     }
     for (const [label, definition] of module.definitions) {
@@ -535,12 +535,12 @@ export function loadSpec(root: string): Spec {
   return spec;
 }
 
-// -- fixing -----------------------------------------------------------------------
+// -- formatting -----------------------------------------------------------------------
 
 /**
  * Rewrites what can be derived from the rest of the spec: the anchors of ID rows, the link definitions, `references`, and How to read this spec. Returns the files it changed.
  */
-export function fixSpec(root: string): string[] {
+export function formatSpec(root: string): string[] {
   const changed: string[] = [];
   // First write How to read this spec, then read the spec again.
   for (const module of loadSpec(root).modules) {
@@ -607,46 +607,6 @@ export function fixSpec(root: string): string[] {
 // -- showing ------------------------------------------------------------------------
 
 const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
-
-/** The module tree, with what each module holds and every open question. */
-export function outline(spec: Spec): string {
-  const out: string[] = [];
-  const show = (module: Module, depth: number) => {
-    const of = (kind: Kind) => module.rows.filter((row) => row.kind === kind).length;
-    const holds = [
-      count(of("requirement"), "requirement"),
-      count(of("scenario"), "scenario"),
-    ].filter((part) => !part.startsWith("0 "));
-    const status = module.status !== "active" ? ` [${module.status}]` : !module.inForce ? " [not in force]" : "";
-    out.push(`${"  ".repeat(depth)}${module.key}  ${module.title}${status}${holds.length ? `  (${holds.join(", ")})` : ""}`);
-    for (const child of module.children) show(child, depth + 1);
-  };
-  for (const module of spec.modules) if (!module.parent) show(module, 0);
-  const questions = spec.modules.flatMap((module) =>
-    module.rows.filter((row) => row.kind === "question").map((row) => ({ row, module })),
-  );
-  out.push("", questions.length ? "Open questions:" : "No open questions.");
-  for (const { row, module } of questions) {
-    out.push(`  ${row.id}${module.inForce ? "" : " (not in force)"}  ${row.cells[0]}`, `    Until decided: ${row.cells[1]}`);
-  }
-  return out.join("\n");
-}
-
-/**
- * The files to read for work on one module: the module, the modules it references,
- * the modules above each of those, and the exhibits that any of them link to.
- */
-export function closure(spec: Spec, key: string): string[] {
-  const start = spec.modules.find((module) => module.key === key);
-  if (!start) throw new SpecError(`the spec has no module with the key ${key}`);
-  const seen: Module[] = [];
-  const withAncestors = (module: Module | null | undefined) => {
-    for (let at = module; at && !seen.includes(at); at = at.parent) seen.push(at);
-  };
-  withAncestors(start);
-  for (const other of neededKeys(spec, start)) withAncestors(spec.modules.find((module) => module.key === other));
-  return seen.flatMap((module) => [module.file, ...module.exhibits.map((exhibit) => resolve(module.dir, exhibit))]);
-}
 
 /** A row as one line of text. */
 export function statement(row: Row): string {
@@ -764,23 +724,23 @@ export function diffSpecs(before: Spec, after: Spec): Change[] {
  * title gains an anchor named by its key, and every reference becomes a link within the file.
  * Returns the files written, the Markdown file first.
  */
-export function compileSpec(spec: Spec, out: string): string[] {
-  if (spec.reports.length > 0) throw new SpecError("the spec breaks the standard, so it is not compiled: run spec-spec check");
+export function buildSpec(spec: Spec, out: string): string[] {
+  if (spec.reports.length > 0) throw new SpecError("the spec breaks the standard, so it is not built: run spec-spec check");
   const root = resolve(spec.root);
   const target = resolve(out);
-  if (target === root || target.startsWith(root + sep)) throw new SpecError("the compiled spec cannot be written inside the spec");
+  if (target === root || target.startsWith(root + sep)) throw new SpecError("the built spec cannot be written inside the spec");
   const file = join(target, "SPEC.md");
   if (existsSync(file) && readText(file).startsWith("---")) throw new SpecError(`${file} is a module of a spec, and is not overwritten`);
 
   const path = (to: string) => relative(root, to).split(sep).join("/");
   const inside = (to: string) => {
     const at = path(to);
-    if (at.startsWith("..")) throw new SpecError(`${to} is outside the spec, so it cannot be compiled with it`);
+    if (at.startsWith("..")) throw new SpecError(`${to} is outside the spec, so it cannot be built with it`);
     return at;
   };
   const copies = new Map<string, string>(); // from a file or directory of the spec, to its place in `out`
   const labels = new Map<string, string>();
-  const body: string[] = [`<!-- Compiled by spec-spec from ${count(spec.modules.length, "module")}. Change the modules, not this file. -->`];
+  const body: string[] = [`<!-- Built by spec-spec from ${count(spec.modules.length, "module")}. Change the modules, not this file. -->`];
 
   for (const module of spec.modules) {
     const exhibits = join(module.dir, "exhibits");

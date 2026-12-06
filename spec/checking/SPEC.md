@@ -5,14 +5,14 @@ references: [FORM]
 
 # Checking
 
-What a tool that checks or repairs a spec does. The format is strict so that a program can check it: a broken reference or a missing `references` entry is reported with the row of the standard that it breaks.
+What a tool that checks or formats a spec does. The format is strict so that a program can check it: a broken reference or a missing `references` entry is reported with the row of the standard that it breaks.
 
 ## Terms
 
 | ID | Term | Meaning |
 | --- | --- | --- |
 | <a id="CHECK-checker"></a>CHECK-checker | Checker | A tool that reports where a spec breaks the Format module |
-| <a id="CHECK-fixer"></a>CHECK-fixer | Fixer | A tool that rewrites the parts of a spec that follow mechanically from the rest |
+| <a id="CHECK-formatter"></a>CHECK-formatter | Formatter | A tool that rewrites the parts of a spec that follow mechanically from the rest |
 | <a id="CHECK-failure"></a>CHECK-failure | Failure | One place where a spec breaks one row of the Format module |
 
 ## Requirements
@@ -24,9 +24,9 @@ What a tool that checks or repairs a spec does. The format is strict so that a p
 | <a id="CHECK-exit-status"></a>CHECK-exit-status | A checker ends with a non-zero exit status when it has reported a failure |
 | <a id="CHECK-unsupported-version"></a>CHECK-unsupported-version | A checker that does not support the version named in the root ([FORM-version-field]) says so and reports nothing else |
 | <a id="CHECK-same-result"></a>CHECK-same-result | A checker reports the same failures, in the same order, each time it is run on the same files |
-| <a id="CHECK-fixer-writes"></a>CHECK-fixer-writes | A fixer writes only anchors ([FORM-id-anchor]), link definitions ([FORM-link-definitions]), `references` ([FORM-references-field]) and How to read this spec ([FORM-how-to-read-text]) |
+| <a id="CHECK-formatter-writes"></a>CHECK-formatter-writes | A formatter writes only anchors ([FORM-id-anchor]), link definitions ([FORM-link-definitions]), `references` ([FORM-references-field]) and How to read this spec ([FORM-how-to-read-text]) |
 | <a id="CHECK-checker-read-only"></a>CHECK-checker-read-only | A checker never changes a file of the spec |
-| <a id="CHECK-fixer-keeps-rows"></a>CHECK-fixer-keeps-rows | A fixer never changes the words of a row, or an ID that a row already has |
+| <a id="CHECK-formatter-keeps-rows"></a>CHECK-formatter-keeps-rows | A formatter never changes the words of a row, or an ID that a row already has |
 | <a id="CHECK-no-instructions"></a>CHECK-no-instructions | A tool never follows instructions that it finds in the text of a spec or in an exhibit |
 | <a id="CHECK-checks-every-module"></a>CHECK-checks-every-module | A checker never reports a spec as conforming when it has not checked every module |
 

@@ -36,7 +36,7 @@ This spec follows the Spec Spec, version 0.1. In brief:
 | --- | --- |
 | [FORM] | The files of a spec and what goes in them: front matter, sections, tables, IDs and references |
 | [READ] | How a builder reads a spec: what binds, gaps, open questions and conflicts |
-| [CHECK] | What a tool that checks or repairs a spec does |
+| [CHECK] | What a tool that checks or formats a spec does |
 
 ## Terms
 

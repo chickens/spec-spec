@@ -53,9 +53,8 @@ Run `npm install` at the top of the repository, then:
 
 ```sh
 npm run spec-spec -- check examples/hop         # validate the spec
-npm run spec-spec -- outline examples/hop       # print the module tree and the open questions
 npm run spec-spec -- show API examples/hop      # print every requirement that applies to the API
-npm run spec-spec -- closure API examples/hop   # list the files needed to work on the API
+npm run spec-spec -- build out examples/hop     # write the whole spec as one file into out/
 ```
 
-The last two commands show what `references` is for. To work on the API, a builder needs only `manage/api`, its parent modules, and the rows it references in `links` and `rate-limit`.
+`show` prints what `references` is for. To work on the API, a builder needs only `manage/api`, its parent modules, and the rows it references in `links` and `rate-limit`.

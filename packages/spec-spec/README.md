@@ -8,13 +8,10 @@ The CLI supports version 0.1 of the standard. It is not on npm. Install it from 
 
 ```sh
 spec-spec check [dir]          # validate the spec
-spec-spec fix [dir]            # generate anchors and link definitions, then validate
-spec-spec outline [dir]        # print the module tree and the open questions
+spec-spec format [dir]         # write anchors and link definitions into the spec files, then validate
 spec-spec show <KEY> [dir]     # print every requirement that applies to one module
-spec-spec closure <KEY> [dir]  # list the files needed to work on one module
 spec-spec coverage <path>...   # list the IDs that the code and tests cite, and the ones they do not
-spec-spec compile <out> [dir]  # write the whole spec into <out> as one Markdown file, plus its exhibits
-spec-spec export [dir]         # print the whole spec as JSON
+spec-spec build <out> [dir]    # write the whole spec into <out> as one Markdown file, plus its exhibits
 ```
 
 `dir` is the directory that contains the root `SPEC.md`. If you omit it, the CLI looks in the current directory, then in `./spec`, then in each parent directory.
@@ -37,7 +34,7 @@ spec-spec check --since main
 
 Some requirements of the standard need human judgement, for example that no fact is stated twice. The CLI does not check these.
 
-### fix
+### format
 
 The only command that changes spec files. It:
 
@@ -52,15 +49,11 @@ It never changes the text of a row or an existing ID. It runs `check` when it fi
 
 Prints what a builder needs for one module: the module's own rows, the rows of its parent modules, the Scope that applies, and the text of each row it references.
 
-### closure
-
-Lists the files to read for one module: its `SPEC.md`, the modules it references, the parents of all of those, and the exhibits they link to.
-
 ### coverage
 
 Scans the given files and directories for IDs. It lists the rows that nothing cites. It exits 1 if a file cites a row that does not exist, is retired, or is in a draft or retired module. Run it from inside the repository; it finds the spec itself.
 
-### compile
+### build
 
 Writes the whole spec into one file, `<out>/SPEC.md`, and copies the exhibits next to it. References become links within that file. It refuses to run if `check` reports errors.
 

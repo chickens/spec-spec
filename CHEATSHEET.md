@@ -16,7 +16,7 @@ Prompts to give your agent for common tasks. Replace the parts in `<angle bracke
    - The spec says what the software must be. Change the spec first, then the code.
    - Never edit the spec to match the code. Propose the change and ask me.
    - Cite row IDs, such as `PAY-charged-once`, in tests, commit messages and questions.
-   - Run `spec-spec fix` after every change to the spec.
+   - Run `spec-spec format` after every change to the spec.
    - Where the spec is silent, look at Scope: ask me about what it Covers.
    ```
 
@@ -44,7 +44,7 @@ Let's write a spec for <what you are building>, in spec/. Follow "Writing a
 spec with someone" in the guide. Interview me, one question at a time: first
 the purpose, then the areas of the product as modules with a description each.
 Write a row only for what I have decided, and an open question for what I have
-not. Run `spec-spec fix` as you go, and finish with the open questions.
+not. Run `spec-spec format` as you go, and finish with the open questions.
 ```
 
 The spec is valid from the first answer onwards. The agent finishes with a list of undecided questions.
@@ -130,7 +130,7 @@ are below it and which rows reference it. Run `spec-spec check`.
 ### Answer the open questions
 
 ```text
-Run `spec-spec outline` and take me through the open questions, one at a
+List the open questions in spec/ and take me through them, one at a
 time: what is undecided, the options, and what each would mean for the
 software. When I decide, write the decision as requirements, with my reason
 under Why, remove the question, and retire its ID.
@@ -176,13 +176,10 @@ The root module names the version the spec follows. Nothing changes until you up
 ```sh
 spec-spec check          # validate the spec
 spec-spec check --since main   # also fail if a row removed since main is not in `retired`
-spec-spec fix            # generate anchors and link definitions, then validate
-spec-spec outline        # print the module tree and the open questions
+spec-spec format         # write anchors and link definitions into the spec files, then validate
 spec-spec show PAY       # print every requirement that applies to one module
-spec-spec closure PAY    # list the files needed to work on one module
 spec-spec coverage src   # list the IDs that the code and tests cite, and the ones they do not
-spec-spec compile out    # write the whole spec as one Markdown file, plus its exhibits
-spec-spec export         # print the whole spec as JSON
+spec-spec build out      # write the whole spec as one Markdown file, plus its exhibits
 ```
 
 Run them from anywhere in your repository. The CLI finds `spec/` itself.
@@ -206,6 +203,6 @@ Run them from anywhere in your repository. The CLI finds `spec/` itself.
 | `retired: [PAY-gift-cards]` | IDs of rows that were removed. They are never used again. |
 | `exhibits/` | Images, schemas and data. An exhibit must be met only to the extent that the row linking to it says so. |
 
-Every requirement and scenario is a table row. A cell has at most 200 characters. Give each new row an ID of its own, such as `PAY-charged-once`. `spec-spec fix` generates the anchors and link definitions.
+Every requirement and scenario is a table row. A cell has at most 200 characters. Give each new row an ID of its own, such as `PAY-charged-once`. `spec-spec format` generates the anchors and link definitions.
 
 More: the [guide](GUIDE.md), a [worked example](examples/hop/README.md), and the [standard](spec/SPEC.md).

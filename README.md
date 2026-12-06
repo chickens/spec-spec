@@ -84,7 +84,7 @@ Takes payment for an order. A wrong charge costs more than a slow one, so correc
 | Why | The reason for a requirement. This section is explanation only. It adds no requirements. |
 | Open questions | Decisions the authors have not made yet. Each one says what the builder does in the meantime. |
 
-You do not write the `<a id>` anchors or the link definitions at the end of the file by hand. Write a new row with its ID, for example `PAY-declined-message`, and write references as `[CART-order-total]`. Then run `spec-spec fix`. It generates the anchors and the link definitions.
+You do not write the `<a id>` anchors or the link definitions at the end of the file by hand. Write a new row with its ID, for example `PAY-declined-message`, and write references as `[CART-order-total]`. Then run `spec-spec format`. It generates the anchors and the link definitions.
 
 For a larger example, see [Hop](examples/hop/README.md), a spec for a link shortener in nine modules.
 
@@ -105,13 +105,10 @@ For Windows, or to install the npm package, see [Release files](#release-files).
 ```sh
 spec-spec check          # validate the spec
 spec-spec check --since main   # also fail if a row removed since main is not in `retired`
-spec-spec fix            # generate anchors and link definitions, then validate
-spec-spec outline        # print the module tree and the open questions
+spec-spec format         # write anchors and link definitions into the spec files, then validate
 spec-spec show PAY       # print every requirement that applies to one module
-spec-spec closure PAY    # list the files needed to work on one module
 spec-spec coverage src   # list the IDs that the code and tests cite, and the ones they do not
-spec-spec compile out    # write the whole spec as one Markdown file, plus its exhibits
-spec-spec export         # print the whole spec as JSON
+spec-spec build out      # write the whole spec as one Markdown file, plus its exhibits
 ```
 
 Each error message includes the ID of the requirement in the standard that the spec breaks, such as `FORM-link-definitions`.
@@ -140,7 +137,7 @@ npm test
 | --- | --- |
 | `spec-spec-darwin-arm64.tar.gz`, `-darwin-x64`, `-linux-x64`, `-linux-arm64`, `spec-spec-windows-x64.zip` | The spec-spec CLI as a single executable |
 | `spec-spec-<version>.tgz` | The CLI as an npm package. It needs Node 22.18 or later. Install it with `npm install --global ./spec-spec-<version>.tgz` |
-| `spec-spec-standard.tar.gz` | The standard as one Markdown file (`SPEC.md`), the module files it was compiled from (`source/`), the guide and the cheat sheet |
+| `spec-spec-standard.tar.gz` | The standard as one Markdown file (`SPEC.md`), the module files it was built from (`source/`), the guide and the cheat sheet |
 | `GUIDE.md`, `CHEATSHEET.md` | The guide and the cheat sheet as separate files |
 | `install.sh` | A script that installs the executable for your machine into `~/.local/bin` |
 | `SHA256SUMS` | Checksums of the other files |
