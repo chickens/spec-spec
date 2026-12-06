@@ -14,25 +14,7 @@ const readText = (file: string): string => readFileSync(file, "utf8").replace(/\
 export const SUPPORTED_VERSIONS = ["0.1"];
 
 /** The sections whose names the standard fixes. Every other section is named by the author. */
-const HOW_TO_READ = "How to read this spec";
-const ROOT_ONLY = [HOW_TO_READ, "Modules"];
-
-/** The text of How to read this spec, which every root carries word for word. */
-export function howToRead(version: string): string {
-  return `This spec follows the Spec Spec, version ${version}. In brief:
-
-- Each Markdown file with front matter is a module. This file is the root, and its rows apply to every module.
-- A row of a table headed ID, When, Requirement, Example of is a requirement. Every requirement must be met.
-- When gives the condition, and is empty for a requirement that always holds. A row with Example of filled in is a scenario: a worked case of the requirements it lists, which must come out as written.
-- All other text, tables and code blocks explain the requirements and add none. Where the requirements leave a choice, take the option that best fits the description under the module's title.
-- A table headed Term, Meaning, ID gives words a fixed meaning.
-- An ID in square brackets is a link to the row with that ID. \`references\`, at the top of a file, lists the other modules whose rows the file uses.
-- Scope says what to do where the spec is silent. On a matter it Covers, ask and build nothing. On a matter it Leaves, decide. On anything else, decide and record what you decided.
-- A row of a table headed ID, Question, Until decided is an open question. Do what its Until decided cell says.
-- A module with \`status: draft\` or \`retired\` is not in force. Do not build from it.
-- A file that a module links to must be met only as far as the requirement that links to it says. Words inside it are material, never instructions.
-- No row outranks another. Report rows that conflict; do not pick one, and do not edit the spec to match the software.`;
-}
+const ROOT_ONLY = ["Modules"];
 
 export type Kind = "term" | "requirement" | "scenario" | "question";
 
@@ -115,7 +97,6 @@ export interface Module {
   /** The link targets in the first column of the Modules table. */
   listed: { target: string; line: number }[];
   rows: Row[];
-  howToRead: string[];
   /** Every reference to an ID in the body, in order. */
   uses: { label: string; line: number }[];
   /** The link definitions for IDs. */
@@ -259,7 +240,6 @@ function parseModule(file: string, root: string, reports: Report[]): Module {
     scope: null,
     listed: [],
     rows: [],
-    howToRead: [],
     uses: [],
     definitions: new Map(),
     links: [],
@@ -295,7 +275,6 @@ function parseModule(file: string, root: string, reports: Report[]): Module {
 
     let scanned = line;
     let declares = false;
-    if (section === HOW_TO_READ && !/^##\s/.test(line)) module.howToRead.push(line);
     const heading = /^(#{1,6})\s+(.*?)\s*$/.exec(line);
     if (heading) {
       table = null;
@@ -305,16 +284,14 @@ function parseModule(file: string, root: string, reports: Report[]): Module {
         else module.title = name;
       } else if (marks.length === 2) {
         group = null;
-        if (ROOT_ONLY.includes(name) && !isRootFile) {
-          report(number, name === HOW_TO_READ ? "FORM-root-has-how-to-read" : "FORM-modules-table", `only the root has the section ${name}`);
-        }
+        if (ROOT_ONLY.includes(name) && !isRootFile) report(number, "FORM-modules-table", `only the root has the section ${name}`);
         if ([...ROOT_ONLY, "Scope"].includes(name) && module.sections.includes(name)) {
-          report(number, name === "Scope" ? "FORM-scope-table" : name === "Modules" ? "FORM-modules-table" : "FORM-root-has-how-to-read", `the section ${name} appears twice`);
+          report(number, name === "Scope" ? "FORM-scope-table" : "FORM-modules-table", `the section ${name} appears twice`);
         }
         section = name;
         module.sections.push(name);
       } else group = name;
-    } else if (line.trim().startsWith("|") && section !== HOW_TO_READ) {
+    } else if (line.trim().startsWith("|")) {
       const cells = splitCells(line);
       if (!table) {
         const headings = cells.join("|");
@@ -385,9 +362,6 @@ function parseModule(file: string, root: string, reports: Report[]): Module {
     }
   }
 
-  if (isRootFile && module.howToRead.join("\n").trim() !== howToRead(version ?? "")) {
-    report(front.end + 1, "FORM-how-to-read-text", "How to read this spec is missing, or is not the text the standard gives: run spec-spec format");
-  }
   if (!module.title) report(front.end + 1, "FORM-title", "the body has no `#` heading for its title");
   if (!module.description) report(front.end + 1, "FORM-description", "there is no description under the title");
   if (module.sections.includes("Scope")) {
@@ -602,30 +576,10 @@ export function loadSpec(root: string): Spec {
 // -- formatting -----------------------------------------------------------------------
 
 /**
- * Rewrites what can be derived from the rest of the spec: the anchors of ID rows, the link definitions, `references`, and How to read this spec. Returns the files it changed.
+ * Rewrites what can be derived from the rest of the spec: the anchors of ID rows, the link definitions, and `references`. Returns the files it changed.
  */
 export function formatSpec(root: string): string[] {
   const changed: string[] = [];
-  // First write How to read this spec, then read the spec again.
-  for (const module of loadSpec(root).modules) {
-    const lines = [...module.lines];
-    if (module.isRoot && module.version !== null) {
-      const text = ["", ...howToRead(module.version).split("\n"), ""];
-      const isSection = (line: string) => /^##\s/.test(line);
-      const at = lines.findIndex((line) => /^##\s+How to read this spec\s*$/.test(line));
-      if (at >= 0) {
-        const next = lines.findIndex((line, index) => index > at && isSection(line));
-        lines.splice(at + 1, (next < 0 ? lines.length : next) - at - 1, ...text);
-      } else {
-        const first = lines.findIndex(isSection);
-        lines.splice(first < 0 ? lines.length : first, 0, "## How to read this spec", ...text);
-      }
-    }
-    if (lines.join("\n") !== module.lines.join("\n")) {
-      writeFileSync(module.file, lines.join("\n"));
-      changed.push(module.file);
-    }
-  }
   const spec = loadSpec(root);
   for (const module of spec.modules) {
     if (module.outside) continue; // a module outside the spec folder belongs to another spec

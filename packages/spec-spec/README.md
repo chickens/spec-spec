@@ -45,7 +45,6 @@ The only command that changes spec files. It:
 - adds the `<a id>` anchor to each row
 - regenerates the link definitions at the end of each file
 - sets `references` in the front matter, as paths to the modules whose rows the body references
-- writes the `How to read this spec` section in the root module
 
 It never changes the text of a row or an existing ID. It runs `check` when it finishes.
 

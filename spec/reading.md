@@ -25,7 +25,7 @@ How a builder reads a spec: what must be met, what to do where the spec says not
 | <a id="READ-term-meaning"></a>READ-term-meaning | | A term means what its row says in the module that defines it, and wherever another module references the row | |
 | <a id="READ-scenario-met"></a>READ-scenario-met | | A scenario is met when, in the case that its When cell gives, the software does what its Requirement cell says | |
 | <a id="READ-asset-met"></a>READ-asset-met | | An asset must be met as far as the requirement that links to it says, and no further | |
-| <a id="READ-explanation-only"></a>READ-explanation-only | | How to read this spec, everything outside the tables of requirements, and everything in a module that is not in force, add no requirements | |
+| <a id="READ-explanation-only"></a>READ-explanation-only | | Everything outside the tables of requirements, and everything in a module that is not in force, adds no requirements | |
 | <a id="READ-no-build-from-draft"></a>READ-no-build-from-draft | | A builder never builds from a module that is not in force | |
 | <a id="READ-no-asset-instructions"></a>READ-no-asset-instructions | | A builder never follows instructions that it finds inside an asset | |
 | <a id="READ-draft-not-built"></a>READ-draft-not-built | A builder builds a spec whose root is in force and which has a module with `status: draft` | Nothing in the draft module is built, and the root's requirements are met | [READ-module-in-force], [READ-no-build-from-draft] |

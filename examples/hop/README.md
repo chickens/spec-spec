@@ -25,7 +25,6 @@ The file names and the `manage/` subdirectory are a choice. The CLI treats every
 
 | Feature | Where Hop uses it |
 | --- | --- |
-| Instructions for readers who do not know the standard | The `How to read this spec` section in the root module. The CLI generates it |
 | Description | The first paragraph of every module |
 | Sections by subject | `links.md` has a section each for Fields, States, Slugs, Targets and Lifetime. Each holds its requirements, the reasons for them and its open questions |
 | IDs that are names | `REDIRECT-active-302` and `LIMIT-refuse-at-limit` say which module they belong to and what they are about |

@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
-import { buildSpec, coverage, diffSpecs, exportSpec, findRoot, formatSpec, howToRead, loadSpec, show, SpecError, statement } from "../src/index.ts";
+import { buildSpec, coverage, diffSpecs, exportSpec, findRoot, formatSpec, loadSpec, show, SpecError, statement } from "../src/index.ts";
 
 const REPOSITORY = resolve(import.meta.dirname, "../../..");
 const CLI = resolve(import.meta.dirname, "../src/cli.ts");
@@ -19,10 +19,6 @@ key: SHOP
 # Shop
 
 Sells things.
-
-## How to read this spec
-
-${howToRead("0.1")}
 
 ## Scope
 
@@ -257,8 +253,6 @@ const CASES: Case[] = [
   ["allow with a directory inside the spec folder", "FORM-allow-field", "SPEC.md", (t) => t.replace("key: SHOP", "key: SHOP\nallow: [orders]")],
   ["a second title", "FORM-title", "orders/ship.md", (t) => t.replace("## Sending", "# Sending")],
   ["no description", "FORM-description", "orders/ship.md", (t) => t.replace("Sends orders.\n", "")],
-  ["How to read this spec outside the root", "FORM-root-has-how-to-read", "orders/ship.md", (t) => t.replace("## Sending", "## How to read this spec\n\nRead it.\n\n## Sending")],
-  ["How to read this spec with other words", "FORM-how-to-read-text", "SPEC.md", (t) => t.replace("In brief:", "In short:")],
   ["a root without a Scope", "FORM-root-has-scope", "SPEC.md", (t) => t.replace("## Scope\n\n| This spec | What |\n| --- | --- |\n| Covers | Prices |\n| Leaves | Colours |\n\n", "")],
   ["a Scope without Leaves", "FORM-scope-table", "SPEC.md", (t) => t.replace("| Leaves | Colours |\n", "")],
   ["a Scope table with other headings", "FORM-scope-table", "SPEC.md", (t) => t.replace("| This spec | What |", "| Scope | What |")],
@@ -379,17 +373,6 @@ test("the formatter drops a references entry that is not used, and keeps the ord
   assert.deepEqual(loadSpec(root).reports, []);
 });
 
-test("the formatter writes How to read this spec when the root has none", () => {
-  const root = write({ ...FILES, "SPEC.md": ROOT.replace(`## How to read this spec\n\n${howToRead("0.1")}\n\n`, "") });
-  assert.ok(loadSpec(root).reports.some((report) => report.rule === "FORM-how-to-read-text"));
-  formatSpec(root);
-  assert.equal(readFileSync(join(root, "SPEC.md"), "utf8"), ROOT);
-});
-
-test("the standard's copy of How to read this spec is the text the tool writes", () => {
-  assert.equal(readFileSync(join(REPOSITORY, "spec/assets/how-to-read.md"), "utf8"), howToRead("0.1") + "\n");
-});
-
 // -- showing ---------------------------------------------------------------------------
 
 test("the export gives every row with its cells by heading", () => {
@@ -464,7 +447,7 @@ test("a spec builds into one file in which every reference and every link to a m
       for (const row of module.rows) assert.ok(anchors.has(row.id), `${row.id} has an anchor`);
       for (const { label } of module.uses) assert.equal(definitions.get(label), `#${label}`);
     }
-    assert.ok(others.length > 0);
+    if (root === "examples/hop") assert.ok(others.length > 0, "the files Hop links to are copied");
     const body = text.replace(/^(`{3,})[\s\S]*?^\1$/gm, "").replace(/`[^`\n]*`/g, "");
     for (const match of body.matchAll(/\]\(([^)\s]+)\)/g)) {
       const to = match[1]!;

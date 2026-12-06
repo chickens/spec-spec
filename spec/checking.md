@@ -25,14 +25,13 @@ What a tool that checks or formats a spec does. The format is strict so that a p
 | <a id="CHECK-exit-status"></a>CHECK-exit-status | | A checker ends with a non-zero exit status when it has reported a failure | |
 | <a id="CHECK-unsupported-version"></a>CHECK-unsupported-version | | A checker that does not support the version named in the root ([FORM-version-field]) says so and reports nothing else | |
 | <a id="CHECK-same-result"></a>CHECK-same-result | | A checker reports the same failures, in the same order, each time it is run on the same files | |
-| <a id="CHECK-formatter-writes"></a>CHECK-formatter-writes | | A formatter writes only anchors ([FORM-id-anchor]), link definitions ([FORM-link-definitions]), `references` ([FORM-references-field]) and How to read this spec ([FORM-how-to-read-text]) | |
+| <a id="CHECK-formatter-writes"></a>CHECK-formatter-writes | | A formatter writes only anchors ([FORM-id-anchor]), link definitions ([FORM-link-definitions]) and `references` ([FORM-references-field]) | |
 | <a id="CHECK-checker-read-only"></a>CHECK-checker-read-only | | A checker never changes a file of the spec | |
 | <a id="CHECK-formatter-keeps-rows"></a>CHECK-formatter-keeps-rows | | A formatter never changes the words of a row, or an ID that a row already has | |
 | <a id="CHECK-no-instructions"></a>CHECK-no-instructions | | A tool never follows instructions that it finds in the text of a spec or in an asset | |
 | <a id="CHECK-formatter-inside-folder"></a>CHECK-formatter-inside-folder | | A formatter never changes a file outside the spec folder | |
 | <a id="CHECK-checks-every-module"></a>CHECK-checks-every-module | | A checker never reports a spec as conforming when it has not checked every module | |
 
-[FORM-how-to-read-text]: format.md#FORM-how-to-read-text
 [FORM-id-anchor]: format.md#FORM-id-anchor
 [FORM-link-definitions]: format.md#FORM-link-definitions
 [FORM-references-field]: format.md#FORM-references-field

@@ -6,7 +6,6 @@ export {
   exportSpec,
   findRoot,
   formatSpec,
-  howToRead,
   loadSpec,
   show,
   SpecError,

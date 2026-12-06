@@ -88,12 +88,10 @@ The body is arranged by subject. Each `##` section covers one subject and holds 
 
 ## Fixed sections
 
-Three section names are fixed. They hold what applies to a whole module or a whole spec.
+Two section names are fixed. They hold what applies to a whole module or a whole spec.
 
 | ID | When | Requirement | Example of |
 | --- | --- | --- | --- |
-| <a id="FORM-root-has-how-to-read"></a>FORM-root-has-how-to-read | | The root, and only the root, has a section named `How to read this spec` | |
-| <a id="FORM-how-to-read-text"></a>FORM-how-to-read-text | | How to read this spec holds the text of [how-to-read.md](assets/how-to-read.md), word for word, with the version that the root names | |
 | <a id="FORM-root-has-scope"></a>FORM-root-has-scope | | The root has a section named `Scope` | |
 | <a id="FORM-scope-table"></a>FORM-scope-table | | A section named `Scope` holds a table headed `This spec`, `What`, with a row `Covers` and a row `Leaves` | |
 | <a id="FORM-modules-table"></a>FORM-modules-table | | The root, and only the root, has a section named `Modules`, with a table headed `Module`, `About`, whose rows each begin with a link to a module | |

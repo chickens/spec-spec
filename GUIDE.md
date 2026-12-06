@@ -82,7 +82,7 @@ Your card was declined
 | References | An ID in square brackets: `[CART-order-total]`. Never write an ID bare, except inside code. Each needs a link definition at the end of the file. To point at a whole module, write an ordinary link: `[Cart](cart.md)`. |
 | `references` | Works like imports. A file can reference only its own rows and the rows of the modules it lists. Listing a module does not give access to the modules that it lists. Paths are relative to the file. |
 | Paths | Link only to files inside the spec folder. Never link to the code that implements the spec: the CLI fails it. To use files elsewhere in the repository, such as modules shared between specs, list their directory under `allow` in the root. |
-| Root | `SPEC.md` has three sections with fixed names. `How to read this spec`: `spec-spec format` writes it. `Scope`: a table headed `This spec`, `What`, with a `Covers` row and a `Leaves` row. `Modules`: a table headed `Module`, `About`, with a link to every other module. Another module can have its own `Scope`. |
+| Root | `SPEC.md` has two sections with fixed names. `Scope`: a table headed `This spec`, `What`, with a `Covers` row and a `Leaves` row. `Modules`: a table headed `Module`, `About`, with a link to every other module. Another module can have its own `Scope`. |
 | Words | No `should`, `may`, `optional` or `recommended` in a requirement. Decide it, leave it out, or make it an open question. |
 | Not in a spec | Progress or status of the work, who builds it or how, and secrets. |
 
