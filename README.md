@@ -1,32 +1,32 @@
 # Spec Spec
 
-**Specs that read like code.** A standard for writing the specifications that software factories build from, and a CLI that checks them.
+**Specs that read like code.** Spec Spec is a format for writing software specifications that AI agents build from. It comes with a CLI that checks them.
 
-A software factory is the AI models, tools and people that turn a spec into working software. Factories are replaced more often than the software they build, so this standard defines the format of the spec and nothing about the factory:
+- **Plain Markdown in git.** There is no new language and no platform. You review a spec change in a pull request.
+- **Modules.** A spec is a tree of modules, one per area of the product. Each module declares the modules it depends on. Several modules can use the same one, and you can copy a module's directory into another project.
+- **Every rule has an ID.** Each rule is one table row, such as `PAY-001`. Tests and commits cite the ID. The ID never changes.
+- **Checked references.** `[CART-004]` links to that row. The CLI reports an error if the row does not exist.
+- **Rules for gaps.** Each spec lists what it covers and what it leaves to the builder. When the spec does not answer a question, the agent knows whether to ask or to decide.
 
-- **Markdown in git.** No new language and no platform. A spec is files you review in a pull request.
-- **Made from modules.** A spec is a tree of modules, one for each area of the product. A module says at its top which others it relies on, so modules compose: one can be used by several others, and shared between projects by copying its directory.
-- **Every rule is a table row with an ID.** Tests, commits and questions cite `PAY-001`, and the ID never changes.
-- **References are checked like imports.** `[CART-004]` is a link to that row, and the spec fails if the row is gone.
-- **Gaps are handled by rule.** Each spec lists what it covers and what it leaves to the builder, so an agent knows whether to ask or to decide when the spec says nothing.
+The format does not say how the software gets built. The models, tools and people that build it (the "software factory") can change without changing the spec.
 
-The standard is at version 0.1, the CLI at [0.1.0](https://github.com/chickens/spec-spec/releases/latest). Before 1.0, a new version can break specs written to an older one.
+The standard is at version 0.1 and the CLI is at [0.1.0](https://github.com/chickens/spec-spec/releases/latest). Until 1.0, a new version can break existing specs.
 
 ## What a spec looks like
 
-A spec is a tree of directories. Each directory with a `SPEC.md` is a module that covers one area of the product, and is bound by the modules above it.
+A spec is a directory tree. Each directory that contains a `SPEC.md` is a module. A module covers one area of the product. The rules of a module also apply to every module below it.
 
 ```text
 spec/
-├── SPEC.md               the product: intent, scope, terms, rules for every area
+├── SPEC.md               the root module: rules for the whole product
 ├── cart/
-│   └── SPEC.md           one area
+│   └── SPEC.md           the cart module
 └── payments/
-    ├── SPEC.md           another
-    └── exhibits/         its images, schemas and test data
+    ├── SPEC.md           the payments module
+    └── exhibits/         images, schemas and test data for payments
 ```
 
-A module has a fixed set of sections, and everything in them is a table:
+Every module uses the same sections, in the same order. Each section contains only tables. Here is a complete module:
 
 ```markdown
 ---
@@ -81,60 +81,60 @@ Takes payment for an order. A wrong charge costs more than a slow one, so correc
 [SHOP-N02]: ../SPEC.md#SHOP-N02
 ```
 
-| Part | What it does |
+| Part | Purpose |
 | --- | --- |
-| `references` | Lists the other modules this file relies on, like imports. The CLI fails the spec if the list and the body disagree. |
-| The paragraph under the title | The intent: what the module is for. It settles what the rows leave. |
-| Scope | What to do where the spec says nothing. On a matter the spec covers, the builder asks. On one it leaves, the builder chooses. |
-| Requirements | What must be true. Rows that hold under a condition get a `When` column. |
-| Must not | What never happens, in any situation. |
-| Scenarios | Worked cases that must come out as written. |
-| Why | The reason for a row. It explains and does not bind, so the rows stay short. |
-| Open questions | The gaps the authors know about, each with what to do until it is decided. |
+| `references` | The modules this file depends on, like imports. The CLI reports an error if the list does not match the references in the file. |
+| The paragraph under the title | The intent: what the module is for. The builder uses it to make choices that the rows do not cover. |
+| Scope | What the builder does when the spec does not answer a question. If the topic is under `Covers`, the builder asks the authors. If it is under `Leaves`, the builder decides. |
+| Requirements | Things that must be true. A `When` column gives the condition, if there is one. |
+| Must not | Things that must never happen. |
+| Scenarios | Concrete test cases: a starting state, an action and the expected result. |
+| Why | The reason for a rule. This section is explanation only. It adds no rules. |
+| Open questions | Decisions the authors have not made yet. Each one says what the builder does in the meantime. |
 
-You do not type the anchors or the link definitions. Write `?` for a new row's ID and `[CART-004]` for a reference, and `spec-spec fix` numbers the row and writes the rest.
+You do not write the `<a id>` anchors or the link definitions at the end of the file by hand. Write `?` as the ID of a new row and write references as `[CART-004]`. Then run `spec-spec fix`. It assigns the ID and generates the anchors and link definitions.
 
-For a full example, read [Hop](examples/hop/README.md): a link shortener specified in nine modules.
+For a larger example, see [Hop](examples/hop/README.md), a spec for a link shortener in nine modules.
 
 ## Get started
 
-**1. Install the spec-spec CLI.** It is one executable file for macOS, Linux and Windows, with nothing else to install. On macOS and Linux, with the [GitHub CLI](https://cli.github.com):
+**1. Install the spec-spec CLI.** It is a single executable for macOS, Linux or Windows. It has no dependencies. On macOS and Linux, install it with the [GitHub CLI](https://cli.github.com):
 
 ```sh
 gh release download --repo chickens/spec-spec --pattern install.sh --output - | sh
 ```
 
-For Windows, or to install it as an npm package instead, see [the files in a release](#the-files-in-a-release).
+For Windows, or to install the npm package, see [Release files](#release-files).
 
-**2. Write a spec with your agent.** The [cheat sheet](CHEATSHEET.md) has a prompt for each job: starting a spec for a new project, writing one for code you already have, building from it, changing it and reviewing it. Give your agent the [guide](GUIDE.md), which is the standard on one page.
+**2. Write a spec with your agent.** Copy the [guide](GUIDE.md) into your project. It is a one-page summary of the standard for agents. The [cheat sheet](CHEATSHEET.md) has prompts for common tasks: writing a spec for a new project, writing a spec for existing code, building from a spec, changing a spec and reviewing a change.
 
-**3. Check it.**
+**3. Run the CLI.**
 
 ```sh
-spec-spec check          # does the spec follow the standard?
-spec-spec fix            # number new rows, write anchors, links and references, then check
-spec-spec outline        # the module tree, and every open question
-spec-spec show PAY       # everything that binds one module: hand this to an agent
-spec-spec closure PAY    # the files to read for work on one module
-spec-spec coverage src   # where code and tests cite rows, and the rows nothing cites
-spec-spec diff main      # what changed since a git revision, row by row
-spec-spec compile out    # the whole spec as one Markdown file, with its exhibits
-spec-spec export         # the whole spec as JSON
+spec-spec check          # validate the spec
+spec-spec fix            # assign IDs to new rows, generate anchors and links, then validate
+spec-spec outline        # print the module tree and the open questions
+spec-spec show PAY       # print every rule that applies to one module
+spec-spec closure PAY    # list the files needed to work on one module
+spec-spec coverage src   # list the rule IDs that the code and tests cite, and the ones they do not
+spec-spec diff main      # list the rows that changed since a git revision
+spec-spec compile out    # write the whole spec as one Markdown file, plus its exhibits
+spec-spec export         # print the whole spec as JSON
 ```
 
-Every failure names the row of the standard that is broken, such as `FORM-062`, so you can look it up.
+Each error message includes the ID of the rule in the standard that the spec breaks, such as `FORM-062`.
 
 ## In this repository
 
 | Path | What it is |
 | --- | --- |
-| [spec/](spec/SPEC.md) | The standard, written in its own format: a root and three modules, [Format](spec/format/SPEC.md), [Reading](spec/reading/SPEC.md) and [Checking](spec/checking/SPEC.md) |
-| [examples/hop/](examples/hop/README.md) | The example spec, with a reading guide |
-| [CHEATSHEET.md](CHEATSHEET.md) | For people: how to set a project up, and what to ask an agent for |
-| [GUIDE.md](GUIDE.md) | For agents: the standard on one page |
-| [packages/spec-spec/](packages/spec-spec/README.md) | The spec-spec CLI, which is also a TypeScript library |
+| [spec/](spec/SPEC.md) | The standard. It is written in its own format, as a root module and three child modules: [Format](spec/format/SPEC.md), [Reading](spec/reading/SPEC.md) and [Checking](spec/checking/SPEC.md) |
+| [examples/hop/](examples/hop/README.md) | The example spec |
+| [CHEATSHEET.md](CHEATSHEET.md) | Project setup, and prompts to give your agent |
+| [GUIDE.md](GUIDE.md) | A one-page summary of the standard, written for agents |
+| [packages/spec-spec/](packages/spec-spec/README.md) | The spec-spec CLI. It can also be used as a TypeScript library |
 
-To run the CLI from source, on Node 22.18 or later:
+To run the CLI from source, you need Node 22.18 or later:
 
 ```sh
 npm install
@@ -142,16 +142,16 @@ npm run spec-spec -- check examples/hop
 npm test
 ```
 
-## The files in a release
+## Release files
 
 | File | What it is |
 | --- | --- |
-| `spec-spec-darwin-arm64.tar.gz`, `-darwin-x64`, `-linux-x64`, `-linux-arm64`, `spec-spec-windows-x64.zip` | The spec-spec CLI as one executable file |
-| `spec-spec-<version>.tgz` | The CLI as an npm package, for Node 22.18 or later: `npm install --global ./spec-spec-<version>.tgz` |
-| `spec-spec-standard.tar.gz` | The standard compiled into one file, `SPEC.md`, with its modules under `source/`, the guide and the cheat sheet |
-| `GUIDE.md`, `CHEATSHEET.md` | The guide and the cheat sheet, to copy into a project |
-| `install.sh` | Installs the executable for this machine into `~/.local/bin` |
-| `SHA256SUMS` | The checksum of every file above |
+| `spec-spec-darwin-arm64.tar.gz`, `-darwin-x64`, `-linux-x64`, `-linux-arm64`, `spec-spec-windows-x64.zip` | The spec-spec CLI as a single executable |
+| `spec-spec-<version>.tgz` | The CLI as an npm package. It needs Node 22.18 or later. Install it with `npm install --global ./spec-spec-<version>.tgz` |
+| `spec-spec-standard.tar.gz` | The standard as one Markdown file (`SPEC.md`), the module files it was compiled from (`source/`), the guide and the cheat sheet |
+| `GUIDE.md`, `CHEATSHEET.md` | The guide and the cheat sheet as separate files |
+| `install.sh` | A script that installs the executable for your machine into `~/.local/bin` |
+| `SHA256SUMS` | Checksums of the other files |
 
 ## Licence
 

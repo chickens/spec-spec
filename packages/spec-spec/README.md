@@ -2,7 +2,7 @@
 
 The command-line tool for the [Spec Spec](../../README.md), a standard for writing the specifications that software factories build from. It checks a spec against the standard, writes the parts that follow mechanically from the rest, shows what binds a module, traces rows to the code that cites them, and compares a spec with an earlier revision.
 
-It supports version 0.1 of the standard. It is not on npm: install it from a [release](../../README.md#the-files-in-a-release), as one executable file or as an npm package.
+It supports version 0.1 of the standard. It is not on npm: install it from a [release](../../README.md#release-files), as one executable file or as an npm package.
 
 ## Commands
 
