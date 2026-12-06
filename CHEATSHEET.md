@@ -82,7 +82,7 @@ The result is a proposal. It has no effect until you accept it. Behaviour it doe
 Build <module KEY, or everything> from spec/. Follow "Building from a
 spec" in the guide. Read what `spec-spec show <KEY>` prints first.
 Cite each row ID in a comment above the code that implements it and in the
-name of each test that checks it. Write a test for every scenario. Do
+name of each test that checks it. Write a test for every requirement that a program can test. Do
 not edit the spec. Record in <docs/spec-log.md> every decision the spec left to
 you outside its Scope, and every conflict you find. Finish with what you built,
 row by row, and your questions for me.
@@ -125,7 +125,7 @@ Change nothing.
 ```text
 Review the changes to spec/ on <branch>. Follow "Changing a spec" in the guide.
 Go row by row: added, removed, reworded. Point out small edits that change the
-requirements: a Scope row, a reworded row that kept its ID, an open question
+requirements: a line of Scope, a reworded row that kept its ID, an open question
 that became a requirement. For each, say which rows
 reference it. Run `spec-spec check`.
 ```
@@ -152,7 +152,7 @@ they belong to. For the ones I don't care about, add the matter to Leaves.
 ```text
 Make <module KEY> exact. List what it leaves unsaid that a user or another
 system could notice, and ask me each one. Write my answers as requirements, with
-scenarios for the edge cases, and add what is now settled to Covers
+a concrete case for each edge case, and add what is now settled to Covers
 in its Scope.
 ```
 
@@ -194,10 +194,10 @@ Run them from anywhere in your repository. The CLI finds `spec/` itself.
 | `key: PAY` | The module's key, a short word. Every ID in the module starts with it. |
 | `references:` with a list of paths | The other modules whose rows this file uses, like imports at the top of a source file. |
 | The paragraph under the `#` title | The description: what the module is for. The agent uses it to make choices that the rows do not cover. |
-| `## Scope`, with `Covers` and `Leaves` | What the agent does when the spec does not answer a question. Under `Covers`: ask you. Under `Leaves`: decide. Otherwise: decide and record the decision. |
+| `## Scope`, with a `Covers:` item and a `Leaves:` item | What the agent does when the spec does not answer a question. Under `Covers`: ask you. Under `Leaves`: decide. Otherwise: decide and record the decision. |
 | A `##` section with a name you choose | One subject. It holds the text, examples, tables and requirements for that subject. |
-| A table headed `ID`, `When`, `Requirement`, `Example of` | Requirements. Each row is something that must be true. `When` gives the condition, and is empty if the row always applies. |
-| A row with `Example of` filled in, such as `PAY-double-payment` | A scenario: a concrete test case. `When` gives the case, `Requirement` gives the result, and `Example of` references the rows it tests. |
+| A table headed `ID`, `Requirement` | Requirements. Each row is one sentence that must be true. A row that applies only in some case gives the case in the sentence. |
+| A row that gives a concrete case, such as `PAY-double-payment` | A test case. It references the requirements it is a case of. |
 | A table headed `Term`, `Meaning`, `ID` | Terms. Each row gives a word a fixed meaning. |
 | A table headed `ID`, `Question`, `Until decided` | Open questions. The agent does what `Until decided` says. |
 | Any other text, table or code block | Explanation, examples and reasons. They add no requirements. |
@@ -205,6 +205,6 @@ Run them from anywhere in your repository. The CLI finds `spec/` itself.
 | `assets/` | Images, schemas and data. A file must be met only to the extent that the requirement linking to it says so. |
 | `allow:` in the root, with a list of directories | Directories outside `spec/` that the spec can link to. Without it, a link that leaves `spec/` is an error, so the spec cannot depend on the code. |
 
-Every requirement and scenario is a table row. A cell has at most 200 characters. Give each new row an ID of its own, such as `PAY-charged-once`. `spec-spec format` generates the anchors and link definitions.
+Every requirement is a table row. A cell has at most 200 characters. Give each new row an ID of its own, such as `PAY-charged-once`. `spec-spec format` generates the anchors and link definitions.
 
 More: the [guide](GUIDE.md), a [worked example](examples/hop/README.md), and the [standard](spec/SPEC.md).

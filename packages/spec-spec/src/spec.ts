@@ -16,19 +16,17 @@ export const SUPPORTED_VERSIONS = ["0.1"];
 /** The sections whose names the standard fixes. Every other section is named by the author. */
 const ROOT_ONLY = ["Modules"];
 
-export type Kind = "term" | "requirement" | "scenario" | "question";
+export type Kind = "term" | "requirement" | "question";
 
 /** The tables that declare IDs, by their headings. */
-const SHAPES: Record<string, Exclude<Kind, "scenario"> | undefined> = {
-  "ID|When|Requirement|Example of": "requirement",
+const SHAPES: Record<string, Kind | undefined> = {
+  "ID|Requirement": "requirement",
   "Term|Meaning|ID": "term",
   "ID|Question|Until decided": "question",
 };
-const SCOPE_HEADINGS = "This spec|What";
+/** A line of a Scope section that says what the spec covers, or what it leaves to the builder. */
+const SCOPE_ITEM = /^[-*]\s+(Covers|Leaves):\s+(\S.*)$/;
 const MODULES_HEADINGS = "Module|About";
-
-/** The cells of a requirement that can be empty: When, for a requirement that always holds, and Example of, for a row that is not a scenario. */
-const CAN_BE_EMPTY = ["When", "Example of"];
 
 const CELL_LIMIT = 200;
 const FIELDS = ["spec-spec", "key", "references", "allow"];
@@ -238,7 +236,7 @@ function parseModule(file: string, root: string, reports: Report[]): Module {
   let section = "";
   let group: string | null = null;
   // The table being read: its headings, and what its rows are.
-  let table: { headings: string[]; kind: Exclude<Kind, "scenario"> | "scope" | "modules" | "free" } | null = null;
+  let table: { headings: string[]; kind: Kind | "modules" | "free" } | null = null;
   let rowsRead = 0;
   const inFence = fences();
   const declared = new Set<string>();
@@ -275,7 +273,7 @@ function parseModule(file: string, root: string, reports: Report[]): Module {
         group = null;
         if (ROOT_ONLY.includes(name) && !isRootFile) report(number, "FORM-modules-table", `only the root has the section ${name}`);
         if ([...ROOT_ONLY, "Scope"].includes(name) && module.sections.includes(name)) {
-          report(number, name === "Scope" ? "FORM-scope-table" : "FORM-modules-table", `the section ${name} appears twice`);
+          report(number, name === "Scope" ? "FORM-scope-list" : "FORM-modules-table", `the section ${name} appears twice`);
         }
         section = name;
         module.sections.push(name);
@@ -284,34 +282,26 @@ function parseModule(file: string, root: string, reports: Report[]): Module {
       const cells = splitCells(line);
       if (!table) {
         const headings = cells.join("|");
-        const kind = SHAPES[headings] ?? (section === "Scope" && headings === SCOPE_HEADINGS ? "scope" : section === "Modules" && headings === MODULES_HEADINGS ? "modules" : "free");
+        const kind = SHAPES[headings] ?? (section === "Modules" && headings === MODULES_HEADINGS ? "modules" : "free");
         table = { headings: cells, kind };
         rowsRead = 0;
         tablesIn[kind] = (tablesIn[kind] ?? 0) + 1;
         if (kind === "free" && cells.includes("ID")) {
-          report(number, "FORM-id-tables", "a table with an ID column is headed `ID`, `When`, `Requirement`, `Example of`, or `Term`, `Meaning`, `ID`, or `ID`, `Question`, `Until decided`");
+          report(number, "FORM-id-tables", "a table with an ID column is headed `ID`, `Requirement`, or `Term`, `Meaning`, `ID`, or `ID`, `Question`, `Until decided`");
         }
       } else if (rowsRead++ === 0 && cells.every((cell) => /^:?-+:?$/.test(cell))) {
         // the line that separates the headings from the rows
       } else if (table.kind !== "free") {
         const headings = table.headings;
-        const canBeEmpty = table.kind === "requirement" ? CAN_BE_EMPTY : [];
         if (cells.length !== headings.length) report(number, "FORM-cells-filled", "the row does not have as many cells as the table has headings");
-        else if (cells.some((cell, at) => cell === "" && !canBeEmpty.includes(headings[at]!))) {
-          report(number, "FORM-cells-filled", `the row has an empty cell${canBeEmpty.length ? `: only ${canBeEmpty.join(" and ")} can be empty` : ""}`);
-        }
+        else if (cells.includes("")) report(number, "FORM-cells-filled", "the row has an empty cell");
         const first = cells[0] ?? "";
-        if (table.kind === "scope") {
-          if (first !== "Covers" && first !== "Leaves") report(number, "FORM-scope-table", "a Scope row begins with Covers or Leaves");
-          else scope[first] = cells[1] ?? "";
-          if (Math.max(...cells.map((cell) => cell.length)) > CELL_LIMIT) report(number, "FORM-cell-length", `a cell has more than ${CELL_LIMIT} characters`);
-        } else if (table.kind === "modules") {
+        if (table.kind === "modules") {
           const listed = MODULE_LINK.exec(first);
           if (listed) module.listed.push({ target: listed[1]!.split("#")[0]!, line: number });
           else report(number, "FORM-modules-table", "the first cell of a Modules row is a link to a module, such as [Payments](payments.md)");
         } else {
-          // A requirement with Example of filled in is a scenario.
-          const kind: Kind = table.kind === "requirement" && cells[headings.indexOf("Example of")] ? "scenario" : table.kind;
+          const kind = table.kind;
           // The ID cell is the last in a table of terms, so that the term is read first, and the first elsewhere.
           const idAt = kind === "term" ? headings.length - 1 : 0;
           const idCell = cells[idAt] ?? "";
@@ -339,6 +329,11 @@ function parseModule(file: string, root: string, reports: Report[]): Module {
     } else {
       table = null;
       const words = line.trim();
+      const item = section === "Scope" ? SCOPE_ITEM.exec(words) : null;
+      if (item) {
+        if (item[1]! in scope) report(number, "FORM-scope-list", `Scope says \`${item[1]}:\` twice`);
+        scope[item[1]!] = item[2]!;
+      }
       if (words && !section && module.title) module.description += (module.description ? " " : "") + words;
     }
 
@@ -353,7 +348,7 @@ function parseModule(file: string, root: string, reports: Report[]): Module {
   if (!module.title) report(front.end + 1, "FORM-title", "the body has no `#` heading for its title");
   if (!module.description) report(front.end + 1, "FORM-description", "there is no description under the title");
   if (module.sections.includes("Scope")) {
-    if (!("Covers" in scope && "Leaves" in scope)) report(1, "FORM-scope-table", "Scope needs a table headed `This spec`, `What`, with a Covers row and a Leaves row");
+    if (!("Covers" in scope && "Leaves" in scope)) report(1, "FORM-scope-list", "Scope needs a list item that begins `Covers:` and one that begins `Leaves:`");
     else module.scope = { covers: scope.Covers ?? "", leaves: scope.Leaves ?? "" };
   }
   if (module.sections.includes("Modules") && !tablesIn.modules) report(1, "FORM-modules-table", "Modules needs a table headed `Module`, `About`");
@@ -544,13 +539,6 @@ export function loadSpec(root: string): Spec {
     for (const [label, definition] of module.definitions) {
       if (!used.has(label)) report(definition.line, "FORM-no-unused-definitions", `the link definition for [${label}] is not used`);
     }
-    for (const row of module.rows) {
-      if (row.kind !== "scenario") continue;
-      const tested = referencesIn(row.cells[row.cells.length - 1] ?? "");
-      if (!tested.some((label) => kinds.get(label) === "requirement")) {
-        report(row.line, "FORM-example-of-cell", `the Example of cell of ${row.id} references no requirement`);
-      }
-    }
   }
   reports.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
   return spec;
@@ -618,7 +606,7 @@ export function statement(row: Row): string {
   const cell = (name: string) => row.cells[row.columns.indexOf(name)] ?? "";
   if (row.kind === "term") return `${cell("Term")}: ${cell("Meaning")}`;
   if (row.kind === "question") return `${cell("Question")} Until decided: ${cell("Until decided")}`;
-  return cell("When") ? `When ${cell("When")}: ${cell("Requirement")}` : cell("Requirement");
+  return cell("Requirement");
 }
 
 /** Everything that applies to one module: its own rows, its Scope, the root's rows, and the rows it references. */
@@ -639,9 +627,8 @@ export function show(spec: Spec, key: string): string {
   }
   list("Terms", of(start, "term"));
   list("Requirements", of(start, "requirement"));
-  list("Scenarios", of(start, "scenario"));
   list("Open questions", of(start, "question"));
-  if (start !== root) list(`From the root, ${root.key}`, of(root, "term", "requirement", "scenario"));
+  if (start !== root) list(`From the root, ${root.key}`, of(root, "term", "requirement"));
   const labels = [...new Set(start.uses.map((use) => use.label))];
   const others = spec.modules.filter((module) => module !== start && module !== root).flatMap((module) => module.rows.filter((row) => labels.includes(row.id)));
   list("Referenced rows", others);
@@ -656,7 +643,7 @@ export interface Citation {
   problem: string | null;
 }
 
-/** Where the files under `paths` cite the IDs of the spec, and which requirements and scenarios nothing cites. */
+/** Where the files under `paths` cite the IDs of the spec, and which requirements nothing cites. */
 export function coverage(spec: Spec, paths: string[]): { citations: Citation[]; uncited: Row[]; rows: number } {
   const cited = new RegExp(`(?<![\\w-])${ID_SOURCE}(?![\\w-])`, "g");
   const citations: Citation[] = [];
@@ -684,7 +671,7 @@ export function coverage(spec: Spec, paths: string[]): { citations: Citation[]; 
     if (!existsSync(path)) throw new SpecError(`${path} does not exist`);
     visit(resolve(path));
   }
-  const binding = spec.modules.flatMap((module) => module.rows.filter((row) => ["requirement", "scenario"].includes(row.kind)));
+  const binding = spec.modules.flatMap((module) => module.rows.filter((row) => row.kind === "requirement"));
   return { citations, uncited: binding.filter((row) => !citations.some((citation) => citation.id === row.id)), rows: binding.length };
 }
 

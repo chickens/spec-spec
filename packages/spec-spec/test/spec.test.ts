@@ -22,10 +22,8 @@ Sells things.
 
 ## Scope
 
-| This spec | What |
-| --- | --- |
-| Covers | Prices |
-| Leaves | Colours |
+- Covers: prices
+- Leaves: colours
 
 ## Modules
 
@@ -36,9 +34,9 @@ Sells things.
 
 ## Prices
 
-| ID | When | Requirement | Example of |
-| --- | --- | --- | --- |
-| <a id="SHOP-prices-with-tax"></a>SHOP-prices-with-tax | | Prices are shown with tax | |
+| ID | Requirement |
+| --- | --- |
+| <a id="SHOP-prices-with-tax"></a>SHOP-prices-with-tax | Prices are shown with tax |
 `;
 
 const PAY = `---
@@ -60,12 +58,12 @@ The customer pays by card.
 | --- | --- | --- |
 | Charge | One attempt to take payment | <a id="PAY-charge"></a>PAY-charge |
 
-| ID | When | Requirement | Example of |
-| --- | --- | --- | --- |
-| <a id="PAY-charged-once"></a>PAY-charged-once | | An order is charged once, at the price shown ([SHOP-prices-with-tax]) | |
-| <a id="PAY-paid-order-sent"></a>PAY-paid-order-sent | | A paid order is sent ([SHIP-sent-within-day]) | |
-| <a id="PAY-no-card-numbers"></a>PAY-no-card-numbers | | A card number is never stored | |
-| <a id="PAY-double-payment"></a>PAY-double-payment | The customer pays for an unpaid order twice | One charge is made | [PAY-charged-once] |
+| ID | Requirement |
+| --- | --- |
+| <a id="PAY-charged-once"></a>PAY-charged-once | An order is charged once, at the price shown ([SHOP-prices-with-tax]) |
+| <a id="PAY-paid-order-sent"></a>PAY-paid-order-sent | A paid order is sent ([SHIP-sent-within-day]) |
+| <a id="PAY-no-card-numbers"></a>PAY-no-card-numbers | A card number is never stored |
+| <a id="PAY-double-payment"></a>PAY-double-payment | When the customer pays for an unpaid order twice, one charge is made ([PAY-charged-once]) |
 
 A double charge has to be found and refunded by hand. This is the reason for [PAY-charged-once].
 
@@ -88,9 +86,9 @@ Sends orders.
 
 ## Sending
 
-| ID | When | Requirement | Example of |
-| --- | --- | --- | --- |
-| <a id="SHIP-sent-within-day"></a>SHIP-sent-within-day | | A paid order is sent within a day | |
+| ID | Requirement |
+| --- | --- |
+| <a id="SHIP-sent-within-day"></a>SHIP-sent-within-day | A paid order is sent within a day |
 `;
 
 type Files = Record<string, string>;
@@ -163,14 +161,14 @@ test("the small spec conforms and is read in full, with the modules in the order
     "PAY-charged-once requirement",
     "PAY-paid-order-sent requirement",
     "PAY-no-card-numbers requirement",
-    "PAY-double-payment scenario",
+    "PAY-double-payment requirement",
     "PAY-refunds question",
   ]);
   assert.equal(pay.rows[1]!.section, "Charging");
   assert.deepEqual(pay.rows[1]!.references, ["SHOP-prices-with-tax"]);
   assert.deepEqual(pay.rows[0]!.cells, ["Charge", "One attempt to take payment"]);
   assert.equal(pay.description, "Takes payment for an order.");
-  assert.deepEqual(spec.modules[0]!.scope, { covers: "Prices", leaves: "Colours" });
+  assert.deepEqual(spec.modules[0]!.scope, { covers: "prices", leaves: "colours" });
 });
 
 test("the root is found from a directory inside it, and from the directory that holds spec/", () => {
@@ -216,19 +214,8 @@ test("a section holds any Markdown, and only the three tables declare rows", () 
   assert.deepEqual(spec.modules[2]!.rows.map((row) => `${row.id} ${row.section} ${row.group}`), ["SHIP-sent-within-day Sending By post"]);
 });
 
-test("a row is a scenario when its Example of cell is filled in, and a requirement when it is empty", () => {
-  const spec = loadSpec(write(FILES));
-  const kind = (id: string) => spec.modules.flatMap((module) => module.rows).find((row) => row.id === id)!.kind;
-  assert.equal(kind("PAY-double-payment"), "scenario");
-  assert.equal(kind("PAY-charged-once"), "requirement");
-  const conditional = PAY.replace("| | A card number is never stored | |", "| The customer saves a card | Only its last four digits are stored | |");
-  const changed = loadSpec(write({ ...FILES, "pay.md": conditional }));
-  assert.deepEqual(changed.reports, []);
-  assert.equal(statement(changed.modules[1]!.rows.find((row) => row.id === "PAY-no-card-numbers")!), "When The customer saves a card: Only its last four digits are stored");
-});
-
 type Case = [name: string, rule: string, path: string, change: (text: string) => string, more?: Files];
-const TABLE = "| ID | When | Requirement | Example of |\n| --- | --- | --- | --- |";
+const TABLE = "| ID | Requirement |\n| --- | --- |";
 const CASES: Case[] = [
   ["front matter that is not closed", "FORM-front-matter", "orders/ship.md", (t) => t.replace("key: SHIP\n---", "key: SHIP\n")],
   ["a field that the standard does not have", "FORM-no-other-fields", "orders/ship.md", (t) => t.replace("key: SHIP", "key: SHIP\nowner: Sam")],
@@ -251,21 +238,20 @@ const CASES: Case[] = [
   ["allow with a directory inside the spec folder", "FORM-allow-field", "SPEC.md", (t) => t.replace("key: SHOP", "key: SHOP\nallow: [orders]")],
   ["a second title", "FORM-title", "orders/ship.md", (t) => t.replace("## Sending", "# Sending")],
   ["no description", "FORM-description", "orders/ship.md", (t) => t.replace("Sends orders.\n", "")],
-  ["a root without a Scope", "FORM-root-has-scope", "SPEC.md", (t) => t.replace("## Scope\n\n| This spec | What |\n| --- | --- |\n| Covers | Prices |\n| Leaves | Colours |\n\n", "")],
-  ["a Scope without Leaves", "FORM-scope-table", "SPEC.md", (t) => t.replace("| Leaves | Colours |\n", "")],
-  ["a Scope table with other headings", "FORM-scope-table", "SPEC.md", (t) => t.replace("| This spec | What |", "| Scope | What |")],
+  ["a root without a Scope", "FORM-root-has-scope", "SPEC.md", (t) => t.replace("## Scope\n\n- Covers: prices\n- Leaves: colours\n\n", "")],
+  ["a Scope without Leaves", "FORM-scope-list", "SPEC.md", (t) => t.replace("- Leaves: colours\n", "")],
+  ["a Scope that says Covers twice", "FORM-scope-list", "SPEC.md", (t) => t.replace("- Leaves: colours\n", "- Leaves: colours\n- Covers: sizes\n")],
+  ["a Scope written as a table", "FORM-scope-list", "SPEC.md", (t) => t.replace("- Covers: prices\n- Leaves: colours\n", "| This spec | What |\n| --- | --- |\n| Covers | Prices |\n| Leaves | Colours |\n")],
   ["a module that Modules does not list", "FORM-modules-lists-all", "SPEC.md", (t) => t.replace("| [Shipping](orders/ship.md) | Sending orders |\n", "")],
   ["a Modules row that links to a file that is not a module", "FORM-modules-table", "SPEC.md", (t) => t.replace("| [Shipping]", "| [Notes](notes.txt) | Notes |\n| [Shipping]"), { "notes.txt": "Notes.\n" }],
   ["a Modules row that does not begin with a link", "FORM-modules-table", "SPEC.md", (t) => t.replace("| [Payments](pay.md) |", "| Payments |")],
   ["a Modules section outside the root", "FORM-modules-table", "orders/ship.md", (t) => t.replace("## Sending", "## Modules\n\n## Sending")],
-  ["a table with an ID column and headings of its own", "FORM-id-tables", "orders/ship.md", (t) => t.replace(TABLE, "| ID | Requirement |\n| --- | --- |").replace("| | A paid order is sent within a day | |", "| A paid order is sent within a day |")],
+  ["a table with an ID column and headings of its own", "FORM-id-tables", "orders/ship.md", (t) => t.replace(TABLE, "| ID | Rule |\n| --- | --- |")],
   ["an ID declared outside a table", "FORM-id-tables", "orders/ship.md", (t) => t.replace("## Sending\n", '## Sending\n\n<a id="SHIP-loose-anchor"></a>Orders go by post.\n')],
-  ["a requirement with nothing under Requirement", "FORM-cells-filled", "orders/ship.md", (t) => t.replace("| | A paid order is sent within a day | |", "| The order is paid | | |")],
-  ["a row with too few cells", "FORM-cells-filled", "orders/ship.md", (t) => t.replace("| | A paid order is sent within a day | |", "| A paid order is sent within a day |")],
+  ["a requirement with nothing under Requirement", "FORM-cells-filled", "orders/ship.md", (t) => t.replace("| A paid order is sent within a day |", "| |")],
+  ["a row with too many cells", "FORM-cells-filled", "orders/ship.md", (t) => t.replace("| A paid order is sent within a day |", "| The order is paid | A paid order is sent within a day |")],
   ["a term without a meaning", "FORM-cells-filled", "pay.md", (t) => t.replace("| Charge | One attempt to take payment |", "| Charge | |")],
   ["a cell of more than 200 characters", "FORM-cell-length", "orders/ship.md", (t) => t.replace("within a day", "within a day" + " and a day".repeat(20))],
-  ["a scenario that is an example of no requirement", "FORM-example-of-cell", "pay.md", (t) => t.replace("| [PAY-charged-once] |\n", "| Nothing |\n")],
-  ["a scenario that is an example of a term", "FORM-example-of-cell", "pay.md", (t) => t.replace("| [PAY-charged-once] |\n", "| [PAY-charge] |\n") + "[PAY-charge]: #PAY-charge\n"],
   ["a requirement that uses should", "FORM-no-soft-words", "orders/ship.md", (t) => t.replace("is sent", "should be sent")],
   ["an ID with another module's key", "FORM-id-shape", "orders/ship.md", (t) => t.replaceAll("SHIP-sent-within-day", "PAY-sent-within-day")],
   ["an ID whose name has six words", "FORM-id-shape", "orders/ship.md", (t) => t.replaceAll("SHIP-sent-within-day", "SHIP-sent-within-one-day-of-payment")],
@@ -368,18 +354,17 @@ test("the export gives every row with its cells by heading", () => {
   const data = exportSpec(loadSpec(write(FILES))) as { modules: { key: string; path: string; rows: { id: string; section: string; cells: Record<string, string> }[] }[] };
   assert.equal(data.modules[1]!.path, "pay.md");
   const row = data.modules[1]!.rows.find((r) => r.id === "PAY-double-payment")!;
-  assert.equal(row.cells.Requirement, "One charge is made");
-  assert.equal(row.cells["Example of"], "[PAY-charged-once]");
+  assert.equal(row.cells.Requirement, "When the customer pays for an unpaid order twice, one charge is made ([PAY-charged-once])");
   assert.equal(row.section, "Charging");
 });
 
 test("show prints a module's own rows, the root's rows, and the rows it references", () => {
   const text = show(loadSpec(write(FILES)), "PAY");
   assert.match(text, /^PAY {2}Payments {2}\(pay\.md\)\n\nTakes payment for an order\./);
-  assert.match(text, /Scope \(from the root, SHOP\)\n {2}Covers: Prices/);
+  assert.match(text, /Scope \(from the root, SHOP\)\n {2}Covers: prices/);
   assert.match(text, /Terms\n {2}PAY-charge {2}Charge: One attempt to take payment/);
   assert.match(text, / {2}PAY-no-card-numbers {2}A card number is never stored/);
-  assert.match(text, /PAY-double-payment {2}When The customer pays for an unpaid order twice: One charge is made/);
+  assert.match(text, /PAY-double-payment {2}When the customer pays for an unpaid order twice, one charge is made/);
   assert.match(text, /Open questions\n {2}PAY-refunds {2}Are refunds made from here\? Until decided: No refund is built/);
   assert.match(text, /From the root, SHOP\n {2}SHOP-prices-with-tax {2}Prices are shown with tax/);
   assert.match(text, /Referenced rows\n {2}SHIP-sent-within-day {2}A paid order is sent within a day/);

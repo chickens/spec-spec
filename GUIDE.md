@@ -22,10 +22,8 @@ Takes payment for an order. A wrong charge costs more than a slow one, so correc
 
 ## Scope
 
-| This spec | What |
-| --- | --- |
-| Covers | Which payments are accepted, what the customer is told, and what is stored |
-| Leaves | The payment provider's library, logging, and retries |
+- Covers: which payments are accepted, what the customer is told, and what is stored
+- Leaves: the payment provider's library, logging, and retries
 
 ## Charging
 
@@ -35,12 +33,12 @@ The customer pays by card. The payment provider makes the charge, and tells Shop
 | --- | --- | --- |
 | Charge | One attempt to take the total of an order from a card | <a id="PAY-charge"></a>PAY-charge |
 
-| ID | When | Requirement | Example of |
-| --- | --- | --- | --- |
-| <a id="PAY-charged-once"></a>PAY-charged-once | | An order is charged once, for its total ([CART-order-total]) | |
-| <a id="PAY-declined-unpaid"></a>PAY-declined-unpaid | | A charge that the card issuer declines leaves the order unpaid | |
-| <a id="PAY-no-card-numbers"></a>PAY-no-card-numbers | | A card number is never stored ([SHOP-no-card-data]) | |
-| <a id="PAY-double-payment"></a>PAY-double-payment | The customer pays for an unpaid order twice in one second | One charge is made | [PAY-charged-once] |
+| ID | Requirement |
+| --- | --- |
+| <a id="PAY-charged-once"></a>PAY-charged-once | An order is charged once, for its total ([CART-order-total]) |
+| <a id="PAY-declined-unpaid"></a>PAY-declined-unpaid | A charge that the card issuer declines leaves the order unpaid |
+| <a id="PAY-no-card-numbers"></a>PAY-no-card-numbers | A card number is never stored ([SHOP-no-card-data]) |
+| <a id="PAY-double-payment"></a>PAY-double-payment | When the customer pays for an unpaid order twice in one second, one charge is made ([PAY-charged-once]) |
 
 A double charge has to be found and refunded by hand. This is the reason for [PAY-charged-once].
 
@@ -50,10 +48,10 @@ A double charge has to be found and refunded by hand. This is the reason for [PA
 
 ## Messages
 
-| ID | When | Requirement | Example of |
-| --- | --- | --- | --- |
-| <a id="PAY-declined-message"></a>PAY-declined-message | The card is declined | The customer is told `Your card was declined` | |
-| <a id="PAY-provider-down-message"></a>PAY-provider-down-message | The provider cannot be reached | The customer is told `Try again in a minute` | |
+| ID | Requirement |
+| --- | --- |
+| <a id="PAY-declined-message"></a>PAY-declined-message | When the card is declined, the customer is told `Your card was declined` |
+| <a id="PAY-provider-down-message"></a>PAY-provider-down-message | When the provider cannot be reached, the customer is told `Try again in a minute` |
 
 The checkout page shows the message above the card form:
 
@@ -72,17 +70,17 @@ Your card was declined
 | Front matter | `key`: 2 to 12 capitals and digits, unique in the spec, and a word where one fits: `PAYMENTS`, not `PMT`. `references`: the path of every other module whose rows the body references, and no other. The root also has `spec-spec: "0.1"`, and can have `allow`. No other fields. |
 | Title and description | One `#` heading, then a paragraph that says what the module is for (the description). Use the description to make choices that the rows do not cover. |
 | Sections | One `##` section for each subject, with a name that says what it covers. Put everything about the subject in it: explanation, examples, terms, requirements, reasons and open questions. A section can hold any Markdown. |
-| Requirements | A table headed `ID`, `When`, `Requirement`, `Example of`. Leave `When` empty for a row that always applies. Leave `Example of` empty unless the row is a scenario. No other cell is empty. Write something that must never happen as a full sentence with its negative: "A card number is never stored", not "Store a card number". |
-| Scenarios | A requirement with `Example of` filled in. `When` gives the case, `Requirement` gives the result, and `Example of` references at least one requirement that the scenario tests. Put it in the same table as those requirements. |
+| Requirements | A table headed `ID`, `Requirement`. Each row is one full sentence that says what is true of the software. If it applies only in some case, start the sentence with the case: "When the card is declined, the customer is told ...". Write something that must never happen with its negative: "A card number is never stored", not "Store a card number". |
+| Test cases | Cover an edge case with a requirement that gives a concrete case and its result: "When the customer pays for an unpaid order twice in one second, one charge is made ([PAY-charged-once])". Reference the requirements it is a case of, and put it in the same table. |
 | Terms | A table headed `Term`, `Meaning`, `ID`. The ID is last so that the term is read first. Put a term in the section that uses it, or in a section of its own if the whole module uses it. |
 | Open questions | A table headed `ID`, `Question`, `Until decided`, in the section that the question is about. `Until decided` says what a builder does in the meantime. |
 | Text, examples and reasons | Everything outside these three tables is explanation. It adds no requirements: put everything that must be met in a requirement. Give the reason for a requirement in the text next to its table, not in the row. |
-| Rows | A cell has at most 200 characters. Each row must make sense on its own: do not write "the same link" or "as above". A table with a heading `ID` must be one of the three above. |
+| Rows | A cell has at most 200 characters, and no cell is empty. Each row must make sense on its own: do not write "the same link" or "as above". A table with a heading `ID` must be one of the three above. |
 | IDs | The key, a hyphen, then a name of one to five lower-case words joined by hyphens: `PAY-charged-once`. The name says what the row is about. It is unique in the module. Never change an ID, and never give the ID of a removed row to a new row. |
 | References | An ID in square brackets: `[CART-order-total]`. Never write an ID bare, except inside code. Each needs a link definition at the end of the file. To point at a whole module, write an ordinary link: `[Cart](cart.md)`. |
 | `references` | Works like imports. A file can reference only its own rows and the rows of the modules it lists. Listing a module does not give access to the modules that it lists. Paths are relative to the file. |
 | Paths | Link only to files inside the spec folder. Never link to the code that implements the spec: the CLI fails it. To use files elsewhere in the repository, such as modules shared between specs, list their directory under `allow` in the root. |
-| Root | `SPEC.md` has two sections with fixed names. `Scope`: a table headed `This spec`, `What`, with a `Covers` row and a `Leaves` row. `Modules`: a table headed `Module`, `About`, with a link to every other module. Another module can have its own `Scope`. |
+| Root | `SPEC.md` has two sections with fixed names. `Scope`: a list item that begins `Covers:` and one that begins `Leaves:`, each on one line. `Modules`: a table headed `Module`, `About`, with a link to every other module. Another module can have its own `Scope`. |
 | Words | No `should`, `may`, `optional` or `recommended` in a requirement. Decide it, leave it out, or make it an open question. |
 | Not in a spec | Progress or status of the work, who builds it or how, and secrets. |
 
@@ -90,7 +88,7 @@ Write a new row with its ID and with references in brackets, then run `spec-spec
 
 ## Reading a spec
 
-- **What applies.** Every requirement and scenario row must be met. The rows that apply to a module are its own and the root's.
+- **What applies.** Every requirement must be met. The rows that apply to a module are its own and the root's.
 - **Explanation.** Everything outside the requirements tables adds no requirements. Use it, like the description, to make a choice that the rows do not cover.
 - **Gaps.** Where the spec says nothing on a matter, use the module's Scope, or the root's if the module has none. If the matter is under `Covers`, ask the authors and build nothing for it. If it is under `Leaves`, decide. If it is under neither, decide and record what you decided, naming the module.
 - **Open questions.** Do what `Until decided` says. Do not build your own answer.
@@ -103,14 +101,14 @@ Write a new row with its ID and with references in brackets, then run `spec-spec
 
 1. Run `spec-spec check`, then `spec-spec show <KEY>` for the module you are working on. It prints everything that applies to the module: its own rows, the root's rows, its Scope, and the rows it references.
 2. Build what the rows require. Cite each row where you meet it: write its ID in a comment directly above the function or block that implements it, and in the name of each test that checks it.
-3. Write a test for each scenario, and for each requirement that a program can test.
+3. Write a test for each requirement that a program can test.
 4. Keep a record, by ID or module, of every decision the spec left to you and did not list under `Leaves`.
 5. Run `spec-spec coverage <your code and tests>`. It lists each row with the places that cite it, marks the rows that nothing cites, and fails on a citation of a row that is not in the spec.
 6. Finish with what you built, row by row, your records, and your questions for the authors.
 
 ## Judging an implementation against a spec
 
-1. Run `spec-spec coverage <the code and tests>`. The output is your list of work: each requirement and scenario, with the files and lines that cite it.
+1. Run `spec-spec coverage <the code and tests>`. The output is your list of work: each requirement, with the files and lines that cite it.
 2. For each row, read the row and the rows and terms it references (`spec-spec show <KEY>` prints them). Then read the code at each citation.
 3. Give each row one verdict: `met`, `not met` or `cannot tell`. Quote the evidence for it as a file and a line.
 4. A citation is a claim, not evidence. Judge what the code does, not what its comment says. Run the tests that cite the row if you can.
@@ -122,7 +120,7 @@ Write a new row with its ID and with references in brackets, then run `spec-spec
 1. Ask what the software is for, and write the root: the description, the Scope, and the terms that every module uses.
 2. Agree the areas, and make each a module: a file with a key, a title and a description. Keys are short and say what the area is: `PAY`, not `MOD3`.
 3. Take one module at a time, and one subject at a time within it. Give each subject a section. Write a row only for something the person has decided. Write anything undecided as an open question, and say what to do in the meantime.
-4. Write what must never happen as requirements too, next to the others on the same subject. Cover the edge cases with scenarios, in the same table as the requirements they test.
+4. Write what must never happen as requirements too, next to the others on the same subject. Cover each edge case with a requirement that gives a concrete case and its result, in the same table as the requirements it is a case of.
 5. Ask what a builder is free to choose, and write it under `Leaves`.
 6. Run `spec-spec format`, and finish with a list of the open questions.
 

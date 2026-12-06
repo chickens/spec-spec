@@ -42,10 +42,8 @@ Takes payment for an order. A wrong charge costs more than a slow one, so correc
 
 ## Scope
 
-| This spec | What |
-| --- | --- |
-| Covers | Which payments are accepted, what the customer is told, and what is stored |
-| Leaves | The payment provider's library, logging, and retries |
+- Covers: which payments are accepted, what the customer is told, and what is stored
+- Leaves: the payment provider's library, logging, and retries
 
 ## Charging
 
@@ -55,12 +53,12 @@ The customer pays by card. The payment provider makes the charge, and tells Shop
 | --- | --- | --- |
 | Charge | One attempt to take the total of an order from a card | <a id="PAY-charge"></a>PAY-charge |
 
-| ID | When | Requirement | Example of |
-| --- | --- | --- | --- |
-| <a id="PAY-charged-once"></a>PAY-charged-once | | An order is charged once, for its total ([CART-order-total]) | |
-| <a id="PAY-declined-unpaid"></a>PAY-declined-unpaid | | A charge that the card issuer declines leaves the order unpaid | |
-| <a id="PAY-no-card-numbers"></a>PAY-no-card-numbers | | A card number is never stored ([SHOP-no-card-data]) | |
-| <a id="PAY-double-payment"></a>PAY-double-payment | The customer pays for an unpaid order twice in one second | One charge is made | [PAY-charged-once] |
+| ID | Requirement |
+| --- | --- |
+| <a id="PAY-charged-once"></a>PAY-charged-once | An order is charged once, for its total ([CART-order-total]) |
+| <a id="PAY-declined-unpaid"></a>PAY-declined-unpaid | A charge that the card issuer declines leaves the order unpaid |
+| <a id="PAY-no-card-numbers"></a>PAY-no-card-numbers | A card number is never stored ([SHOP-no-card-data]) |
+| <a id="PAY-double-payment"></a>PAY-double-payment | When the customer pays for an unpaid order twice in one second, one charge is made ([PAY-charged-once]) |
 
 A double charge has to be found and refunded by hand. This is the reason for [PAY-charged-once].
 
@@ -77,10 +75,10 @@ A double charge has to be found and refunded by hand. This is the reason for [PA
 | --- | --- |
 | `references` | The modules whose rows this file uses, like imports. The CLI reports an error if the list does not match the references in the body. |
 | Description | The paragraph under the title. It says what the module is for. The builder uses it to make choices that the requirements do not cover. |
-| Scope | What the builder does when the spec does not answer a question. If the topic is under `Covers`, the builder asks the authors. If it is under `Leaves`, the builder decides. |
+| Scope | Two list items, `Covers:` and `Leaves:`. They say what the builder does when the spec does not answer a question. If the topic is under `Covers`, the builder asks the authors. If it is under `Leaves`, the builder decides. |
 | Sections | One `##` section for each subject, with a name you choose. The text, examples and other tables in it explain the requirements. They add none. |
-| Requirements | A table headed `ID`, `When`, `Requirement`, `Example of`. Each row is something that must be true, or something that must never happen. `When` gives the condition, and is empty if the row always applies. |
-| Scenarios | A requirement with `Example of` filled in is a scenario: a concrete test case. `When` gives the case, `Requirement` gives the result, and `Example of` references the requirements it tests. |
+| Requirements | A table headed `ID`, `Requirement`. Each row is one sentence: something that must be true, or something that must never happen. A row that applies only in some case gives the case in the sentence. |
+| Test cases | A requirement can be a concrete case, such as `PAY-double-payment`. It references the requirements it is a case of. |
 | Terms | A table headed `Term`, `Meaning`, `ID`. Each row gives a word a fixed meaning. |
 | Open questions | A table headed `ID`, `Question`, `Until decided`. Each row is a decision the authors have not made yet, and says what the builder does in the meantime. |
 

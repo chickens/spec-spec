@@ -48,7 +48,7 @@ Prints what a builder needs for one module: the module's own rows, the root's ro
 
 ### coverage
 
-Scans the given files and directories for IDs, and prints each requirement and scenario with the places that cite it:
+Scans the given files and directories for IDs, and prints each requirement with the places that cite it:
 
 ```text
 PAY-charged-once  An order is charged once, for its total

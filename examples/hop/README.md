@@ -30,9 +30,9 @@ The file names and the `manage/` subdirectory are a choice. The CLI treats every
 | Requirements for the whole product | `HOP-no-visitor-data` (privacy) and `HOP-container-image` (delivery) are in the root, so they apply to every module |
 | A narrow Scope and a wide one | `manage/api.md` covers almost everything. `manage/dashboard.md` leaves the visual design and the wording to the builder |
 | A choice left to the builder, with limits | `links.md` leaves slug generation to the builder, but `LINKS-generated-slug-length`, `LINKS-generated-slug-characters` and `LINKS-generated-slug-unguessable` constrain the result |
-| Requirements with a condition under `When` | The responses in `redirect.md` (such as `REDIRECT-active-302`), the error codes in `manage/api.md` (such as `API-slug-taken`), and the states in `links.md` (such as `LINKS-expired-state`) |
+| Requirements that apply in one case | The responses in `redirect.md` (such as `REDIRECT-active-302`), the error codes in `manage/api.md` (such as `API-slug-taken`), and the states in `links.md` (such as `LINKS-expired-state`) |
 | Requirements that forbid something | `LINKS-never-deleted` ("A link is never deleted") and `HOP-no-visitor-cookies`, each in the section for its subject |
-| Scenarios in the same table as the requirements they test | `API-duplicate-slug` under Error codes in `manage/api.md`, and `LIMIT-fourth-request-refused` in `rate-limit.md` |
+| Concrete cases in the same table as the requirements they are cases of | `API-duplicate-slug` under Error codes in `manage/api.md`, and `LIMIT-fourth-request-refused` in `rate-limit.md` |
 | Text and examples beside the requirements | The `429` response in `rate-limit.md`, and the error body under Errors in `manage/api.md` |
 | Reasons | The sentence after a table that ends "This is the reason for" and a reference. For example, Responses in `redirect.md` says why a redirect is a `302`, and Privacy in the root says why Hop stores nothing about visitors |
 | A reference to a term | `API-serves-contract` links to the term `API-contract` (the contract) |

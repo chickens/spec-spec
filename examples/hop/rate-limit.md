@@ -8,10 +8,8 @@ Caps how many requests one client can make to a protected surface in a period of
 
 ## Scope
 
-| This spec | What |
-| --- | --- |
-| Covers | When a request is refused, and what the responses carry |
-| Leaves | How requests are counted, within [LIMIT-upper-bound] and [LIMIT-lower-bound], and whether counts survive a restart |
+- Covers: when a request is refused, and what the responses carry
+- Leaves: how requests are counted, within [LIMIT-upper-bound] and [LIMIT-lower-bound], and whether counts survive a restart
 
 ## Terms
 
@@ -28,14 +26,14 @@ Caps how many requests one client can make to a protected surface in a period of
 
 The limiter keeps a count for each client. Once the count reaches `limit`, it refuses that client's requests until enough earlier requests are more than `window` seconds old.
 
-| ID | When | Requirement | Example of |
-| --- | --- | --- | --- |
-| <a id="LIMIT-counts-per-client"></a>LIMIT-counts-per-client | | For each client, the limiter counts the requests that client has made to the protected surface in the last `window` seconds | |
-| <a id="LIMIT-refuse-at-limit"></a>LIMIT-refuse-at-limit | | A request that arrives when its client's count has reached `limit` is refused with the status `429` | |
-| <a id="LIMIT-retry-after"></a>LIMIT-retry-after | | A refused request carries a `Retry-After` header that gives, in whole seconds, how long it will be before a request from that client would be accepted | |
-| <a id="LIMIT-refused-not-counted"></a>LIMIT-refused-not-counted | | The limiter never counts a request that it refused | |
-| <a id="LIMIT-fourth-request-refused"></a>LIMIT-fourth-request-refused | `limit` is 3, `window` is 60, and a client makes four requests within one second | The first three are accepted, and the fourth is answered `429` with a `Retry-After` between 1 and 60 | [LIMIT-refuse-at-limit], [LIMIT-retry-after] |
-| <a id="LIMIT-refused-not-counted-case"></a>LIMIT-refused-not-counted-case | `limit` is 3, `window` is 60, and a client makes four requests within one second, then a fifth 60 seconds after its first | The fifth request is accepted | [LIMIT-counts-per-client], [LIMIT-refused-not-counted] |
+| ID | Requirement |
+| --- | --- |
+| <a id="LIMIT-counts-per-client"></a>LIMIT-counts-per-client | For each client, the limiter counts the requests that client has made to the protected surface in the last `window` seconds |
+| <a id="LIMIT-refuse-at-limit"></a>LIMIT-refuse-at-limit | A request that arrives when its client's count has reached `limit` is refused with the status `429` |
+| <a id="LIMIT-retry-after"></a>LIMIT-retry-after | A refused request carries a `Retry-After` header that gives, in whole seconds, how long it will be before a request from that client would be accepted |
+| <a id="LIMIT-refused-not-counted"></a>LIMIT-refused-not-counted | The limiter never counts a request that it refused |
+| <a id="LIMIT-fourth-request-refused"></a>LIMIT-fourth-request-refused | When `limit` is 3 and `window` is 60, and a client makes four requests in one second, the fourth is answered `429` with a `Retry-After` between 1 and 60 ([LIMIT-refuse-at-limit], [LIMIT-retry-after]) |
+| <a id="LIMIT-refused-not-counted-case"></a>LIMIT-refused-not-counted-case | When `limit` is 3 and `window` is 60, and a client makes four requests in one second and a fifth 60 seconds after the first, the fifth is accepted ([LIMIT-refused-not-counted]) |
 
 A refused request is answered like this:
 
@@ -48,11 +46,11 @@ Retry-After: 30
 
 A limiter can count every request exactly, or estimate the count to save memory. These rows give the error an estimate can have.
 
-| ID | When | Requirement | Example of |
-| --- | --- | --- | --- |
-| <a id="LIMIT-upper-bound"></a>LIMIT-upper-bound | | No client is allowed more than 1.1 times `limit` requests in any period of `window` seconds | |
-| <a id="LIMIT-lower-bound"></a>LIMIT-lower-bound | | No client is refused while its true count is below 0.9 times `limit` | |
-| <a id="LIMIT-forget-clients"></a>LIMIT-forget-clients | | What the limiter knows about a client is discarded no later than two windows after that client's last request | |
+| ID | Requirement |
+| --- | --- |
+| <a id="LIMIT-upper-bound"></a>LIMIT-upper-bound | No client is allowed more than 1.1 times `limit` requests in any period of `window` seconds |
+| <a id="LIMIT-lower-bound"></a>LIMIT-lower-bound | No client is refused while its true count is below 0.9 times `limit` |
+| <a id="LIMIT-forget-clients"></a>LIMIT-forget-clients | What the limiter knows about a client is discarded no later than two windows after that client's last request |
 
 An approximate count can be kept in memory, which is cheap. This is the reason for [LIMIT-upper-bound] and [LIMIT-lower-bound].
 
@@ -66,20 +64,19 @@ RateLimit-Remaining: 1
 RateLimit-Reset: 42
 ```
 
-| ID | When | Requirement | Example of |
-| --- | --- | --- | --- |
-| <a id="LIMIT-remaining-header"></a>LIMIT-remaining-header | `headers` is on | Every response, accepted or refused, carries `RateLimit-Remaining`, the requests the client has left in the window | |
-| <a id="LIMIT-reset-header"></a>LIMIT-reset-header | `headers` is on | Every response, accepted or refused, carries `RateLimit-Reset`, the seconds until the count next falls | |
+| ID | Requirement |
+| --- | --- |
+| <a id="LIMIT-remaining-header"></a>LIMIT-remaining-header | When `headers` is on, every response, accepted or refused, carries `RateLimit-Remaining`, the requests the client has left in the window |
+| <a id="LIMIT-reset-header"></a>LIMIT-reset-header | When `headers` is on, every response, accepted or refused, carries `RateLimit-Reset`, the seconds until the count next falls |
 
 ## Failure
 
-| ID | When | Requirement | Example of |
-| --- | --- | --- | --- |
-| <a id="LIMIT-fail-open"></a>LIMIT-fail-open | The limiter itself fails | Requests are let through and the failure is logged | |
+| ID | Requirement |
+| --- | --- |
+| <a id="LIMIT-fail-open"></a>LIMIT-fail-open | When the limiter itself fails, requests are let through and the failure is logged |
 
 When the limiter fails, letting requests through does less harm than refusing them all. This is the reason for [LIMIT-fail-open].
 
-[LIMIT-counts-per-client]: #LIMIT-counts-per-client
 [LIMIT-fail-open]: #LIMIT-fail-open
 [LIMIT-lower-bound]: #LIMIT-lower-bound
 [LIMIT-refuse-at-limit]: #LIMIT-refuse-at-limit

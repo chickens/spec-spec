@@ -83,10 +83,10 @@ function main(argv: string[]): number {
       if (rest.length === 0) throw new UsageError("coverage needs at least one file or directory to scan");
       const spec = loadSpec(findRoot("."));
       const result = coverage(spec, rest);
-      // The map: each requirement and scenario, with the places that cite it.
+      // The map: each requirement, with the places that cite it.
       for (const module of spec.modules) {
         for (const row of module.rows) {
-          if (row.kind !== "requirement" && row.kind !== "scenario") continue;
+          if (row.kind !== "requirement") continue;
           write(`${row.id}  ${statement(row)}`);
           const places = result.citations.filter((citation) => citation.id === row.id);
           for (const place of places) write(`  ${show(place.file)}:${place.line}`);
