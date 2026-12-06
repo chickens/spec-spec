@@ -1,42 +1,68 @@
 # spec-spec CLI
 
-The command-line tool for the [Spec Spec](../../README.md), a standard for writing the specifications that software factories build from. It checks a spec against the standard, writes the parts that follow mechanically from the rest, shows what binds a module, traces rows to the code that cites them, and compares a spec with an earlier revision.
+The command-line tool for the [Spec Spec](../../README.md), a format for software specifications that AI agents build from.
 
-It supports version 0.1 of the standard. It is not on npm: install it from a [release](../../README.md#release-files), as one executable file or as an npm package.
+The CLI supports version 0.1 of the standard. It is not on npm. Install it from a [release](../../README.md#release-files), either as a single executable or as an npm package.
 
 ## Commands
 
 ```sh
-spec-spec check [dir]          # report where the spec breaks the standard
-spec-spec fix [dir]            # number new rows, write anchors, links and references, then check
-spec-spec outline [dir]        # show the module tree and the open questions
-spec-spec show <KEY> [dir]     # print everything that binds one module
-spec-spec coverage <path>...   # find where code and tests cite rows, and the rows nothing cites
-spec-spec diff <ref> [dir]     # compare the spec with a git revision, row by row
-spec-spec closure <KEY> [dir]  # list the files to read for work on one module
-spec-spec compile <out> [dir]  # write the whole spec into <out> as one Markdown file, with its exhibits
+spec-spec check [dir]          # validate the spec
+spec-spec fix [dir]            # assign IDs to new rows, generate anchors and links, then validate
+spec-spec outline [dir]        # print the module tree and the open questions
+spec-spec show <KEY> [dir]     # print every requirement that applies to one module
+spec-spec closure <KEY> [dir]  # list the files needed to work on one module
+spec-spec coverage <path>...   # list the IDs that the code and tests cite, and the ones they do not
+spec-spec diff <ref> [dir]     # list the rows that changed since a git revision
+spec-spec compile <out> [dir]  # write the whole spec into <out> as one Markdown file, plus its exhibits
 spec-spec export [dir]         # print the whole spec as JSON
 ```
 
-`dir` is the directory that holds the spec's root `SPEC.md`. Without it, the CLI looks in the current directory, then in `./spec`, then in the directories above.
+`dir` is the directory that contains the root `SPEC.md`. If you omit it, the CLI looks in the current directory, then in `./spec`, then in each parent directory.
 
-`check` prints one line for each failure, naming the file, the line and the row of the standard that is broken:
+Exit codes: 0 on success, 1 if the command found a problem in the spec, 2 if it could not run.
+
+### check
+
+Prints one line per error. Each line has the file, the line number, a message and the ID of the requirement in the standard that the spec breaks:
 
 ```text
 pay/SPEC.md:18: [SHIP-404] leads nowhere: SHIP declares no such ID [FORM-061]
 ```
 
-The exit status is 0 if the spec conforms, 1 if it does not, and 2 if it could not be read.
+Some requirements of the standard need human judgement, for example that no fact is stated twice. The CLI does not check these.
 
-`fix` is the only command that changes files. It gives an ID to each row whose ID cell is `?`, adds the anchor to each row, rewrites the link definitions at the end of each file to match the references in its body, sets `references` in the front matter, and writes How to read this spec in the root. It never changes the words of a row, or an ID that a row already has. So an author writes `?` and `[CART-004]`, and `fix` does the rest.
+### fix
 
-`show` prints one module's own rows, the rows of the modules above it, the Scope that applies, and the text of each row it references: everything a builder needs for that module, in one piece.
+The only command that changes spec files. It:
 
-`coverage` scans the files and directories it is given for IDs. It lists the rows in force that nothing cites, and exits 1 if anything cites a row that is retired, missing, or in a module that is not in force. It runs from inside the repository and finds the spec itself.
+- assigns an ID to each row whose ID cell is `?`
+- adds the `<a id>` anchor to each row
+- regenerates the link definitions at the end of each file
+- sets `references` in the front matter
+- writes the `How to read this spec` section in the root module
 
-`diff` reads the spec as it was at a git revision and lists the rows added, removed and reworded since. It exits 1 if a row was removed and its ID is not in `retired`.
+It never changes the text of a row or an existing ID. It runs `check` when it finishes.
 
-Some rows of the standard call for judgement, such as whether a fact is stated twice. The CLI does not decide these, so a clean result does not show that they are met.
+### show
+
+Prints what a builder needs for one module: the module's own rows, the rows of its parent modules, the Scope that applies, and the text of each row it references.
+
+### closure
+
+Lists the files to read for one module: its `SPEC.md`, the modules it references, the parents of all of those, and the exhibits they link to.
+
+### coverage
+
+Scans the given files and directories for IDs. It lists the rows that nothing cites. It exits 1 if a file cites a row that does not exist, is retired, or is in a draft or retired module. Run it from inside the repository; it finds the spec itself.
+
+### diff
+
+Compares the spec with the same spec at a git revision. It lists the rows that were added, removed or reworded. It exits 1 if a row was removed and its ID was not added to `retired`.
+
+### compile
+
+Writes the whole spec into one file, `<out>/SPEC.md`, and copies the exhibits next to it. References become links within that file. It refuses to run if `check` reports errors.
 
 ## As a library
 
@@ -47,24 +73,24 @@ const spec = loadSpec("spec");
 for (const report of spec.reports) {
   console.log(`${report.file}:${report.line} ${report.message} [${report.rule}]`);
 }
-const data = exportSpec(spec); // modules and their rows, as plain data
+const data = exportSpec(spec); // the modules and their rows as plain objects
 ```
 
-## Working on it
+## Development
 
-The package runs from its TypeScript source on Node 22.18 or later, with no build step.
+Node 22.18 or later runs the TypeScript source directly. There is no build step during development.
 
 ```sh
-npm install                                    # at the top of the repository
-npm test                                       # the tests, including a check of both specs in the repository
+npm install                                    # run at the top of the repository
+npm test                                       # run the tests, which also validate both specs in the repository
 npm run typecheck
-node packages/spec-spec/src/cli.ts check spec  # run the command from source
-npm run build                                  # compile to dist/, which is what a published package runs
+node packages/spec-spec/src/cli.ts check spec  # run the CLI from source
+npm run build                                  # compile to dist/ for the npm package
 ```
 
 ## Releasing
 
-A release is built by [GitHub Actions](../../.github/workflows/release.yml) when a version tag is pushed:
+[GitHub Actions](../../.github/workflows/release.yml) builds and publishes a release when you push a version tag:
 
 ```sh
 npm version 0.2.0 --workspace packages/spec-spec --no-git-tag-version   # set the version
@@ -72,8 +98,8 @@ git commit -am "Version 0.2.0" && git tag v0.2.0
 git push origin main v0.2.0
 ```
 
-The workflow runs the tests, checks that the tag is the version in `package.json`, builds the executable on each platform and tries it, and publishes the release with every file attached. Run by hand from the Actions tab, it builds everything and publishes nothing.
+The workflow runs the tests, checks that the tag matches the version in `package.json`, builds and runs the executable on each platform, and publishes the release. If you start the workflow manually from the Actions tab, it builds everything but does not publish.
 
 ```sh
-npm run binary --workspace packages/spec-spec   # build the executable for this machine, in build/
+npm run binary --workspace packages/spec-spec   # build the executable for this machine into build/
 ```
