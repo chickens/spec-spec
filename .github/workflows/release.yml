@@ -36,7 +36,10 @@ jobs:
         run: mkdir out && npm pack --workspace packages/spec-spec --pack-destination "$PWD/out"
       - name: Pack the standard
         run: |
-          tar -czf out/spec-spec-standard.tar.gz --transform 's,^,spec-spec-standard/,' spec GUIDE.md CHEATSHEET.md LICENSE
+          node packages/spec-spec/src/cli.ts compile standard/spec-spec-standard spec
+          cp -R spec standard/spec-spec-standard/source
+          cp GUIDE.md CHEATSHEET.md LICENSE standard/spec-spec-standard/
+          tar -czf out/spec-spec-standard.tar.gz -C standard spec-spec-standard
           cp GUIDE.md CHEATSHEET.md packages/spec-spec/install.sh out/
       - uses: actions/upload-artifact@v4
         with:

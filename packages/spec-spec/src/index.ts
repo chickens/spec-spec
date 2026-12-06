@@ -1,6 +1,7 @@
 /** The library behind the `spec-spec` command. */
 export {
   closure,
+  compileSpec,
   coverage,
   diffSpecs,
   exportSpec,

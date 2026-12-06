@@ -147,5 +147,6 @@ spec-spec show PAY       # everything that binds one module
 spec-spec closure PAY    # the files to read for work on one module
 spec-spec coverage src   # where code and tests cite rows, and the rows nothing cites
 spec-spec diff main      # what changed since a git revision, row by row
+spec-spec compile out    # the whole spec as one Markdown file, with its exhibits
 spec-spec export         # the whole spec as JSON
 ```

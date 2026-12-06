@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import { closure, coverage, diffSpecs, exportSpec, findRoot, fixSpec, loadSpec, outline, show as showModule, SpecError, SUPPORTED_VERSIONS } from "./spec.ts";
+import { closure, compileSpec, coverage, diffSpecs, exportSpec, findRoot, fixSpec, loadSpec, outline, show as showModule, SpecError, SUPPORTED_VERSIONS } from "./spec.ts";
 import type { Spec } from "./spec.ts";
 
 const USAGE = `spec-spec: read and check specs written to the Spec Spec
@@ -20,6 +20,8 @@ Usage:
   spec-spec coverage <path>...   Find where code and tests cite rows, and the
                                  rows that nothing cites
   spec-spec diff <ref> [dir]     Compare the spec with a git revision, row by row
+  spec-spec compile <out> [dir]  Write the whole spec into the directory <out> as
+                                 one Markdown file, with its exhibits beside it
   spec-spec export [dir]         Print the whole spec as JSON
 
   dir is the directory of the spec's root module. Without it, spec-spec looks
@@ -128,6 +130,13 @@ function main(argv: string[]): number {
       for (const change of failures) write(`${change.failure} [FORM-056]`);
       write(`${changes.length} ${changes.length === 1 ? "change" : "changes"} since ${rest[0]}`);
       return failures.length > 0 ? 1 : 0;
+    }
+    case "compile": {
+      if (!rest[0]) throw new UsageError("compile needs a directory to write to");
+      const spec = loadSpec(root(1));
+      const others = compileSpec(spec, rest[0]).length - 1;
+      write(`compiled ${spec.modules.length} modules into ${join(rest[0], "SPEC.md")}${others > 0 ? ", with their exhibits beside it" : ""}`);
+      return 0;
     }
     case "export":
       write(JSON.stringify(exportSpec(loadSpec(root(0))), null, 2));

@@ -14,6 +14,7 @@ spec-spec show <KEY> [dir]     # print everything that binds one module
 spec-spec coverage <path>...   # find where code and tests cite rows, and the rows nothing cites
 spec-spec diff <ref> [dir]     # compare the spec with a git revision, row by row
 spec-spec closure <KEY> [dir]  # list the files to read for work on one module
+spec-spec compile <out> [dir]  # write the whole spec into <out> as one Markdown file, with its exhibits
 spec-spec export [dir]         # print the whole spec as JSON
 ```
 

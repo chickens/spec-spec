@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
-import { closure, coverage, diffSpecs, exportSpec, findRoot, fixSpec, howToRead, loadSpec, outline, show, SpecError } from "../src/index.ts";
+import { closure, compileSpec, coverage, diffSpecs, exportSpec, findRoot, fixSpec, howToRead, loadSpec, outline, show, SpecError } from "../src/index.ts";
 
 const REPOSITORY = resolve(import.meta.dirname, "../../..");
 const CLI = resolve(import.meta.dirname, "../src/cli.ts");
@@ -374,6 +374,33 @@ test("a key can be a word of up to twelve letters", () => {
   const files = Object.fromEntries(Object.entries(FILES).map(([path, text]) => [path, text.replaceAll("SHIP", "SHIPPINGDEPT")]));
   assert.deepEqual(loadSpec(write(files)).reports, []);
   assert.ok(broken("ship/SPEC.md", (t) => t.replaceAll("SHIP", "SHIPPINGDEPTS")).includes("FORM-011"));
+});
+
+test("a spec compiles into one file in which every reference leads to an anchor", () => {
+  for (const root of ["spec", "examples/hop"]) {
+    const spec = loadSpec(join(REPOSITORY, root));
+    const out = mkdtempSync(join(tmpdir(), "spec-spec-"));
+    const [file, ...others] = compileSpec(spec, out);
+    const text = readFileSync(file!, "utf8");
+    const anchors = new Set([...text.matchAll(/<a id="([^"]+)"><\/a>/g)].map((match) => match[1]));
+    const definitions = new Map([...text.matchAll(/^\[([^\]]+)\]: (\S+)$/gm)].map((match) => [match[1]!, match[2]!]));
+    for (const module of spec.modules) {
+      assert.ok(anchors.has(module.key), `${module.key} has an anchor`);
+      for (const row of module.rows) assert.ok(anchors.has(row.id), `${row.id} has an anchor`);
+      for (const { label } of module.uses) assert.equal(definitions.get(label), `#${label}`);
+    }
+    assert.ok(others.length > 0);
+    for (const match of text.matchAll(/\]\(([^)#\s:]+)\)/g)) assert.ok(existsSync(join(out, match[1]!)), `${match[1]} was copied`);
+    assert.equal(text, readFileSync(compileSpec(spec, out)[0]!, "utf8"));
+  }
+});
+
+test("a spec is not compiled into itself, over a module, or with failures", () => {
+  const root = write(FILES);
+  assert.throws(() => compileSpec(loadSpec(root), join(root, "out")), SpecError);
+  assert.throws(() => compileSpec(loadSpec(root), write(FILES)), SpecError);
+  const broken = write({ ...FILES, "ship/SPEC.md": SHIP.replace('<a id="SHIP-001"></a>', "") });
+  assert.throws(() => compileSpec(loadSpec(broken), mkdtempSync(join(tmpdir(), "spec-spec-"))), SpecError);
 });
 
 // -- the command -------------------------------------------------------------------------

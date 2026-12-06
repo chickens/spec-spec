@@ -117,6 +117,7 @@ spec-spec show PAY       # everything that binds one module: hand this to an age
 spec-spec closure PAY    # the files to read for work on one module
 spec-spec coverage src   # where code and tests cite rows, and the rows nothing cites
 spec-spec diff main      # what changed since a git revision, row by row
+spec-spec compile out    # the whole spec as one Markdown file, with its exhibits
 spec-spec export         # the whole spec as JSON
 ```
 
@@ -146,7 +147,7 @@ npm test
 | --- | --- |
 | `spec-spec-darwin-arm64.tar.gz`, `-darwin-x64`, `-linux-x64`, `-linux-arm64`, `spec-spec-windows-x64.zip` | The spec-spec CLI as one executable file |
 | `spec-spec-<version>.tgz` | The CLI as an npm package, for Node 22.18 or later: `npm install --global ./spec-spec-<version>.tgz` |
-| `spec-spec-standard.tar.gz` | The standard, the guide and the cheat sheet |
+| `spec-spec-standard.tar.gz` | The standard compiled into one file, `SPEC.md`, with its modules under `source/`, the guide and the cheat sheet |
 | `GUIDE.md`, `CHEATSHEET.md` | The guide and the cheat sheet, to copy into a project |
 | `install.sh` | Installs the executable for this machine into `~/.local/bin` |
 | `SHA256SUMS` | The checksum of every file above |

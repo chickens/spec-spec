@@ -4,7 +4,7 @@
  * Every report names the row of the standard that was broken.
  */
 
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { parse as parseYaml } from "yaml";
 
@@ -788,6 +788,84 @@ export function diffSpecs(before: Spec, after: Spec): Change[] {
     }
   }
   return changes;
+}
+
+/**
+ * Writes the whole spec into the directory `out` as one Markdown file, `SPEC.md`, with the
+ * exhibits beside it at the paths they have in the spec. Each module keeps its text; its
+ * title gains an anchor named by its key, and every reference becomes a link within the file.
+ * Returns the files written, the Markdown file first.
+ */
+export function compileSpec(spec: Spec, out: string): string[] {
+  if (spec.reports.length > 0) throw new SpecError("the spec breaks the standard, so it is not compiled: run spec-spec check");
+  const root = resolve(spec.root);
+  const target = resolve(out);
+  if (target === root || target.startsWith(root + sep)) throw new SpecError("the compiled spec cannot be written inside the spec");
+  const file = join(target, "SPEC.md");
+  if (existsSync(file) && readText(file).startsWith("---")) throw new SpecError(`${file} is a module of a spec, and is not overwritten`);
+
+  const path = (to: string) => relative(root, to).split(sep).join("/");
+  const inside = (to: string) => {
+    const at = path(to);
+    if (at.startsWith("..")) throw new SpecError(`${to} is outside the spec, so it cannot be compiled with it`);
+    return at;
+  };
+  const copies = new Map<string, string>(); // from a file or directory of the spec, to its place in `out`
+  const labels = new Map<string, string>();
+  const body: string[] = [`<!-- Compiled by spec-spec from ${count(spec.modules.length, "module")}. Change the modules, not this file. -->`];
+
+  for (const module of spec.modules) {
+    const exhibits = join(module.dir, "exhibits");
+    if (existsSync(exhibits)) copies.set(exhibits, join(target, inside(exhibits)));
+    const link = (to: string) => {
+      const [name, fragment] = to.split("#");
+      if (!name || /^[a-z][a-z0-9+.-]*:/i.test(name)) return to;
+      const from = resolve(module.dir, name);
+      copies.set(from, join(target, inside(from)));
+      return path(from) + (fragment === undefined ? "" : `#${fragment}`);
+    };
+    for (const [label, definition] of module.definitions) {
+      labels.set(label, ID.test(label) || KEY.test(label) ? `#${label}` : link(definition.target));
+    }
+
+    const lines = module.lines.slice(frontMatter(module.lines.join("\n")).end + 1);
+    const text: string[] = [];
+    let inFence = false;
+    let titled = false;
+    for (const line of lines) {
+      if (/^\s*(```|~~~)/.test(line)) inFence = !inFence;
+      if (inFence || /^\s*(```|~~~)/.test(line)) {
+        text.push(line);
+      } else if (DEFINITION.test(line)) {
+        continue;
+      } else if (!titled && line.startsWith("# ")) {
+        titled = true;
+        const notes = [`Module \`${module.key}\``, `\`${path(module.file)}\``];
+        if (module.parent) notes.push(`part of [${module.parent.key}]`);
+        if (module.status !== "active") notes.push(`status: ${module.status}`);
+        else if (!module.inForce) notes.push("not in force");
+        text.push(`# <a id="${module.key}"></a>${line.slice(2)}`, "", notes.join(" · "));
+        if (module.parent) labels.set(module.parent.key, `#${module.parent.key}`);
+      } else {
+        text.push(line.replace(/\]\(([^)\s]+)\)/g, (_, to: string) => `](${link(to)})`));
+      }
+    }
+    while (text.length > 0 && text[text.length - 1]!.trim() === "") text.pop();
+    while (text.length > 0 && text[0]!.trim() === "") text.shift();
+    body.push("", ...(module === spec.modules[0] ? [] : ["---", ""]), ...text);
+  }
+
+  const definitions = [...labels].sort(([a], [b]) => (a < b ? -1 : 1)).map(([label, to]) => `[${label}]: ${to}`);
+  mkdirSync(target, { recursive: true });
+  writeFileSync(file, [...body, "", ...definitions, ""].join("\n"));
+  const written = [file];
+  for (const [from, to] of [...copies].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    if ([...copies.keys()].some((other) => from.startsWith(other + sep))) continue; // copied with its directory
+    mkdirSync(dirname(to), { recursive: true });
+    cpSync(from, to, { recursive: true });
+    written.push(to);
+  }
+  return written;
 }
 
 /** The whole spec as plain data. */
