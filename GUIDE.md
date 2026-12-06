@@ -4,7 +4,7 @@ This is a one-page summary of the [Spec Spec](spec/SPEC.md), version 0.1. Read i
 
 ## The format
 
-A spec is a folder of Markdown files. `SPEC.md` at the top of the folder is the root: its rows apply to every module, and its Modules table lists the other modules. Each module is one file, and covers one area of the software. A Markdown file that the table does not list is not part of the spec. File names and subdirectories are free. By convention, other files that a module needs (images, schemas, data) go in `assets/`.
+A spec is a folder of Markdown files. `SPEC.md` at the top of the folder is the index: it says what the software is for and lists the modules in a table. It holds no requirements. Each module is one file, and covers one area of the software. All modules have the same form, and a Markdown file that the index does not list is not part of the spec. File names and subdirectories are free. By convention, other files that a module needs (images, schemas, data) go in `assets/`.
 
 A module is arranged by subject. This is a complete module, `payments.md`:
 
@@ -64,7 +64,7 @@ Your card was declined
 
 [CART-order-total]: cart.md#CART-order-total
 [PAY-charged-once]: #PAY-charged-once
-[SHOP-no-card-data]: SPEC.md#SHOP-no-card-data
+[SHOP-no-card-data]: shop.md#SHOP-no-card-data
 ````
 
 | Part | How to write it |
@@ -83,7 +83,8 @@ Your card was declined
 | Link definitions | They work like imports. A file can reference a row of another module only if it has a link definition for that row, which gives the relative path of the file that declares it: `[CART-order-total]: cart.md#CART-order-total`. `spec-spec format` writes them. |
 | Paths | Link only to files inside the spec folder. Never link to the code that implements the spec: the CLI fails it. To use files elsewhere in the repository, such as modules shared between specs, list their directory under `allow` in `.spec-config.json`. |
 | Config file | `.spec-config.json` at the top of the spec folder is optional. It is a JSON object with three members, all optional: `spec-spec`, the version of the standard that the spec follows, such as `"0.1"`; `allow`, a list of directories outside the spec folder that the spec can link to; and `max-cell-length`, which replaces the limit of 300 characters. Do not add or change it unless the person asks. |
-| Root | `SPEC.md` has two sections with fixed names. `Scope`: a section `### Covers` and a section `### Leaves`, each usually a short list. `Modules`: a table headed `Module`, `About`, with a link to every other module. Another module can have its own `Scope`. |
+| Scope | Every module has a `## Scope` section, with a section `### Covers` and a section `### Leaves`, each usually a short list. |
+| Index | `SPEC.md` has a `#` title, a description of what the software is for, and one table headed `Module`, `About`, with a link to every module. It declares no IDs. Put requirements for the whole product in a module of their own, and reference them from the modules that rely on them. |
 | Words | No `should`, `may`, `optional` or `recommended` in a requirement. Decide it, leave it out, or make it an open question. |
 | Not in a spec | Progress or status of the work, who builds it or how, and secrets. |
 
@@ -91,9 +92,9 @@ Write a new row with its ID and with references in brackets, then run `spec-spec
 
 ## Reading a spec
 
-- **What applies.** Every requirement must be met. The rows that apply to a module are its own and the root's.
+- **What applies.** Every requirement of every module must be met. To work on one module, read its own rows and the rows it references.
 - **Explanation.** Everything outside the requirements tables adds no requirements. Use it, like the description, to make a choice that the rows do not cover.
-- **Gaps.** Where the spec says nothing on a matter, use the module's Scope, or the root's if the module has none. If the matter is under `Covers`, ask the authors and build nothing for it. If it is under `Leaves`, decide. If it is under neither, decide and record what you decided, naming the module.
+- **Gaps.** Where the spec says nothing on a matter, use the module's Scope. If the matter is under `Covers`, ask the authors and build nothing for it. If it is under `Leaves`, decide. If it is under neither, decide and record what you decided, naming the module.
 - **Open questions.** Do what `Until decided` says. Do not build your own answer.
 - **Existing software.** Keep existing behaviour that the spec does not cover.
 - **Conflicts.** Rows have no order of precedence. If two rows cannot both be met, report both IDs and build nothing that depends on either.
@@ -102,7 +103,7 @@ Write a new row with its ID and with references in brackets, then run `spec-spec
 
 ## Building from a spec
 
-1. Run `spec-spec check`, then `spec-spec show <KEY>` for the module you are working on. It prints everything that applies to the module: its own rows, the root's rows, its Scope, and the rows it references.
+1. Run `spec-spec check`, then `spec-spec show <KEY>` for the module you are working on. It prints what you need for the module: the modules it uses, its Scope, its own rows, and the rows it references.
 2. Build what the rows require. Cite each row where you meet it: write its ID in a comment directly above the function or block that implements it, and in the name of each test that checks it.
 3. Write a test for each requirement that a program can test.
 4. Keep a record, by ID or module, of every decision the spec left to you and did not list under `Leaves`.
@@ -120,8 +121,8 @@ Write a new row with its ID and with references in brackets, then run `spec-spec
 
 ## Writing a spec with someone
 
-1. Ask what the software is for, and write the root: the description, the Scope, and the terms that every module uses.
-2. Agree the areas, and make each a module: a file with a title and a description, listed in the root's Modules table, and a key for its IDs. Keys are short and say what the area is: `PAY`, not `MOD3`.
+1. Ask what the software is for, and write the index: the title and the description. Put the terms that every module uses, and the requirements for the whole product, in a module of their own.
+2. Agree the areas, and make each a module: a file with a title and a description, a Scope, a row in the index, and a key for its IDs. Keys are short and say what the area is: `PAY`, not `MOD3`.
 3. Take one module at a time, and one subject at a time within it. Give each subject a section. Write a row only for something the person has decided. Write anything undecided as an open question, and say what to do in the meantime.
 4. Write what must never happen as requirements too, next to the others on the same subject. Cover each edge case with a requirement that gives a concrete case and its result, in the same table as the requirements it is a case of.
 5. Ask what a builder is free to choose, and write it under `Leaves`.

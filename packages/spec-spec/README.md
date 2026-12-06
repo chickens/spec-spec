@@ -14,7 +14,7 @@ spec-spec coverage <path>...   # list each row with the places in the code and t
 spec-spec build <out> [dir]    # write the whole spec into <out> as one Markdown file, plus the files it links to
 ```
 
-`dir` is the spec folder: the directory that contains the root, `SPEC.md`. If you omit it, the CLI looks in the current directory, then in `./spec`, then in each parent directory.
+`dir` is the spec folder: the directory that contains the index, `SPEC.md`. If you omit it, the CLI looks in the current directory, then in `./spec`, then in each parent directory.
 
 Exit codes: 0 on success, 1 if the command found a problem in the spec, 2 if it could not run.
 
@@ -55,7 +55,7 @@ It never changes the text of a row or an existing ID. It runs `check` when it fi
 
 ### show
 
-Prints what a builder needs for one module: the other modules it uses, the Scope that applies, the module's own rows, the root's rows, and the text of each row it references.
+Prints what a builder needs for one module: the other modules it uses, its Scope, its own rows, and the text of each row it references.
 
 ### coverage
 

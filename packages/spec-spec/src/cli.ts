@@ -18,7 +18,7 @@ Usage:
   spec-spec build <out> [dir]    Write the whole spec into the directory <out> as
                                  one Markdown file, with the files it links to
 
-  dir is the spec folder, which holds the root module, SPEC.md. Without it,
+  dir is the spec folder, which holds the index, SPEC.md. Without it,
   spec-spec looks in the current directory, then in ./spec, then in the
   directories above.
 

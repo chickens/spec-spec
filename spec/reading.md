@@ -2,6 +2,20 @@
 
 How a builder reads a spec: what must be met, what to do where the spec says nothing, and what to do about open questions and conflicts. The rules exist so that every builder reads a spec the same way, and so that no builder fills a gap with a guess without saying so.
 
+## Scope
+
+### Covers
+
+- What must be met
+- What a builder does where the spec is silent
+- Open questions, conflicts and changes to the spec
+
+### Leaves
+
+- How a builder builds the software
+- The tools and models that a builder uses
+- Where a builder keeps its records and reports
+
 ## Terms
 
 | Term | Meaning | ID |
@@ -15,7 +29,6 @@ How a builder reads a spec: what must be met, what to do where the spec says not
 | ID | Requirement |
 | --- | --- |
 | <a id="READ-requirements-met"></a>READ-requirements-met | Every requirement of the spec must be met |
-| <a id="READ-root-applies"></a>READ-root-applies | The requirements and terms of the root apply to every module of the spec |
 | <a id="READ-description-guides"></a>READ-description-guides | Where the rows leave a choice, the builder takes the option that best fits the description of the module |
 | <a id="READ-term-meaning"></a>READ-term-meaning | A term means what its row says in the module that defines it, and wherever another module references the row |
 | <a id="READ-asset-met"></a>READ-asset-met | An asset must be met as far as the requirement that links to it says, and no further |
@@ -26,7 +39,6 @@ How a builder reads a spec: what must be met, what to do where the spec says not
 
 | ID | Requirement |
 | --- | --- |
-| <a id="READ-root-scope"></a>READ-root-scope | A module without a Scope section has the Scope of the root |
 | <a id="READ-covered-ask"></a>READ-covered-ask | Where the spec is silent on a matter that Scope lists under Covers, the builder asks the authors and builds nothing for it |
 | <a id="READ-left-decide"></a>READ-left-decide | Where the spec is silent on a matter that Scope lists under Leaves, the builder decides |
 | <a id="READ-unlisted-decide-record"></a>READ-unlisted-decide-record | Where the spec is silent on a matter that Scope lists under neither, the builder decides and makes a record of the decision |

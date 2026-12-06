@@ -129,7 +129,7 @@ Content-Type: application/problem+json
 [API-problem]: #API-problem
 [API-refused-creates-nothing]: #API-refused-creates-nothing
 [API-slug-taken]: #API-slug-taken
-[HOP-reverse-proxy]: ../SPEC.md#HOP-reverse-proxy
+[HOP-reverse-proxy]: ../product.md#HOP-reverse-proxy
 [LIMIT-client]: ../rate-limit.md#LIMIT-client
 [LIMIT-limit]: ../rate-limit.md#LIMIT-limit
 [LIMIT-window]: ../rate-limit.md#LIMIT-window

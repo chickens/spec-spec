@@ -49,7 +49,7 @@ Members open the dashboard only a few times a month, so nobody can be expected t
 
 [DASHBOARD-create-form-fields]: #DASHBOARD-create-form-fields
 [DASHBOARD-first-link-in-one-minute]: #DASHBOARD-first-link-in-one-minute
-[HOP-human-judged-rows]: ../SPEC.md#HOP-human-judged-rows
+[HOP-human-judged-rows]: ../product.md#HOP-human-judged-rows
 [LINKS-active-state]: ../links.md#LINKS-active-state
 [LINKS-disabled-state]: ../links.md#LINKS-disabled-state
 [LINKS-expired-state]: ../links.md#LINKS-expired-state

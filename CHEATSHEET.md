@@ -190,8 +190,8 @@ Run them from anywhere in your repository. The CLI finds `spec/` itself.
 
 | You write | It means |
 | --- | --- |
-| `SPEC.md` | The root. Its requirements apply to every module, and its Modules table lists the other modules. |
-| A Markdown file that the Modules table lists | A module: one area of the product. |
+| `SPEC.md` | The index. It says what the product is and lists the modules. It holds no requirements. |
+| A Markdown file that the index lists | A module: one area of the product. |
 | `PAY` in `PAY-charged-once` | The module's key, a short word. Every ID in the module starts with it. |
 | The paragraph under the `#` title | The description: what the module is for. The agent uses it to make choices that the rows do not cover. |
 | `## Scope`, with `### Covers` and `### Leaves` | What the agent does when the spec does not answer a question. Under `Covers`: ask you. Under `Leaves`: decide. Otherwise: decide and record the decision. |

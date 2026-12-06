@@ -1,0 +1,83 @@
+# Product
+
+What is true of Hop as a whole, whichever part is being built: the words every module uses, how Hop is delivered, the conventions and the quality bar, and what Hop never does to visitors.
+
+## Scope
+
+### Covers
+
+- How Hop is delivered and run
+- The conventions for times, language and accessibility
+- How a build is checked
+- What Hop stores about visitors
+
+### Leaves
+
+- The programming language
+- The frameworks
+- The internal structure
+
+## Terms
+
+| Term | Meaning | ID |
+| --- | --- | --- |
+| Link | A pairing of one slug with one target, made by a member | <a id="HOP-link"></a>HOP-link |
+| Slug | The short text that identifies a link | <a id="HOP-slug"></a>HOP-slug |
+| Target | The URL that a link sends visitors to | <a id="HOP-target"></a>HOP-target |
+| Base URL | The public address that Hop is served at, set when Hop is deployed | <a id="HOP-base-url"></a>HOP-base-url |
+| Short URL | The base URL followed by `/` and a link's slug, as in `https://go.example.com/spring-sale` | <a id="HOP-short-url"></a>HOP-short-url |
+| Member | A person who has signed in through the company's identity provider | <a id="HOP-member"></a>HOP-member |
+| Admin | A member whom the identity provider marks as an administrator of Hop | <a id="HOP-admin"></a>HOP-admin |
+| Visitor | Anyone who requests a short URL, who is not signed in and is never identified | <a id="HOP-visitor"></a>HOP-visitor |
+
+## Delivery
+
+| ID | Requirement |
+| --- | --- |
+| <a id="HOP-container-image"></a>HOP-container-image | Hop is delivered as one container image, in the OCI Image Format 1.0 or later |
+| <a id="HOP-single-port"></a>HOP-single-port | Hop serves everything on a single HTTP port |
+| <a id="HOP-env-config"></a>HOP-env-config | Hop takes all its configuration from environment variables |
+| <a id="HOP-postgres"></a>HOP-postgres | Durable state is kept in PostgreSQL, version 15 or later |
+| <a id="HOP-open-source-licences"></a>HOP-open-source-licences | Every dependency is released under a licence approved by the Open Source Initiative |
+| <a id="HOP-reverse-proxy"></a>HOP-reverse-proxy | Hop runs behind a reverse proxy that terminates TLS and passes on the address of the original client in the `Forwarded` header of RFC 7239 |
+| <a id="HOP-health-check"></a>HOP-health-check | `GET /healthz` answers `200` when Hop can reach its database, and `503` when it cannot |
+| <a id="HOP-no-other-state"></a>HOP-no-other-state | Hop depends on no stateful service other than PostgreSQL |
+| <a id="HOP-health-not-limited"></a>HOP-health-not-limited | `/healthz` is never rate limited |
+
+## Conventions
+
+| ID | Requirement |
+| --- | --- |
+| <a id="HOP-utc-times"></a>HOP-utc-times | Every time that crosses an interface is in UTC and written as RFC 3339 defines, as in `2026-03-01T09:30:00Z` |
+| <a id="HOP-english-text"></a>HOP-english-text | Text shown to people is in English |
+| <a id="HOP-accessible-pages"></a>HOP-accessible-pages | Every page that Hop serves to a person meets WCAG 2.2 at level AA |
+
+| ID | Question | Until decided |
+| --- | --- | --- |
+| <a id="HOP-other-languages"></a>HOP-other-languages | Which languages besides English does the dashboard need? | All text shown to people is kept where it can be translated without changing code |
+
+## Quality bar
+
+| ID | Requirement |
+| --- | --- |
+| <a id="HOP-checks-cite-ids"></a>HOP-checks-cite-ids | Every requirement has at least one automated check that cites its ID, unless the row names a person as its judge |
+| <a id="HOP-human-judged-rows"></a>HOP-human-judged-rows | A row that names a person as its judge is met only when that person has recorded a judgement against its ID |
+| <a id="HOP-checks-use-real-parts"></a>HOP-checks-use-real-parts | Checks run against the built container image ([HOP-container-image]) and a real PostgreSQL ([HOP-postgres]), not substitutes for them |
+| <a id="HOP-build-done"></a>HOP-build-done | A build is done when every check passes and no question put to the authors awaits an answer |
+
+A check that runs against a substitute shows only that the substitute works. This is the reason for [HOP-checks-use-real-parts].
+
+## Privacy
+
+| ID | Requirement |
+| --- | --- |
+| <a id="HOP-no-visitor-data"></a>HOP-no-visitor-data | Hop never writes to durable storage or to logs anything that identifies a visitor or could single one out, such as an IP address, a user-agent string, or an identifier derived from them |
+| <a id="HOP-no-visitor-cookies"></a>HOP-no-visitor-cookies | Hop never sets a cookie for a visitor |
+| <a id="HOP-no-visitor-scripts"></a>HOP-no-visitor-scripts | Hop never serves a script to a visitor |
+
+Visitors have not agreed to be tracked, and data that is never stored cannot leak or be misused. This is the reason for [HOP-no-visitor-data].
+
+[HOP-checks-use-real-parts]: #HOP-checks-use-real-parts
+[HOP-container-image]: #HOP-container-image
+[HOP-no-visitor-data]: #HOP-no-visitor-data
+[HOP-postgres]: #HOP-postgres

@@ -2,6 +2,18 @@
 
 How members create links and look after them. There are two interfaces, an API for scripts and a dashboard for people. This module holds what applies to both, so that they offer the same operations.
 
+## Scope
+
+### Covers
+
+- Who can see, create, change and delete links
+- The operations that the API and the dashboard both offer
+
+### Leaves
+
+- How each interface presents an operation
+- How sessions and access tokens are stored
+
 ## Access
 
 | ID | Requirement |

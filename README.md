@@ -16,11 +16,12 @@ The standard is at version 0.1 and the CLI is at [0.1.0](https://github.com/chic
 
 ## What a spec looks like
 
-A spec is a folder of Markdown files. `SPEC.md` is the root: its requirements apply to the whole product, and its Modules table lists the other modules. Each module is one file, and covers one area of the product. You choose the file names and the subdirectories.
+A spec is a folder of Markdown files. `SPEC.md` is the index: it says what the product is and lists the modules. Each module is one file, and covers one area of the product. All modules have the same form. You choose the file names and the subdirectories.
 
 ```text
 spec/
-├── SPEC.md          the root: requirements for the whole product
+├── SPEC.md          the index: what the product is, and a list of the modules
+├── shop.md          a module with requirements for the whole shop
 ├── cart.md          the cart module
 ├── payments.md      the payments module
 ├── assets/          images, schemas and test data
@@ -71,7 +72,7 @@ A double charge has to be found and refunded by hand. This is the reason for [PA
 
 [CART-order-total]: cart.md#CART-order-total
 [PAY-charged-once]: #PAY-charged-once
-[SHOP-no-card-data]: SPEC.md#SHOP-no-card-data
+[SHOP-no-card-data]: shop.md#SHOP-no-card-data
 ````
 
 | Part | Purpose |
@@ -117,7 +118,7 @@ Each error message includes the ID of the requirement in the standard that the s
 
 | Path | What it is |
 | --- | --- |
-| [spec/](spec/SPEC.md) | The standard. It is written in its own format, as a root and three other modules: [Format](spec/format.md), [Reading](spec/reading.md) and [Checking](spec/checking.md) |
+| [spec/](spec/SPEC.md) | The standard. It is written in its own format, as an index and four modules: [The standard](spec/standard.md), [Format](spec/format.md), [Reading](spec/reading.md) and [Checking](spec/checking.md) |
 | [examples/](examples/README.md) | The example spec, [Hop](examples/hop/SPEC.md), with a guide to it |
 | [CHEATSHEET.md](CHEATSHEET.md) | Project setup, and prompts to give your agent |
 | [GUIDE.md](GUIDE.md) | A one-page summary of the standard, written for agents |

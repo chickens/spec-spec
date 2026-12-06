@@ -55,6 +55,6 @@ Counts that include crawlers say nothing about whether a link is working for the
 
 [API-see-link]: manage/api.md#API-see-link
 [DASHBOARD-visits-shown]: manage/dashboard.md#DASHBOARD-visits-shown
-[HOP-no-visitor-data]: SPEC.md#HOP-no-visitor-data
+[HOP-no-visitor-data]: product.md#HOP-no-visitor-data
 [REDIRECT-active-302]: redirect.md#REDIRECT-active-302
 [STATS-no-bots]: #STATS-no-bots

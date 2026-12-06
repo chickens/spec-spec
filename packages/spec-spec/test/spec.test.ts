@@ -11,9 +11,22 @@ const CLI = resolve(import.meta.dirname, "../src/cli.ts");
 
 // -- a small spec that conforms, and ways of changing it -------------------------
 
-const ROOT = `# Shop
+const INDEX = `# Shop
 
 Sells things.
+
+## Modules
+
+| Module | About |
+| --- | --- |
+| [Prices](shop.md) | How prices are shown |
+| [Payments](pay.md) | Taking payment |
+| [Shipping](orders/ship.md) | Sending orders |
+`;
+
+const SHOP = `# Prices
+
+How prices are shown.
 
 ## Scope
 
@@ -25,13 +38,6 @@ Sells things.
 
 - Colours
 
-## Modules
-
-| Module | About |
-| --- | --- |
-| [Payments](pay.md) | Taking payment |
-| [Shipping](orders/ship.md) | Sending orders |
-
 ## Prices
 
 | ID | Requirement |
@@ -42,6 +48,16 @@ Sells things.
 const PAY = `# Payments
 
 Takes payment for an order.
+
+## Scope
+
+### Covers
+
+- Charges
+
+### Leaves
+
+- Receipts
 
 ## Charging
 
@@ -66,12 +82,22 @@ A double charge has to be found and refunded by hand. This is the reason for [PA
 
 [PAY-charged-once]: #PAY-charged-once
 [SHIP-sent-within-day]: orders/ship.md#SHIP-sent-within-day
-[SHOP-prices-with-tax]: SPEC.md#SHOP-prices-with-tax
+[SHOP-prices-with-tax]: shop.md#SHOP-prices-with-tax
 `;
 
 const SHIP = `# Shipping
 
 Sends orders.
+
+## Scope
+
+### Covers
+
+- Sending
+
+### Leaves
+
+- Packaging
 
 ## Sending
 
@@ -81,7 +107,7 @@ Sends orders.
 `;
 
 type Files = Record<string, string>;
-const FILES: Files = { "SPEC.md": ROOT, "pay.md": PAY, "orders/ship.md": SHIP };
+const FILES: Files = { "SPEC.md": INDEX, "shop.md": SHOP, "pay.md": PAY, "orders/ship.md": SHIP };
 
 function write(files: Files): string {
   const root = mkdtempSync(join(tmpdir(), "spec-spec-"));
@@ -111,7 +137,8 @@ for (const spec of ["spec", "examples/hop"]) {
     assert.deepEqual(loadSpec(join(REPOSITORY, spec)).reports, []);
   });
   test(`${spec} is as the formatter would leave it`, () => {
-    const files = loadSpec(join(REPOSITORY, spec)).modules.map((module) => [module.path, module.lines.join("\n")]);
+    const read = loadSpec(join(REPOSITORY, spec));
+    const files = [read.index, ...read.modules].map((module) => [module.path, module.lines.join("\n")]);
     assert.deepEqual(formatSpec(write(Object.fromEntries(files))), []);
   });
 }
@@ -119,10 +146,10 @@ for (const spec of ["spec", "examples/hop"]) {
 test("the sample module in the standard conforms", () => {
   const format = readFileSync(join(REPOSITORY, "spec/format.md"), "utf8");
   const sample = /^````markdown\n([\s\S]*?)^````$/m.exec(format)![1]!;
-  const root = ROOT.replace("| [Payments](pay.md) | Taking payment |\n| [Shipping](orders/ship.md) | Sending orders |", "| [Payments](payments.md) | Taking payment |\n| [Cart](cart.md) | The cart |")
-    .replace("SHOP-prices-with-tax", "SHOP-no-card-data").replace("SHOP-prices-with-tax", "SHOP-no-card-data");
+  const index = INDEX.replace("| [Payments](pay.md) | Taking payment |\n| [Shipping](orders/ship.md) | Sending orders |", "| [Payments](payments.md) | Taking payment |\n| [Cart](cart.md) | The cart |");
+  const shop = SHOP.replaceAll("SHOP-prices-with-tax", "SHOP-no-card-data");
   const cart = SHIP.replaceAll("SHIP-sent-within-day", "CART-order-total");
-  assert.deepEqual(loadSpec(write({ "SPEC.md": root, "payments.md": sample, "cart.md": cart })).reports, []);
+  assert.deepEqual(loadSpec(write({ "SPEC.md": index, "shop.md": shop, "payments.md": sample, "cart.md": cart })).reports, []);
 });
 
 test("every row that the tool cites is a row of the standard", () => {
@@ -142,7 +169,7 @@ test("a spec with Windows line endings is read the same", () => {
 test("the small spec conforms and is read in full, with the modules in the order of the Modules table", () => {
   const spec = loadSpec(write(FILES));
   assert.deepEqual(spec.reports, []);
-  assert.deepEqual(spec.modules.map((module) => `${module.key} ${module.path}`), ["SHOP SPEC.md", "PAY pay.md", "SHIP orders/ship.md"]);
+  assert.deepEqual(spec.modules.map((module) => `${module.key} ${module.path}`), ["SHOP shop.md", "PAY pay.md", "SHIP orders/ship.md"]);
   const pay = spec.modules[1]!;
   assert.deepEqual(pay.rows.map((row) => `${row.id} ${row.kind}`), [
     "PAY-charge term",
@@ -174,7 +201,7 @@ test("a Markdown file that the Modules table does not list is not a module", () 
 });
 
 test("the key of a module is read from its IDs", () => {
-  const spec = loadSpec(write({ ...FILES, "notes.md": "# Notes\n\nNothing is decided yet.\n", "SPEC.md": ROOT.replace("| [Shipping]", "| [Notes](notes.md) | Notes |\n| [Shipping]") }));
+  const spec = loadSpec(write({ ...FILES, "notes.md": "# Notes\n\nNothing is decided yet.\n\n## Scope\n\n### Covers\n\n- Notes\n\n### Leaves\n\n- Nothing\n", "SPEC.md": INDEX.replace("| [Shipping]", "| [Notes](notes.md) | Notes |\n| [Shipping]") }));
   assert.deepEqual(spec.reports, []);
   assert.deepEqual(spec.modules.map((module) => module.key), ["SHOP", "PAY", "", "SHIP"]);
   assert.match(show(spec, "notes.md"), /^Notes {2}\(notes\.md\)\n\nNothing is decided yet\./);
@@ -233,17 +260,18 @@ const CASES: Case[] = [
   ["a cell longer than the config file's max-cell-length", "FORM-cell-length", "orders/ship.md", (t) => t, { ".spec-config.json": '{"max-cell-length": 20}' }],
   ["a second title", "FORM-title", "orders/ship.md", (t) => t.replace("## Sending", "# Sending")],
   ["no description", "FORM-description", "orders/ship.md", (t) => t.replace("Sends orders.\n", "")],
-  ["a root without a Scope", "FORM-root-has-scope", "SPEC.md", (t) => t.replace("## Scope\n\n### Covers\n\n- Prices\n\n### Leaves\n\n- Colours\n\n", "")],
-  ["a Scope without Leaves", "FORM-scope-sections", "SPEC.md", (t) => t.replace("### Leaves\n\n- Colours\n\n", "")],
-  ["a Scope with nothing under Leaves", "FORM-scope-sections", "SPEC.md", (t) => t.replace("- Colours\n\n", "")],
-  ["a Scope with two Covers sections", "FORM-scope-sections", "SPEC.md", (t) => t.replace("- Colours\n", "- Colours\n\n### Covers\n\n- Sizes\n")],
-  ["a Scope written as one list", "FORM-scope-sections", "SPEC.md", (t) => t.replace("### Covers\n\n- Prices\n\n### Leaves\n\n- Colours\n", "- Covers: prices\n- Leaves: colours\n")],
+  ["a module without a Scope", "FORM-module-has-scope", "shop.md", (t) => t.replace("## Scope\n\n### Covers\n\n- Prices\n\n### Leaves\n\n- Colours\n\n", "")],
+  ["a Scope without Leaves", "FORM-scope-sections", "shop.md", (t) => t.replace("### Leaves\n\n- Colours\n\n", "")],
+  ["a Scope with nothing under Leaves", "FORM-scope-sections", "shop.md", (t) => t.replace("- Colours\n\n", "")],
+  ["a Scope with two Covers sections", "FORM-scope-sections", "shop.md", (t) => t.replace("- Colours\n", "- Colours\n\n### Covers\n\n- Sizes\n")],
+  ["a Scope written as one list", "FORM-scope-sections", "shop.md", (t) => t.replace("### Covers\n\n- Prices\n\n### Leaves\n\n- Colours\n", "- Covers: prices\n- Leaves: colours\n")],
   ["a module that Modules does not list", "FORM-modules-lists-all", "SPEC.md", (t) => t.replace("| [Shipping](orders/ship.md) | Sending orders |\n", "")],
   ["a Modules row for a file that is listed already", "FORM-modules-table", "SPEC.md", (t) => t.replace("| [Shipping]", "| [Payments again](pay.md) | Again |\n| [Shipping]")],
-  ["a Modules row for the root", "FORM-modules-table", "SPEC.md", (t) => t.replace("| [Shipping]", "| [Shop](SPEC.md) | The root |\n| [Shipping]")],
+  ["a Modules row for the index itself", "FORM-modules-table", "SPEC.md", (t) => t.replace("| [Shipping]", "| [Shop](SPEC.md) | The index |\n| [Shipping]")],
+  ["an index without a table of modules", "FORM-modules-table", "SPEC.md", (t) => t.replace("| Module | About |", "| File | About |")],
+  ["an index that declares an ID", "FORM-index-no-ids", "SPEC.md", (t) => t + "\n| ID | Requirement |\n| --- | --- |\n| <a id=\"TOP-fast\"></a>TOP-fast | The shop is fast |\n"],
   ["a Modules row that links to no file", "FORM-file-links", "SPEC.md", (t) => t.replace("| [Shipping]", "| [Notes](notes.md) | Notes |\n| [Shipping]")],
   ["a Modules row that does not begin with a link", "FORM-modules-table", "SPEC.md", (t) => t.replace("| [Payments](pay.md) |", "| Payments |")],
-  ["a Modules section outside the root", "FORM-modules-table", "orders/ship.md", (t) => t.replace("## Sending", "## Modules\n\n## Sending")],
   ["a table with an ID column and headings of its own", "FORM-id-tables", "orders/ship.md", (t) => t.replace(TABLE, "| ID | Rule |\n| --- | --- |")],
   ["an ID declared outside a table", "FORM-id-tables", "orders/ship.md", (t) => t.replace("## Sending\n", '## Sending\n\n<a id="SHIP-loose-anchor"></a>Orders go by post.\n')],
   ["a requirement with nothing under Requirement", "FORM-cells-filled", "orders/ship.md", (t) => t.replace("| A paid order is sent within a day |", "| |")],
@@ -284,8 +312,8 @@ test("a file uses a row of another module only with a link definition for it", (
   const ship = SHIP.replace("within a day", "within a day ([SHOP-prices-with-tax])");
   const reports = loadSpec(write({ ...FILES, "orders/ship.md": ship })).reports;
   assert.deepEqual(reports.map((report) => report.rule), ["FORM-link-definitions"]);
-  assert.match(reports[0]!.message, /add `\[SHOP-prices-with-tax\]: \.\.\/SPEC\.md#SHOP-prices-with-tax`/);
-  assert.deepEqual(loadSpec(write({ ...FILES, "orders/ship.md": ship + "\n[SHOP-prices-with-tax]: ../SPEC.md#SHOP-prices-with-tax\n" })).reports, []);
+  assert.match(reports[0]!.message, /add `\[SHOP-prices-with-tax\]: \.\.\/shop\.md#SHOP-prices-with-tax`/);
+  assert.deepEqual(loadSpec(write({ ...FILES, "orders/ship.md": ship + "\n[SHOP-prices-with-tax]: ../shop.md#SHOP-prices-with-tax\n" })).reports, []);
 });
 
 test("two modules can use rows of each other", () => {
@@ -312,16 +340,16 @@ test("a module outside the spec folder is read only when allow lists a directory
   const limit = SHIP.replaceAll("SHIP-sent-within-day", "LIMIT-refuse-at-limit");
   const pay = PAY.replace("A card number is never stored", "A card number is never stored ([LIMIT-refuse-at-limit])")
     .replace("[PAY-charged-once]: #", "[LIMIT-refuse-at-limit]: ../shared/limit.md#LIMIT-refuse-at-limit\n[PAY-charged-once]: #");
-  const files = (root: string): Files => ({ "spec/SPEC.md": root, "spec/pay.md": pay, "spec/orders/ship.md": SHIP, "shared/limit.md": limit, "src/pay.ts": "// code\n" });
-  const refused = loadSpec(join(write(files(ROOT)), "spec"));
+  const files = (index: string): Files => ({ "spec/SPEC.md": index, "spec/shop.md": SHOP, "spec/pay.md": pay, "spec/orders/ship.md": SHIP, "shared/limit.md": limit, "src/pay.ts": "// code\n" });
+  const refused = loadSpec(join(write(files(INDEX)), "spec"));
   assert.ok(refused.reports.some((report) => report.rule === "FORM-path-allowed"));
   assert.equal(refused.modules.length, 3);
 
-  const listing = ROOT.replace("| [Shipping]", "| [Rate limiting](../shared/limit.md) | Limits |\n| [Shipping]");
+  const listing = INDEX.replace("| [Shipping]", "| [Rate limiting](../shared/limit.md) | Limits |\n| [Shipping]");
   const root = write({ ...files(listing), "spec/.spec-config.json": '{"allow": ["../shared"]}' });
   const spec = loadSpec(join(root, "spec"));
   assert.deepEqual(spec.reports, []);
-  assert.deepEqual(spec.modules.map((module) => `${module.key} ${module.path} ${module.outside}`), ["SHOP SPEC.md false", "PAY pay.md false", "LIMIT ../shared/limit.md true", "SHIP orders/ship.md false"]);
+  assert.deepEqual(spec.modules.map((module) => `${module.key} ${module.path} ${module.outside}`), ["SHOP shop.md false", "PAY pay.md false", "LIMIT ../shared/limit.md true", "SHIP orders/ship.md false"]);
   // The formatter leaves the module outside the folder as it is, and the code stays out of reach.
   assert.deepEqual(formatSpec(join(root, "spec")), []);
   writeFileSync(join(root, "spec/orders/ship.md"), SHIP.replace("## Sending\n", "## Sending\n\nSee [the code](../../src/pay.ts).\n"));
@@ -345,7 +373,8 @@ test("the formatter writes anchors and link definitions, and nothing else", () =
   assert.notDeepEqual(loadSpec(root).reports, []);
   assert.equal(formatSpec(root).length, 3);
   assert.deepEqual(loadSpec(root).reports, []);
-  assert.equal(readFileSync(join(root, "SPEC.md"), "utf8"), ROOT);
+  assert.equal(readFileSync(join(root, "SPEC.md"), "utf8"), INDEX);
+  assert.equal(readFileSync(join(root, "shop.md"), "utf8"), SHOP);
   assert.equal(readFileSync(join(root, "pay.md"), "utf8"), PAY);
   assert.equal(readFileSync(join(root, "orders/ship.md"), "utf8"), SHIP);
   assert.deepEqual(formatSpec(root), []);
@@ -361,17 +390,16 @@ test("the export gives every row with its cells by heading", () => {
   assert.equal(row.section, "Charging");
 });
 
-test("show prints a module's own rows, the root's rows, and the rows it references", () => {
+test("show prints the modules that a module uses, its Scope, its own rows, and the rows it references", () => {
   const text = show(loadSpec(write(FILES)), "PAY");
   assert.match(text, /^PAY {2}Payments {2}\(pay\.md\)\n\nTakes payment for an order\./);
-  assert.match(text, /Uses\n {2}SHOP {2}Shop {2}\(SPEC\.md\)\n {2}SHIP {2}Shipping {2}\(orders\/ship\.md\)\n/);
-  assert.match(text, /Scope \(from the root\)\n {2}Covers\n {4}- Prices\n {2}Leaves\n {4}- Colours/);
+  assert.match(text, /Uses\n {2}SHOP {2}Prices {2}\(shop\.md\)\n {2}SHIP {2}Shipping {2}\(orders\/ship\.md\)\n/);
+  assert.match(text, /Scope\n {2}Covers\n {4}- Charges\n {2}Leaves\n {4}- Receipts/);
   assert.match(text, /Terms\n {2}PAY-charge {2}Charge: One attempt to take payment/);
   assert.match(text, / {2}PAY-no-card-numbers {2}A card number is never stored/);
   assert.match(text, /PAY-double-payment {2}When the customer pays for an unpaid order twice, one charge is made/);
   assert.match(text, /Open questions\n {2}PAY-refunds {2}Are refunds made from here\? Until decided: No refund is built/);
-  assert.match(text, /From the root\n {2}SHOP-prices-with-tax {2}Prices are shown with tax/);
-  assert.match(text, /Referenced rows\n {2}SHIP-sent-within-day {2}A paid order is sent within a day/);
+  assert.match(text, /Referenced rows\n {2}SHOP-prices-with-tax {2}Prices are shown with tax\n {2}SHIP-sent-within-day {2}A paid order is sent within a day/);
   assert.throws(() => show(loadSpec(write(FILES)), "CART"), SpecError);
 });
 
@@ -430,7 +458,8 @@ test("a file that build wrote is not taken for the root of a spec", () => {
 
 test("a built spec holds a file from outside the spec folder under outside/", () => {
   const root = write({
-    "spec/SPEC.md": ROOT.replace("Sells things.", "Sells things. See [the price list](../shared/prices.csv)."),
+    "spec/SPEC.md": INDEX.replace("Sells things.", "Sells things. See [the price list](../shared/prices.csv)."),
+    "spec/shop.md": SHOP,
     "spec/.spec-config.json": '{"allow": ["../shared"]}',
     "spec/pay.md": PAY,
     "spec/orders/ship.md": SHIP,
@@ -457,7 +486,7 @@ test("check exits 0 on a spec that conforms and 1 on one that does not", () => {
   const root = write({ ...FILES, "orders/ship.md": SHIP.replace('<a id="SHIP-sent-within-day"></a>', "") });
   const result = run("check", root);
   assert.equal(result.status, 1);
-  assert.match(result.stdout, /ship\.md:9: SHIP-sent-within-day has no anchor.*\[FORM-id-anchor\]\n3 modules, 8 rows, 1 open question: 1 failure/);
+  assert.match(result.stdout, /ship\.md:19: SHIP-sent-within-day has no anchor.*\[FORM-id-anchor\]\n3 modules, 8 rows, 1 open question: 1 failure/);
 });
 
 test("coverage runs from the command line", () => {

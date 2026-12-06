@@ -6,7 +6,8 @@ Hop is a fictional link shortener. Its spec takes about twenty minutes to read a
 
 ```text
 hop/
-├── SPEC.md               HOP        requirements for the whole product
+├── SPEC.md                          the index: what Hop is, and the list of modules
+├── product.md            HOP        requirements for the whole product
 ├── links.md              LINKS      what a link is
 ├── redirect.md           REDIRECT   what visitors get
 ├── rate-limit.md         LIMIT      a limiter with settings, used by two modules
@@ -19,7 +20,7 @@ hop/
 └── .spec-config.json                the version of the standard that the spec follows
 ```
 
-The file names and the `manage/` subdirectory are a choice. A module is any file that the root's Modules table lists, wherever it is.
+The file names and the `manage/` subdirectory are a choice. A module is any file that the index, `SPEC.md`, lists, wherever it is.
 
 ## Where to find each feature
 
@@ -28,14 +29,14 @@ The file names and the `manage/` subdirectory are a choice. A module is any file
 | Description | The first paragraph of every module |
 | Sections by subject | `links.md` has a section each for Fields, States, Slugs, Targets and Lifetime. Each holds its requirements, the reasons for them and its open questions |
 | IDs that are names | `REDIRECT-active-302` and `LIMIT-refuse-at-limit` say which module they belong to and what they are about |
-| Requirements for the whole product | `HOP-no-visitor-data` (privacy) and `HOP-container-image` (delivery) are in the root, so they apply to every module |
+| Requirements for the whole product | `HOP-no-visitor-data` (privacy) and `HOP-container-image` (delivery) are in `product.md`, a module like any other. Modules that rely on its rows reference them |
 | A narrow Scope and a wide one | `manage/api.md` covers almost everything. `manage/dashboard.md` leaves the visual design and the wording to the builder |
 | A choice left to the builder, with limits | `links.md` leaves slug generation to the builder, but `LINKS-generated-slug-length`, `LINKS-generated-slug-characters` and `LINKS-generated-slug-unguessable` constrain the result |
 | Requirements that apply in one case | The responses in `redirect.md` (such as `REDIRECT-active-302`), the error codes in `manage/api.md` (such as `API-slug-taken`), and the states in `links.md` (such as `LINKS-expired-state`) |
 | Requirements that forbid something | `LINKS-never-deleted` ("A link is never deleted") and `HOP-no-visitor-cookies`, each in the section for its subject |
 | Concrete cases in the same table as the requirements they are cases of | `API-duplicate-slug` under Error codes in `manage/api.md`, and `LIMIT-fourth-request-refused` in `rate-limit.md` |
 | Text and examples beside the requirements | The `429` response in `rate-limit.md`, and the error body under Errors in `manage/api.md` |
-| Reasons | The sentence after a table that ends "This is the reason for" and a reference. For example, Responses in `redirect.md` says why a redirect is a `302`, and Privacy in the root says why Hop stores nothing about visitors |
+| Reasons | The sentence after a table that ends "This is the reason for" and a reference. For example, Responses in `redirect.md` says why a redirect is a `302`, and Privacy in `product.md` says why Hop stores nothing about visitors |
 | A reference to a term | `API-serves-contract` links to the term `API-contract` (the contract) |
 | A requirement that a person must judge | `DASHBOARD-first-link-in-one-minute`. `DASHBOARD-first-link-judge` says who judges it and how, as `HOP-human-judged-rows` requires |
 | An assumption the builder can rely on | `HOP-reverse-proxy`: Hop runs behind a reverse proxy |
@@ -59,4 +60,4 @@ npm run spec-spec -- show API examples/hop      # print every requirement that a
 npm run spec-spec -- build out examples/hop     # write the whole spec as one file into out/
 ```
 
-`show` prints, under `Uses`, the modules that a module depends on. To work on the API, a builder needs only `manage/api.md`, the root, and the rows it references in `links.md`, `manage.md` and `rate-limit.md`.
+`show` prints, under `Uses`, the modules that a module depends on. To work on the API, a builder needs only `manage/api.md` and the rows it references in `product.md`, `links.md`, `manage.md` and `rate-limit.md`.

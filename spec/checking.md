@@ -2,6 +2,19 @@
 
 What a tool that checks or formats a spec does. The format is strict so that a program can check it: a broken reference or a missing link definition is reported with the row of the standard that it breaks.
 
+## Scope
+
+### Covers
+
+- What a checker reports
+- What a formatter changes
+
+### Leaves
+
+- The commands and options of a tool
+- The wording of its messages
+- How a tool is installed
+
 ## Terms
 
 | Term | Meaning | ID |

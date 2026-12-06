@@ -2,24 +2,38 @@
 
 The files of a spec and what goes in them. A spec is written for people and checked by programs. People get sections arranged by subject, with any text, tables and examples that help. Programs get three kinds of table with fixed headings, an ID for every row in them, and references that can be followed and checked.
 
+## Scope
+
+### Covers
+
+- The files of a spec folder
+- The layout of a module
+- The tables with IDs, the IDs, and the references between rows
+
+### Leaves
+
+- What a spec says
+- How authors arrange the text of a section
+- How a spec is displayed
+
 ## Terms
 
 | Term | Meaning | ID |
 | --- | --- | --- |
-| Spec folder | The directory that holds a spec: the root, the other modules, and the files they link to | <a id="FORM-spec-folder"></a>FORM-spec-folder |
-| Module | The root, or a file that the root's Modules table lists, and the part of the software that the file covers | <a id="FORM-module"></a>FORM-module |
-| Root | The module in the file `SPEC.md` at the top of the spec folder | <a id="FORM-root"></a>FORM-root |
+| Spec folder | The directory that holds a spec: the index, the modules, and the files they link to | <a id="FORM-spec-folder"></a>FORM-spec-folder |
+| Module | A file that the index lists, and the part of the software that the file covers | <a id="FORM-module"></a>FORM-module |
+| Index | The file `SPEC.md` at the top of the spec folder, which says what the spec is for and lists its modules | <a id="FORM-index"></a>FORM-index |
 | Row | A table row that declares an ID: a term, a requirement or an open question | <a id="FORM-row"></a>FORM-row |
 | Key | The capital letters and digits before the first hyphen of an ID, such as `API` in `API-slug-taken` | <a id="FORM-key"></a>FORM-key |
 | Asset | A file that a module links to and that is not a module, such as an image, a schema or test data | <a id="FORM-asset"></a>FORM-asset |
 
 ## Files
 
-A spec is a folder of Markdown files. The root, `SPEC.md`, lists the other modules. The file names and the subdirectories are the authors' choice. Keeping assets in a directory named `assets` is a convention, and nothing checks it.
+A spec is a folder of Markdown files. The index, `SPEC.md`, lists the modules, and is where a reader starts. It is not a module: every requirement is in a module, and every module has the same form. The file names and the subdirectories are the authors' choice. Keeping assets in a directory named `assets` is a convention, and nothing checks it.
 
 ```text
 spec/
-├── SPEC.md            the root
+├── SPEC.md            the index
 ├── cart.md            a module
 ├── payments.md        a module
 ├── admin/
@@ -30,8 +44,8 @@ spec/
 
 | ID | Requirement |
 | --- | --- |
-| <a id="FORM-root-file"></a>FORM-root-file | A spec folder has a file named `SPEC.md` at its top, which is the root |
-| <a id="FORM-module-files"></a>FORM-module-files | The modules of a spec are the root and every file that the root's Modules table lists, whatever its name and whichever directory it is in |
+| <a id="FORM-index-file"></a>FORM-index-file | A spec folder has a file named `SPEC.md` at its top, which is the index |
+| <a id="FORM-module-files"></a>FORM-module-files | The modules of a spec are the files that the index lists, whatever their names and whichever directories they are in |
 | <a id="FORM-markdown"></a>FORM-markdown | A module is UTF-8 text in GitHub Flavored Markdown |
 | <a id="FORM-no-front-matter"></a>FORM-no-front-matter | A module has no front matter: it begins with its title |
 
@@ -63,7 +77,7 @@ A spec says what the software does, so it does not depend on the code that imple
 | <a id="FORM-file-links"></a>FORM-file-links | A link to a file gives a relative path to a file that exists, spelt in the same upper and lower case as the file's name |
 | <a id="FORM-path-allowed"></a>FORM-path-allowed | Every path in a module leads to a file in the spec folder, or to a file under a directory that `allow` in the config file lists ([FORM-config-allow]) |
 | <a id="FORM-source-link-refused"></a>FORM-source-link-refused | When a module in `spec/` links to `../src/limiter.ts`, and the spec has no config file, the spec does not conform ([FORM-path-allowed]) |
-| <a id="FORM-shared-module-allowed"></a>FORM-shared-module-allowed | When the config file has `"allow": ["../shared"]` and the root's Modules table lists `../shared/rate-limit.md`, `rate-limit.md` is a module of the spec ([FORM-path-allowed], [FORM-module-files]) |
+| <a id="FORM-shared-module-allowed"></a>FORM-shared-module-allowed | When the config file has `"allow": ["../shared"]` and the index lists `../shared/rate-limit.md`, `rate-limit.md` is a module of the spec ([FORM-path-allowed], [FORM-module-files]) |
 
 ## Title and sections
 
@@ -77,16 +91,18 @@ A module is arranged by subject. Each `##` section covers one subject and holds 
 | <a id="FORM-free-content"></a>FORM-free-content | A section holds any Markdown: text, lists, code blocks, images, tables and headings below `##` |
 | <a id="FORM-id-tables"></a>FORM-id-tables | An ID is declared only in a table of requirements, of terms or of open questions, and no other table has a heading `ID` |
 
-## Fixed sections
+## Scope and the index
 
-Two section names are fixed. They hold what applies to a whole module or a whole spec.
+One section name is fixed. Every module has a section named `Scope`, which says what a builder does where the module is silent. The index lists the modules in one table, which renders as a page of links to them.
 
 | ID | Requirement |
 | --- | --- |
-| <a id="FORM-root-has-scope"></a>FORM-root-has-scope | The root has a section named `Scope` |
+| <a id="FORM-module-has-scope"></a>FORM-module-has-scope | Every module has a section named `Scope` |
 | <a id="FORM-scope-sections"></a>FORM-scope-sections | A section named `Scope` has one section headed `### Covers` and one headed `### Leaves`, and each holds text |
-| <a id="FORM-modules-table"></a>FORM-modules-table | The root, and only the root, has a section named `Modules`, with a table headed `Module`, `About`, whose rows each begin with a link to a file, and no file is listed twice |
-| <a id="FORM-modules-lists-all"></a>FORM-modules-lists-all | Every Markdown file in the spec folder that declares an ID is the root, or is listed in the root's Modules table |
+| <a id="FORM-modules-table"></a>FORM-modules-table | The index has one table headed `Module`, `About`, whose rows each begin with a link to the file of a module, and no file is listed twice |
+| <a id="FORM-index-form"></a>FORM-index-form | The index begins with a `#` title and a description of what the spec is for, as a module does |
+| <a id="FORM-index-no-ids"></a>FORM-index-no-ids | The index declares no ID: every row with an ID is in a module |
+| <a id="FORM-modules-lists-all"></a>FORM-modules-lists-all | Every Markdown file in the spec folder that declares an ID is listed in the index |
 
 ## Tables with IDs
 
@@ -178,7 +194,7 @@ A reader sees at the end of a file what it relies on, as with the imports in sou
 
 ## A sample module
 
-This is the file `payments.md` of a spec for a shop. Its root is `SPEC.md`, whose IDs have the key `SHOP`, and `cart.md` is another module.
+This is the file `payments.md` of a spec for a shop. Its index, `SPEC.md`, also lists `cart.md` and `shop.md`.
 
 ````markdown
 # Payments
@@ -236,7 +252,7 @@ Your card was declined
 
 [CART-order-total]: cart.md#CART-order-total
 [PAY-charged-once]: #PAY-charged-once
-[SHOP-no-card-data]: SPEC.md#SHOP-no-card-data
+[SHOP-no-card-data]: shop.md#SHOP-no-card-data
 ````
 
 [FORM-cell-length]: #FORM-cell-length
