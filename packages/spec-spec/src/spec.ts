@@ -28,8 +28,12 @@ const SHAPES: Record<string, Kind | undefined> = {
 const SCOPE_ITEM = /^[-*]\s+(Covers|Leaves):\s+(\S.*)$/;
 const MODULES_HEADINGS = "Module|About";
 
+/** The most characters in a cell of a table with IDs, unless the config file gives another number. */
 const CELL_LIMIT = 300;
-const FIELDS = ["spec-spec", "key", "references", "allow"];
+const FIELDS = ["spec-spec", "key", "references"];
+/** The optional file at the top of a spec folder that holds the settings of the spec. */
+export const CONFIG_FILE = ".spec-config.json";
+const CONFIG_MEMBERS = ["allow", "max-cell-length"];
 const KEY = /^[A-Z][A-Z0-9]{1,11}$/;
 const ID_SOURCE = "[A-Z][A-Z0-9]{1,11}-[a-z][a-z0-9]*(?:-[a-z0-9]+){0,4}";
 const ID = new RegExp(`^${ID_SOURCE}$`);
@@ -82,8 +86,6 @@ export interface Module {
   version: string | null;
   /** The `references` field, as written: paths from this file to other modules. */
   references: string[];
-  /** The `allow` field of the root, as written. */
-  allow: string[];
   title: string;
   description: string;
   sections: string[];
@@ -103,8 +105,10 @@ export interface Module {
 export interface Spec {
   root: string;
   version: string;
-  /** The directories outside the spec folder that the spec can link to. */
+  /** The directories outside the spec folder that the spec can link to, from the config file. */
   allow: string[];
+  /** The most characters in a cell of a table with IDs. */
+  maxCellLength: number;
   modules: Module[];
   reports: Report[];
 }
@@ -188,7 +192,7 @@ function fences(): (line: string) => boolean {
   };
 }
 
-function parseModule(file: string, root: string, reports: Report[]): Module {
+function parseModule(file: string, root: string, limit: number, reports: Report[]): Module {
   const text = readText(file);
   const lines = text.split("\n");
   const report = (line: number, rule: string, message: string) => reports.push({ file, line, rule, message });
@@ -204,9 +208,6 @@ function parseModule(file: string, root: string, reports: Report[]): Module {
   if (!KEY.test(key)) report(1, "FORM-key-field", "`key` is missing, or is not two to twelve capital letters and digits");
   const references = strings(fields.references);
   if (!references) report(1, "FORM-references-field", "`references` is not a list of paths");
-  const allow = strings(fields.allow);
-  if (!allow) report(1, "FORM-allow-field", "`allow` is not a list of paths");
-  else if (allow.length > 0 && !isRootFile) report(1, "FORM-allow-field", "only the root has `allow`");
   const version = fields["spec-spec"] === undefined ? null : String(fields["spec-spec"]);
   if (version !== null && typeof fields["spec-spec"] !== "string") report(1, "FORM-version-field", "`spec-spec` is not a quoted string");
   if (version !== null && !isRootFile) report(1, "FORM-version-field", "only the root has `spec-spec`");
@@ -220,7 +221,6 @@ function parseModule(file: string, root: string, reports: Report[]): Module {
     outside: !within(root, file),
     version,
     references: references ?? [],
-    allow: allow ?? [],
     title: "",
     description: "",
     sections: [],
@@ -307,7 +307,7 @@ function parseModule(file: string, root: string, reports: Report[]): Module {
           const idCell = cells[idAt] ?? "";
           const others = cells.filter((_, at) => at !== idAt);
           const longest = Math.max(0, ...others.map((cell) => cell.length));
-          if (longest > CELL_LIMIT) report(number, "FORM-cell-length", `a cell has ${longest} characters, and the most is ${CELL_LIMIT}: split the row`);
+          if (longest > limit) report(number, "FORM-cell-length", `a cell has ${longest} characters, and the most is ${limit}: split the row`);
           scanned = others.join(" | ");
           declares = true;
           const declaration = DECLARATION.exec(idCell);
@@ -404,6 +404,36 @@ function neededModules(spec: Spec, module: Module): Module[] {
   return needed;
 }
 
+/** Reads the config file of the spec in `root`, if it has one. Without the file, or without a member, the standard's own values apply. */
+function readConfig(root: string, reports: Report[]): { allow: string[]; maxCellLength: number } {
+  const config = { allow: [] as string[], maxCellLength: CELL_LIMIT };
+  const file = join(root, CONFIG_FILE);
+  if (!existsSync(file)) return config;
+  const report = (rule: string, message: string) => reports.push({ file, line: 1, rule, message });
+  let data: unknown;
+  try {
+    data = JSON.parse(readText(file));
+  } catch {
+    report("FORM-config-file", `${CONFIG_FILE} is not JSON`);
+    return config;
+  }
+  if (typeof data !== "object" || data === null || Array.isArray(data)) {
+    report("FORM-config-file", `${CONFIG_FILE} is not a JSON object`);
+    return config;
+  }
+  const members = data as Record<string, unknown>;
+  for (const member of Object.keys(members)) {
+    if (!CONFIG_MEMBERS.includes(member)) report("FORM-config-file", `${CONFIG_FILE} has the unknown member \`${member}\``);
+  }
+  const allow = members.allow;
+  if (Array.isArray(allow) && allow.every((path) => typeof path === "string")) config.allow = allow;
+  else if (allow !== undefined) report("FORM-config-allow", "`allow` is not a list of paths");
+  const most = members["max-cell-length"];
+  if (typeof most === "number" && Number.isInteger(most) && most >= 1) config.maxCellLength = most;
+  else if (most !== undefined) report("FORM-config-cell-length", "`max-cell-length` is not a whole number of at least 1");
+  return config;
+}
+
 /** Reads the spec in the folder `root`, and checks it. */
 export function loadSpec(root: string): Spec {
   root = resolve(root);
@@ -417,10 +447,11 @@ export function loadSpec(root: string): Spec {
       `${rootFile} follows Spec Spec ${String(version)}; this tool supports ${SUPPORTED_VERSIONS.join(", ")}`,
     );
   }
-  const modules = moduleFiles(root).map((file) => parseModule(file, root, reports));
+  const config = readConfig(root, reports);
+  const modules = moduleFiles(root).map((file) => parseModule(file, root, config.maxCellLength, reports));
   const rootModule = modules[0]!;
-  const allow = rootModule.allow.map((path) => resolve(root, path));
-  const spec: Spec = { root, version: String(version), allow, modules, reports };
+  const allow = config.allow.map((path) => resolve(root, path));
+  const spec: Spec = { root, version: String(version), allow, maxCellLength: config.maxCellLength, modules, reports };
   /** A path the spec can use: inside the spec folder, or under a directory that `allow` lists. */
   const allowed = (file: string) => within(root, file) || allow.some((dir) => within(dir, file));
 
@@ -431,7 +462,7 @@ export function loadSpec(root: string): Spec {
       const file = resolve(module.dir, path);
       if (byFile.has(file) || within(root, file) || !allowed(file) || !existsSync(file) || !statSync(file).isFile()) continue;
       if (!readText(file).startsWith("---")) continue;
-      const outside = parseModule(file, root, reports);
+      const outside = parseModule(file, root, config.maxCellLength, reports);
       byFile.set(file, outside);
       modules.push(outside); // read in turn, for what it references
     }
@@ -447,9 +478,9 @@ export function loadSpec(root: string): Spec {
   const kinds = new Map(modules.flatMap((module) => module.rows.map((row) => [row.id, row.kind] as const)));
   const name = (module: Module) => module.path;
 
-  rootModule.allow.forEach((path, at) => {
+  config.allow.forEach((path, at) => {
     const problem = isAbsolute(path) || URL.test(path) ? "is not a relative path" : within(root, allow[at]!) ? "is inside the spec folder" : !existsSync(allow[at]!) ? "does not exist" : null;
-    if (problem) reports.push({ file: rootFile, line: 1, rule: "FORM-allow-field", message: `\`allow\` lists ${path}, which ${problem}` });
+    if (problem) reports.push({ file: join(root, CONFIG_FILE), line: 1, rule: "FORM-config-allow", message: `\`allow\` lists ${path}, which ${problem}` });
   });
 
   for (const module of modules) {
@@ -482,7 +513,7 @@ export function loadSpec(root: string): Spec {
       const state = onDisk(file, root);
       const problem =
         isAbsolute(path) || path.startsWith("/") ? "is not a relative path"
-        : !allowed(file) ? "leads outside the spec folder, and `allow` in the root does not list a directory that holds it"
+        : !allowed(file) ? `leads outside the spec folder, and \`allow\` in ${CONFIG_FILE} does not list a directory that holds it`
         : state === "no" ? "leads to no file"
         : state === "case" ? "differs in upper and lower case from the name of the file"
         : null;

@@ -7,7 +7,7 @@
 - **Every requirement has a named ID.** Each requirement is one table row with an ID such as `PAY-charged-once`. Tests and commits cite the ID. The ID never changes.
 - **Modular.** A spec is a folder of modules, one Markdown file per area of the product. Each module lists the modules it uses, like imports. Several modules can use the same one, and you can copy a module into another project.
 - **Checked references.** `[CART-order-total]` links to that row. The CLI reports an error if the row does not exist, or if the file does not list the module that declares it.
-- **Separate from the code.** The CLI fails a spec that links to a file outside its own folder, unless the root allows that path. A spec cannot come to depend on its implementation.
+- **Separate from the code.** The CLI fails a spec that links to a file outside its own folder, unless the spec's config file allows that path. A spec cannot come to depend on its implementation.
 - **Defined handling of gaps.** Each spec lists what it covers and what it leaves to the builder. When the spec does not answer a question, the agent knows whether to ask or to decide.
 
 The format does not say how the software gets built. The models, tools and people that build it (the "software factory") can change without changing the spec.
@@ -23,7 +23,8 @@ spec/
 ├── SPEC.md          the root: requirements for the whole product
 ├── cart.md          the cart module
 ├── payments.md      the payments module
-└── assets/          images, schemas and test data
+├── assets/          images, schemas and test data
+└── .spec-config.json   optional settings
 ```
 
 A module is arranged by subject. Each `##` section can hold any Markdown. Three kinds of table have fixed headings, and the CLI checks them: requirements, terms and open questions. Here is a complete module:

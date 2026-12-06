@@ -25,10 +25,21 @@ Prints one line per error. Each line has the file, the line number, a message an
 ```text
 payments.md:18: [SHIP-gift-wrap] leads nowhere: SHIP declares no such ID [FORM-reference-exists]
 payments.md:1: `references` does not list shipping.md, whose rows the body references: add it, or run spec-spec format [FORM-references-field]
-payments.md:31: the link to ../src/charge.ts leads outside the spec folder, and `allow` in the root does not list a directory that holds it [FORM-path-allowed]
+payments.md:31: the link to ../src/charge.ts leads outside the spec folder, and `allow` in .spec-config.json does not list a directory that holds it [FORM-path-allowed]
 ```
 
-`check` treats `references` as a list of imports. A file can reference its own rows and the rows of the modules it lists, and nothing else. It also checks every path in the spec: links, link definitions and `references`. A path must lead to a file that exists inside the spec folder, or under a directory that the root lists in `allow`.
+`check` treats `references` as a list of imports. A file can reference its own rows and the rows of the modules it lists, and nothing else. It also checks every path in the spec: links, link definitions and `references`. A path must lead to a file that exists inside the spec folder, or under a directory that `.spec-config.json` lists in `allow`.
+
+The config file, `.spec-config.json` at the top of the spec folder, is optional. It is a JSON object with two optional members:
+
+```json
+{
+  "allow": ["../shared/spec"],
+  "max-cell-length": 400
+}
+```
+
+`allow` lists directories outside the spec folder that the spec can link to. `max-cell-length` replaces the limit of 300 characters in a cell.
 
 Some requirements of the standard need human judgement, for example that no fact is stated twice. The CLI does not check these.
 

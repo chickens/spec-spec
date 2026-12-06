@@ -233,9 +233,15 @@ const CASES: Case[] = [
   ["a link definition for a file outside the spec folder", "FORM-path-allowed", "orders/ship.md", (t) => t + "\nSee [the code][code].\n\n[code]: ../../src/ship.ts\n"],
   ["a link to a file that does not exist", "FORM-file-links", "orders/ship.md", (t) => t.replace("within a day", "within [a day](assets/day.txt)")],
   ["a link with an absolute path", "FORM-file-links", "orders/ship.md", (t) => t.replace("within a day", "within [a day](/etc/hosts)")],
-  ["allow outside the root", "FORM-allow-field", "orders/ship.md", (t) => t.replace("key: SHIP", "key: SHIP\nallow: [../../shared]")],
-  ["allow with a directory that does not exist", "FORM-allow-field", "SPEC.md", (t) => t.replace("key: SHOP", "key: SHOP\nallow: [../no-such-directory-here]")],
-  ["allow with a directory inside the spec folder", "FORM-allow-field", "SPEC.md", (t) => t.replace("key: SHOP", "key: SHOP\nallow: [orders]")],
+  ["allow in front matter", "FORM-no-other-fields", "SPEC.md", (t) => t.replace("key: SHOP", "key: SHOP\nallow: [../shared]")],
+  ["a config file that is not JSON", "FORM-config-file", "SPEC.md", (t) => t, { ".spec-config.json": "allow: none" }],
+  ["a config file that is not an object", "FORM-config-file", "SPEC.md", (t) => t, { ".spec-config.json": "[]" }],
+  ["a config file with a member that the standard does not have", "FORM-config-file", "SPEC.md", (t) => t, { ".spec-config.json": '{"strict": true}' }],
+  ["allow that is not a list of paths", "FORM-config-allow", "SPEC.md", (t) => t, { ".spec-config.json": '{"allow": "../shared"}' }],
+  ["allow with a directory that does not exist", "FORM-config-allow", "SPEC.md", (t) => t, { ".spec-config.json": '{"allow": ["../no-such-directory-here"]}' }],
+  ["allow with a directory inside the spec folder", "FORM-config-allow", "SPEC.md", (t) => t, { ".spec-config.json": '{"allow": ["orders"]}' }],
+  ["max-cell-length that is not a whole number", "FORM-config-cell-length", "SPEC.md", (t) => t, { ".spec-config.json": '{"max-cell-length": "400"}' }],
+  ["a cell longer than the config file's max-cell-length", "FORM-cell-length", "orders/ship.md", (t) => t, { ".spec-config.json": '{"max-cell-length": 20}' }],
   ["a second title", "FORM-title", "orders/ship.md", (t) => t.replace("## Sending", "# Sending")],
   ["no description", "FORM-description", "orders/ship.md", (t) => t.replace("Sends orders.\n", "")],
   ["a root without a Scope", "FORM-root-has-scope", "SPEC.md", (t) => t.replace("## Scope\n\n- Covers: prices\n- Leaves: colours\n\n", "")],
@@ -296,18 +302,27 @@ test("two modules can list each other", () => {
   assert.deepEqual(loadSpec(write({ ...FILES, "orders/ship.md": ship })).reports, []);
 });
 
+test("the config file is optional, and max-cell-length replaces the limit of 300", () => {
+  const long = SHIP.replace("within a day", "within a day" + " and a day".repeat(30));
+  assert.deepEqual(loadSpec(write({ ...FILES, ".spec-config.json": "{}" })).reports, []);
+  assert.equal(loadSpec(write(FILES)).maxCellLength, 300);
+  const spec = loadSpec(write({ ...FILES, "orders/ship.md": long, ".spec-config.json": '{"max-cell-length": 400}' }));
+  assert.deepEqual(spec.reports, []);
+  assert.equal(spec.maxCellLength, 400);
+});
+
 test("a module outside the spec folder is read only when allow lists a directory that holds it", () => {
   const limit = SHIP.replace("key: SHIP", "key: LIMIT").replaceAll("SHIP-sent-within-day", "LIMIT-refuse-at-limit");
   const pay = PAY.replace("  - orders/ship.md\n", "  - orders/ship.md\n  - ../shared/limit.md\n")
     .replace("A card number is never stored", "A card number is never stored ([LIMIT-refuse-at-limit])")
     .replace("[PAY-charged-once]: #", "[LIMIT-refuse-at-limit]: ../shared/limit.md#LIMIT-refuse-at-limit\n[PAY-charged-once]: #");
-  const files = (root: string) => ({ "spec/SPEC.md": root, "spec/pay.md": pay, "spec/orders/ship.md": SHIP, "shared/limit.md": limit, "src/pay.ts": "// code\n" });
+  const files = (root: string): Files => ({ "spec/SPEC.md": root, "spec/pay.md": pay, "spec/orders/ship.md": SHIP, "shared/limit.md": limit, "src/pay.ts": "// code\n" });
   const refused = loadSpec(join(write(files(ROOT)), "spec"));
   assert.ok(refused.reports.some((report) => report.rule === "FORM-path-allowed"));
   assert.equal(refused.modules.length, 3);
 
-  const allowing = ROOT.replace("key: SHOP", "key: SHOP\nallow:\n  - ../shared").replace("| [Shipping]", "| [Rate limiting](../shared/limit.md) | Limits |\n| [Shipping]");
-  const root = write(files(allowing));
+  const listing = ROOT.replace("| [Shipping]", "| [Rate limiting](../shared/limit.md) | Limits |\n| [Shipping]");
+  const root = write({ ...files(listing), "spec/.spec-config.json": '{"allow": ["../shared"]}' });
   const spec = loadSpec(join(root, "spec"));
   assert.deepEqual(spec.reports, []);
   assert.deepEqual(spec.modules.map((module) => `${module.key} ${module.path} ${module.outside}`), ["SHOP SPEC.md false", "PAY pay.md false", "LIMIT ../shared/limit.md true", "SHIP orders/ship.md false"]);
@@ -419,7 +434,8 @@ test("a spec builds into one file in which every reference and every link to a m
 
 test("a built spec holds a file from outside the spec folder under outside/", () => {
   const root = write({
-    "spec/SPEC.md": ROOT.replace("key: SHOP", "key: SHOP\nallow:\n  - ../shared").replace("Sells things.", "Sells things. See [the price list](../shared/prices.csv)."),
+    "spec/SPEC.md": ROOT.replace("Sells things.", "Sells things. See [the price list](../shared/prices.csv)."),
+    "spec/.spec-config.json": '{"allow": ["../shared"]}',
     "spec/pay.md": PAY,
     "spec/orders/ship.md": SHIP,
     "shared/prices.csv": "item,price\n",
@@ -451,7 +467,7 @@ test("check exits 0 on a spec that conforms and 1 on one that does not", () => {
 test("coverage runs from the command line", () => {
   const cited = run("coverage", "packages/spec-spec/test");
   assert.match(cited.stdout, /rows are cited/);
-  assert.match(cited.stdout, /\nFORM-cell-length {2}A cell of these tables holds at most 300 characters\n {2}packages\/spec-spec\/test\/spec\.test\.ts:\d+\n/);
+  assert.match(cited.stdout, /\nFORM-cell-length {2}A cell of these tables holds at most 300 characters.*\n {2}packages\/spec-spec\/test\/spec\.test\.ts:\d+\n/);
   assert.match(cited.stdout, /\nSPEC-version-number {2}.*\n {2}\(not cited\)\n/);
 });
 

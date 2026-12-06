@@ -44,31 +44,45 @@ spec/
 ---
 spec-spec: "0.1"
 key: SHOP
-allow:
-  - ../shared/spec
 ---
 ```
 
 | ID | Requirement |
 | --- | --- |
 | <a id="FORM-front-matter"></a>FORM-front-matter | A module begins with front matter: YAML fields between two lines of `---` |
-| <a id="FORM-no-other-fields"></a>FORM-no-other-fields | Front matter has no field other than `key`, `spec-spec`, `references` and `allow` |
+| <a id="FORM-no-other-fields"></a>FORM-no-other-fields | Front matter has no field other than `key`, `spec-spec` and `references` |
 | <a id="FORM-key-field"></a>FORM-key-field | `key` is two to twelve capital letters and digits, starting with a letter, that no other module in the spec uses |
 | <a id="FORM-version-field"></a>FORM-version-field | The root, and no other module, has `spec-spec`: the version of this standard that the spec follows, as a quoted string such as `"0.1"` |
 
-The fields `references` and `allow` are covered under References and Paths in this module.
+The field `references` is covered under References in this module.
+
+## Config file
+
+A spec folder can have a config file, `.spec-config.json`, at its top. It holds the settings of the spec that belong to no module. A spec without the file, or without one of its members, uses the values that this standard gives.
+
+```json
+{
+  "allow": ["../shared/spec"],
+  "max-cell-length": 400
+}
+```
+
+| ID | Requirement |
+| --- | --- |
+| <a id="FORM-config-file"></a>FORM-config-file | A spec folder has at most one config file, named `.spec-config.json`, at its top: one JSON object with no member other than `allow` and `max-cell-length` |
+| <a id="FORM-config-allow"></a>FORM-config-allow | `allow` in the config file lists directories outside the spec folder, each as a relative path from the spec folder to a directory that exists |
+| <a id="FORM-config-cell-length"></a>FORM-config-cell-length | `max-cell-length` in the config file is a whole number of at least 1 |
 
 ## Paths
 
-A spec says what the software does, so it does not depend on the code that implements it. In a repository that holds both, every path in a spec stays inside the spec folder. The root can list directories outside the folder that the spec is allowed to use, such as a folder of modules shared by several specs. Without `allow`, there are none.
+A spec says what the software does, so it does not depend on the code that implements it. In a repository that holds both, every path in a spec stays inside the spec folder. The config file can list directories outside the folder that the spec is allowed to use, such as a folder of modules shared by several specs. Without it, there are none.
 
 | ID | Requirement |
 | --- | --- |
 | <a id="FORM-file-links"></a>FORM-file-links | A link to a file gives a relative path to a file that exists, spelt in the same upper and lower case as the file's name |
-| <a id="FORM-path-allowed"></a>FORM-path-allowed | Every path in a module leads to a file in the spec folder, or to a file under a directory that `allow` lists |
-| <a id="FORM-allow-field"></a>FORM-allow-field | The root, and no other module, can have `allow`: a list of directories outside the spec folder, each a relative path from the spec folder to a directory that exists |
-| <a id="FORM-source-link-refused"></a>FORM-source-link-refused | When a module in `spec/` links to `../src/limiter.ts`, and the root has no `allow`, the spec does not conform ([FORM-path-allowed]) |
-| <a id="FORM-shared-module-allowed"></a>FORM-shared-module-allowed | When the root has `allow: [../shared]` and a module lists `../shared/rate-limit.md` in `references`, `rate-limit.md` is a module of the spec ([FORM-path-allowed], [FORM-outside-modules]) |
+| <a id="FORM-path-allowed"></a>FORM-path-allowed | Every path in a module leads to a file in the spec folder, or to a file under a directory that `allow` in the config file lists ([FORM-config-allow]) |
+| <a id="FORM-source-link-refused"></a>FORM-source-link-refused | When a module in `spec/` links to `../src/limiter.ts`, and the spec has no config file, the spec does not conform ([FORM-path-allowed]) |
+| <a id="FORM-shared-module-allowed"></a>FORM-shared-module-allowed | When the config file has `"allow": ["../shared"]` and a module lists `../shared/rate-limit.md` in `references`, `rate-limit.md` is a module of the spec ([FORM-path-allowed], [FORM-outside-modules]) |
 
 ## Body
 
@@ -109,7 +123,7 @@ A table is one of these three when it has exactly these headings. They can be in
 | <a id="FORM-terms-table"></a>FORM-terms-table | A table headed `Term`, `Meaning`, `ID` has one row for each term |
 | <a id="FORM-questions-table"></a>FORM-questions-table | A table headed `ID`, `Question`, `Until decided` has one row for each open question |
 | <a id="FORM-cells-filled"></a>FORM-cells-filled | Every row of these tables has as many cells as the table has headings, and no cell is empty |
-| <a id="FORM-cell-length"></a>FORM-cell-length | A cell of these tables holds at most 300 characters |
+| <a id="FORM-cell-length"></a>FORM-cell-length | A cell of these tables holds at most 300 characters, or at most the number that the config file gives as `max-cell-length` ([FORM-config-cell-length]) |
 | <a id="FORM-rows-stand-alone"></a>FORM-rows-stand-alone | A row is understood without the rows next to it |
 
 A long cell usually holds more than one fact, and reads better as two rows. This is the reason for [FORM-cell-length].
@@ -248,6 +262,8 @@ Your card was declined
 ````
 
 [FORM-cell-length]: #FORM-cell-length
+[FORM-config-allow]: #FORM-config-allow
+[FORM-config-cell-length]: #FORM-config-cell-length
 [FORM-id-anchor]: #FORM-id-anchor
 [FORM-ids-never-change]: #FORM-ids-never-change
 [FORM-no-soft-words]: #FORM-no-soft-words

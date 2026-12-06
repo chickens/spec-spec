@@ -203,7 +203,7 @@ Run them from anywhere in your repository. The CLI finds `spec/` itself.
 | Any other text, table or code block | Explanation, examples and reasons. They add no requirements. |
 | `[CART-order-total]` | A reference, and a link, to that row. |
 | `assets/` | Images, schemas and data. A file must be met only to the extent that the requirement linking to it says so. |
-| `allow:` in the root, with a list of directories | Directories outside `spec/` that the spec can link to. Without it, a link that leaves `spec/` is an error, so the spec cannot depend on the code. |
+| `.spec-config.json`, which is optional | Settings. `allow` lists directories outside `spec/` that the spec can link to. Without it, a link that leaves `spec/` is an error, so the spec cannot depend on the code. `max-cell-length` replaces the limit of 300 characters in a cell. |
 
 Every requirement is a table row. A cell has at most 300 characters. Give each new row an ID of its own, such as `PAY-charged-once`. `spec-spec format` generates the anchors and link definitions.
 
