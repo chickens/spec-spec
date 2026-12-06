@@ -24,7 +24,7 @@ hop/
 
 | Feature of the standard | Where Hop uses it |
 | --- | --- |
-| A notice for readers new to the standard | `How to read this spec`, in the root, which the tool writes |
+| A notice for readers new to the standard | `How to read this spec`, in the root, which the CLI writes |
 | An intent that stands on its own | The first paragraph of every `SPEC.md` |
 | Keys that are words | `REDIRECT-001` and `LIMIT-002` say where they come from |
 | Rules for the whole product | `HOP-N01` on privacy and `HOP-001` on delivery, which bind every module |
@@ -47,7 +47,7 @@ hop/
 | A retired ID | `LINKS-012`, in the front matter of `links/SPEC.md` and never used again |
 | A draft module | `qr-codes/`: readable, binding on nobody, and not to be built |
 
-## Trying the tool on it
+## Trying the CLI on it
 
 From the top of the repository, after `npm install`:
 

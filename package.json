@@ -1,7 +1,7 @@
 {
   "name": "spec-spec-workspace",
   "private": true,
-  "description": "The Spec Spec: a standard for writing the specifications that software factories build from, with an example spec and the spec-spec tool.",
+  "description": "The Spec Spec: a standard for writing the specifications that software factories build from, with an example spec and the spec-spec CLI.",
   "license": "MIT",
   "type": "module",
   "workspaces": [

@@ -20,7 +20,7 @@ What to ask your agent for. Each prompt is a starting point: replace the parts i
    - Where the spec is silent, look at Scope: ask me about what it Covers.
    ```
 
-3. **Install the checker.** Each [release](https://github.com/chickens/spec-spec/releases) has `spec-spec` as one file for macOS, Linux and Windows, which needs nothing else installed:
+3. **Install the spec-spec CLI.** Each [release](https://github.com/chickens/spec-spec/releases) has it as one file for macOS, Linux and Windows, which needs nothing else installed:
 
    ```sh
    gh release download --repo chickens/spec-spec --pattern install.sh --output - | sh
@@ -124,7 +124,7 @@ Start from `spec-spec diff <main>`, which lists them by ID.
 Go row by row: added, removed, reworded. Single out anything that changes
 what binds in a few characters: a status, a Scope row, a reworded row that kept
 its ID, an open question that became a requirement. For each, say which modules
-are below it and which rows reference it. Run the checker.
+are below it and which rows reference it. Run `spec-spec check`.
 ```
 
 ### Answer the open questions
@@ -166,7 +166,7 @@ Say where it is silent, and what Scope says to do there.
 Our spec follows Spec Spec <0.1>. Read version <0.2> of the standard, in the
 Spec Spec repository, and list what affects us.
 Propose the edits, change `spec-spec` in our root, replace our copy of the
-guide, and run the checker.
+guide, and run `spec-spec check`.
 ```
 
 The root names the version a spec follows, so nothing changes until you move it.

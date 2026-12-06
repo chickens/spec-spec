@@ -1,8 +1,8 @@
-# spec-spec
+# spec-spec CLI
 
-The tool for the [Spec Spec](../../README.md), a standard for writing the specifications that software factories build from. It checks a spec against the standard, writes the parts that follow mechanically from the rest, shows what binds a module, traces rows to the code that cites them, and compares a spec with an earlier revision.
+The command-line tool for the [Spec Spec](../../README.md), a standard for writing the specifications that software factories build from. It checks a spec against the standard, writes the parts that follow mechanically from the rest, shows what binds a module, traces rows to the code that cites them, and compares a spec with an earlier revision.
 
-It supports version 0.1 of the standard. It is not on npm: install it from a [release](../../README.md#installing-the-tool), as one executable file or as an npm package.
+It supports version 0.1 of the standard. It is not on npm: install it from a [release](../../README.md#the-files-in-a-release), as one executable file or as an npm package.
 
 ## Commands
 
@@ -17,7 +17,7 @@ spec-spec closure <KEY> [dir]  # list the files to read for work on one module
 spec-spec export [dir]         # print the whole spec as JSON
 ```
 
-`dir` is the directory that holds the spec's root `SPEC.md`. Without it, the tool looks in the current directory, then in `./spec`, then in the directories above.
+`dir` is the directory that holds the spec's root `SPEC.md`. Without it, the CLI looks in the current directory, then in `./spec`, then in the directories above.
 
 `check` prints one line for each failure, naming the file, the line and the row of the standard that is broken:
 
@@ -35,7 +35,7 @@ The exit status is 0 if the spec conforms, 1 if it does not, and 2 if it could n
 
 `diff` reads the spec as it was at a git revision and lists the rows added, removed and reworded since. It exits 1 if a row was removed and its ID is not in `retired`.
 
-Some rows of the standard call for judgement, such as whether a fact is stated twice. The tool does not decide these, so a clean result does not show that they are met.
+Some rows of the standard call for judgement, such as whether a fact is stated twice. The CLI does not decide these, so a clean result does not show that they are met.
 
 ## As a library
 

@@ -37,7 +37,7 @@ jobs:
       - name: Pack the standard
         run: |
           tar -czf out/spec-spec-standard.tar.gz --transform 's,^,spec-spec-standard/,' spec GUIDE.md CHEATSHEET.md LICENSE
-          cp GUIDE.md CHEATSHEET.md install.sh out/
+          cp GUIDE.md CHEATSHEET.md packages/spec-spec/install.sh out/
       - uses: actions/upload-artifact@v4
         with:
           name: package
