@@ -8,8 +8,15 @@ Caps how many requests one client can make to a protected surface in a period of
 
 ## Scope
 
-- Covers: when a request is refused, and what the responses carry
-- Leaves: how requests are counted, within [LIMIT-upper-bound] and [LIMIT-lower-bound], and whether counts survive a restart
+### Covers
+
+- When a request is refused
+- What the responses carry
+
+### Leaves
+
+- How requests are counted, within [LIMIT-upper-bound] and [LIMIT-lower-bound]
+- Whether counts survive a restart
 
 ## Terms
 

@@ -9,8 +9,17 @@ Hop is a link shortener for one company's own use. Staff turn long URLs into sho
 
 ## Scope
 
-- Covers: what members and visitors can do, what Hop stores about them, and how Hop is delivered
-- Leaves: the programming language, the frameworks and the internal structure
+### Covers
+
+- What members and visitors can do
+- What Hop stores about them
+- How Hop is delivered
+
+### Leaves
+
+- The programming language
+- The frameworks
+- The internal structure
 
 ## Modules
 

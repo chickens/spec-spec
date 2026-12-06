@@ -8,8 +8,14 @@ What a link is, and the rules every link obeys, whichever part of Hop creates or
 
 ## Scope
 
-- Covers: the fields and states of a link, and which slugs and targets are accepted
-- Leaves: how a slug is generated, within [LINKS-generated-slug-length], [LINKS-generated-slug-characters] and [LINKS-generated-slug-unguessable]
+### Covers
+
+- The fields and states of a link
+- Which slugs and targets are accepted
+
+### Leaves
+
+- How a slug is generated, within [LINKS-generated-slug-length], [LINKS-generated-slug-characters] and [LINKS-generated-slug-unguessable]
 
 ## Fields
 

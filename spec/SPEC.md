@@ -11,8 +11,17 @@ A standard for writing the specifications that software factories build from. A 
 
 ## Scope
 
-- Covers: the form of a spec, how a spec is read, and what a tool that checks one does
-- Leaves: what a spec says, how its authors work, and how software is built from it
+### Covers
+
+- The form of a spec
+- How a spec is read
+- What a tool that checks a spec does
+
+### Leaves
+
+- What a spec says
+- How its authors work
+- How software is built from it
 
 ## Modules
 

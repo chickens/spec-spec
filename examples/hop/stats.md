@@ -13,8 +13,16 @@ Tells members how much their links are used, and nothing about who used them. Th
 
 ## Scope
 
-- Covers: what counts as a visit, how exact and how fresh the counts are, and how long they are kept
-- Leaves: how automated agents are recognised, and how counts are stored
+### Covers
+
+- What counts as a visit
+- How exact and how fresh the counts are
+- How long the counts are kept
+
+### Leaves
+
+- How automated agents are recognised
+- How counts are stored
 
 ## Terms
 

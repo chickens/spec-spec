@@ -125,7 +125,7 @@ Change nothing.
 ```text
 Review the changes to spec/ on <branch>. Follow "Changing a spec" in the guide.
 Go row by row: added, removed, reworded. Point out small edits that change the
-requirements: a line of Scope, a reworded row that kept its ID, an open question
+requirements: an item under Scope, a reworded row that kept its ID, an open question
 that became a requirement. For each, say which rows
 reference it. Run `spec-spec check`.
 ```
@@ -194,7 +194,7 @@ Run them from anywhere in your repository. The CLI finds `spec/` itself.
 | `key: PAY` | The module's key, a short word. Every ID in the module starts with it. |
 | `references:` with a list of paths | The other modules whose rows this file uses, like imports at the top of a source file. |
 | The paragraph under the `#` title | The description: what the module is for. The agent uses it to make choices that the rows do not cover. |
-| `## Scope`, with a `Covers:` item and a `Leaves:` item | What the agent does when the spec does not answer a question. Under `Covers`: ask you. Under `Leaves`: decide. Otherwise: decide and record the decision. |
+| `## Scope`, with `### Covers` and `### Leaves` | What the agent does when the spec does not answer a question. Under `Covers`: ask you. Under `Leaves`: decide. Otherwise: decide and record the decision. |
 | A `##` section with a name you choose | One subject. It holds the text, examples, tables and requirements for that subject. |
 | A table headed `ID`, `Requirement` | Requirements. Each row is one sentence that must be true. A row that applies only in some case gives the case in the sentence. |
 | A row that gives a concrete case, such as `PAY-double-payment` | A test case. It references the requirements it is a case of. |

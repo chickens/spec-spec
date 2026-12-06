@@ -22,8 +22,13 @@ Sells things.
 
 ## Scope
 
-- Covers: prices
-- Leaves: colours
+### Covers
+
+- Prices
+
+### Leaves
+
+- Colours
 
 ## Modules
 
@@ -168,7 +173,7 @@ test("the small spec conforms and is read in full, with the modules in the order
   assert.deepEqual(pay.rows[1]!.references, ["SHOP-prices-with-tax"]);
   assert.deepEqual(pay.rows[0]!.cells, ["Charge", "One attempt to take payment"]);
   assert.equal(pay.description, "Takes payment for an order.");
-  assert.deepEqual(spec.modules[0]!.scope, { covers: "prices", leaves: "colours" });
+  assert.deepEqual(spec.modules[0]!.scope, { covers: "- Prices", leaves: "- Colours" });
 });
 
 test("the root is found from a directory inside it, and from the directory that holds spec/", () => {
@@ -244,10 +249,11 @@ const CASES: Case[] = [
   ["a cell longer than the config file's max-cell-length", "FORM-cell-length", "orders/ship.md", (t) => t, { ".spec-config.json": '{"max-cell-length": 20}' }],
   ["a second title", "FORM-title", "orders/ship.md", (t) => t.replace("## Sending", "# Sending")],
   ["no description", "FORM-description", "orders/ship.md", (t) => t.replace("Sends orders.\n", "")],
-  ["a root without a Scope", "FORM-root-has-scope", "SPEC.md", (t) => t.replace("## Scope\n\n- Covers: prices\n- Leaves: colours\n\n", "")],
-  ["a Scope without Leaves", "FORM-scope-list", "SPEC.md", (t) => t.replace("- Leaves: colours\n", "")],
-  ["a Scope that says Covers twice", "FORM-scope-list", "SPEC.md", (t) => t.replace("- Leaves: colours\n", "- Leaves: colours\n- Covers: sizes\n")],
-  ["a Scope written as a table", "FORM-scope-list", "SPEC.md", (t) => t.replace("- Covers: prices\n- Leaves: colours\n", "| This spec | What |\n| --- | --- |\n| Covers | Prices |\n| Leaves | Colours |\n")],
+  ["a root without a Scope", "FORM-root-has-scope", "SPEC.md", (t) => t.replace("## Scope\n\n### Covers\n\n- Prices\n\n### Leaves\n\n- Colours\n\n", "")],
+  ["a Scope without Leaves", "FORM-scope-sections", "SPEC.md", (t) => t.replace("### Leaves\n\n- Colours\n\n", "")],
+  ["a Scope with nothing under Leaves", "FORM-scope-sections", "SPEC.md", (t) => t.replace("- Colours\n\n", "")],
+  ["a Scope with two Covers sections", "FORM-scope-sections", "SPEC.md", (t) => t.replace("- Colours\n", "- Colours\n\n### Covers\n\n- Sizes\n")],
+  ["a Scope written as one list", "FORM-scope-sections", "SPEC.md", (t) => t.replace("### Covers\n\n- Prices\n\n### Leaves\n\n- Colours\n", "- Covers: prices\n- Leaves: colours\n")],
   ["a module that Modules does not list", "FORM-modules-lists-all", "SPEC.md", (t) => t.replace("| [Shipping](orders/ship.md) | Sending orders |\n", "")],
   ["a Modules row that links to a file that is not a module", "FORM-modules-table", "SPEC.md", (t) => t.replace("| [Shipping]", "| [Notes](notes.txt) | Notes |\n| [Shipping]"), { "notes.txt": "Notes.\n" }],
   ["a Modules row that does not begin with a link", "FORM-modules-table", "SPEC.md", (t) => t.replace("| [Payments](pay.md) |", "| Payments |")],
@@ -376,7 +382,7 @@ test("the export gives every row with its cells by heading", () => {
 test("show prints a module's own rows, the root's rows, and the rows it references", () => {
   const text = show(loadSpec(write(FILES)), "PAY");
   assert.match(text, /^PAY {2}Payments {2}\(pay\.md\)\n\nTakes payment for an order\./);
-  assert.match(text, /Scope \(from the root, SHOP\)\n {2}Covers: prices/);
+  assert.match(text, /Scope \(from the root, SHOP\)\n {2}Covers\n {4}- Prices\n {2}Leaves\n {4}- Colours/);
   assert.match(text, /Terms\n {2}PAY-charge {2}Charge: One attempt to take payment/);
   assert.match(text, / {2}PAY-no-card-numbers {2}A card number is never stored/);
   assert.match(text, /PAY-double-payment {2}When the customer pays for an unpaid order twice, one charge is made/);

@@ -24,8 +24,8 @@ const SHAPES: Record<string, Kind | undefined> = {
   "Term|Meaning|ID": "term",
   "ID|Question|Until decided": "question",
 };
-/** A line of a Scope section that says what the spec covers, or what it leaves to the builder. */
-const SCOPE_ITEM = /^[-*]\s+(Covers|Leaves):\s+(\S.*)$/;
+/** The two `###` sections of a Scope section: what the spec covers, and what it leaves to the builder. */
+const SCOPE_PARTS = ["Covers", "Leaves"];
 const MODULES_HEADINGS = "Module|About";
 
 /** The most characters in a cell of a table with IDs, unless the config file gives another number. */
@@ -240,7 +240,9 @@ function parseModule(file: string, root: string, limit: number, reports: Report[
   let rowsRead = 0;
   const inFence = fences();
   const declared = new Set<string>();
-  const scope: Record<string, string> = {};
+  const scope: Record<string, string[]> = {};
+  // The part of Scope being read, Covers or Leaves, if any.
+  let part: string | null = null;
   const tablesIn: Record<string, number> = {};
 
   for (let index = front.end + 1; index < lines.length; index++) {
@@ -271,13 +273,21 @@ function parseModule(file: string, root: string, limit: number, reports: Report[
         else module.title = name;
       } else if (marks.length === 2) {
         group = null;
+        part = null;
         if (ROOT_ONLY.includes(name) && !isRootFile) report(number, "FORM-modules-table", `only the root has the section ${name}`);
         if ([...ROOT_ONLY, "Scope"].includes(name) && module.sections.includes(name)) {
-          report(number, name === "Scope" ? "FORM-scope-list" : "FORM-modules-table", `the section ${name} appears twice`);
+          report(number, name === "Scope" ? "FORM-scope-sections" : "FORM-modules-table", `the section ${name} appears twice`);
         }
         section = name;
         module.sections.push(name);
-      } else group = name;
+      } else {
+        group = name;
+        if (marks.length === 3) {
+          part = section === "Scope" && SCOPE_PARTS.includes(name) ? name : null;
+          if (part && part in scope) report(number, "FORM-scope-sections", `Scope has two sections named ${part}`);
+          else if (part) scope[part] = [];
+        }
+      }
     } else if (line.trim().startsWith("|")) {
       const cells = splitCells(line);
       if (!table) {
@@ -329,13 +339,10 @@ function parseModule(file: string, root: string, limit: number, reports: Report[
     } else {
       table = null;
       const words = line.trim();
-      const item = section === "Scope" ? SCOPE_ITEM.exec(words) : null;
-      if (item) {
-        if (item[1]! in scope) report(number, "FORM-scope-list", `Scope says \`${item[1]}:\` twice`);
-        scope[item[1]!] = item[2]!;
-      }
       if (words && !section && module.title) module.description += (module.description ? " " : "") + words;
     }
+
+    if (!heading && part && line.trim()) scope[part]!.push(line.trimEnd());
 
     const code = withoutCode(scanned);
     if (!declares && ANCHOR.test(code)) report(number, "FORM-id-tables", "an ID is declared only in a table of requirements, terms or open questions");
@@ -348,8 +355,8 @@ function parseModule(file: string, root: string, limit: number, reports: Report[
   if (!module.title) report(front.end + 1, "FORM-title", "the body has no `#` heading for its title");
   if (!module.description) report(front.end + 1, "FORM-description", "there is no description under the title");
   if (module.sections.includes("Scope")) {
-    if (!("Covers" in scope && "Leaves" in scope)) report(1, "FORM-scope-list", "Scope needs a list item that begins `Covers:` and one that begins `Leaves:`");
-    else module.scope = { covers: scope.Covers ?? "", leaves: scope.Leaves ?? "" };
+    if (!scope.Covers?.length || !scope.Leaves?.length) report(1, "FORM-scope-sections", "Scope needs a section `### Covers` and a section `### Leaves`, each with text");
+    else module.scope = { covers: scope.Covers.join("\n"), leaves: scope.Leaves.join("\n") };
   }
   if (module.sections.includes("Modules") && !tablesIn.modules) report(1, "FORM-modules-table", "Modules needs a table headed `Module`, `About`");
   return module;
@@ -654,7 +661,8 @@ export function show(spec: Spec, key: string): string {
   const of = (module: Module, ...kinds: Kind[]) => module.rows.filter((row) => kinds.includes(row.kind));
   const scoped = start.scope ? start : root;
   if (scoped.scope) {
-    out.push("", `Scope${scoped === start ? "" : ` (from the root, ${scoped.key})`}`, `  Covers: ${scoped.scope.covers}`, `  Leaves: ${scoped.scope.leaves}`);
+    const indented = (text: string) => text.split("\n").map((line) => `    ${line}`);
+    out.push("", `Scope${scoped === start ? "" : ` (from the root, ${scoped.key})`}`, "  Covers", ...indented(scoped.scope.covers), "  Leaves", ...indented(scoped.scope.leaves));
   }
   list("Terms", of(start, "term"));
   list("Requirements", of(start, "requirement"));

@@ -13,8 +13,14 @@ What a visitor gets when they follow a short URL. This is the only part of Hop t
 
 ## Scope
 
-- Covers: the status, headers and body of every response, and how fast and how fresh a redirect is
-- Leaves: the wording and appearance of the gone page and the not-found page
+### Covers
+
+- The status, headers and body of every response
+- How fast and how fresh a redirect is
+
+### Leaves
+
+- The wording and appearance of the gone page and the not-found page
 
 ## Terms
 

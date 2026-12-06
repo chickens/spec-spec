@@ -22,8 +22,17 @@ Takes payment for an order. A wrong charge costs more than a slow one, so correc
 
 ## Scope
 
-- Covers: which payments are accepted, what the customer is told, and what is stored
-- Leaves: the payment provider's library, logging, and retries
+### Covers
+
+- Which payments are accepted
+- What the customer is told
+- What is stored
+
+### Leaves
+
+- The payment provider's library
+- Logging
+- Retries
 
 ## Charging
 
@@ -81,7 +90,7 @@ Your card was declined
 | `references` | Works like imports. A file can reference only its own rows and the rows of the modules it lists. Listing a module does not give access to the modules that it lists. Paths are relative to the file. |
 | Paths | Link only to files inside the spec folder. Never link to the code that implements the spec: the CLI fails it. To use files elsewhere in the repository, such as modules shared between specs, list their directory under `allow` in `.spec-config.json`. |
 | Config file | `.spec-config.json` at the top of the spec folder is optional. It is a JSON object with two members, both optional: `allow`, a list of directories outside the spec folder that the spec can link to, and `max-cell-length`, which replaces the limit of 300 characters. Do not add or change it unless the person asks. |
-| Root | `SPEC.md` has two sections with fixed names. `Scope`: a list item that begins `Covers:` and one that begins `Leaves:`, each on one line. `Modules`: a table headed `Module`, `About`, with a link to every other module. Another module can have its own `Scope`. |
+| Root | `SPEC.md` has two sections with fixed names. `Scope`: a section `### Covers` and a section `### Leaves`, each usually a short list. `Modules`: a table headed `Module`, `About`, with a link to every other module. Another module can have its own `Scope`. |
 | Words | No `should`, `may`, `optional` or `recommended` in a requirement. Decide it, leave it out, or make it an open question. |
 | Not in a spec | Progress or status of the work, who builds it or how, and secrets. |
 

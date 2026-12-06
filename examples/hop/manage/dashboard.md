@@ -13,8 +13,17 @@ The web interface, served at `/app/`, where members create links and look after 
 
 ## Scope
 
-- Covers: what the dashboard offers, what its first screen contains, and what it shows about a link
-- Leaves: the visual design, the wording, and how the details of each control work
+### Covers
+
+- What the dashboard offers
+- What its first screen contains
+- What it shows about a link
+
+### Leaves
+
+- The visual design
+- The wording
+- How the details of each control work
 
 ## What it offers
 

@@ -103,7 +103,7 @@ Two section names are fixed. They hold what applies to a whole module or a whole
 | ID | Requirement |
 | --- | --- |
 | <a id="FORM-root-has-scope"></a>FORM-root-has-scope | The root has a section named `Scope` |
-| <a id="FORM-scope-list"></a>FORM-scope-list | A section named `Scope` has one list item that begins `Covers:` and one that begins `Leaves:`, each on one line |
+| <a id="FORM-scope-sections"></a>FORM-scope-sections | A section named `Scope` has one section headed `### Covers` and one headed `### Leaves`, and each holds text |
 | <a id="FORM-modules-table"></a>FORM-modules-table | The root, and only the root, has a section named `Modules`, with a table headed `Module`, `About`, whose rows each begin with a link to a module |
 | <a id="FORM-modules-lists-all"></a>FORM-modules-lists-all | The Modules table has one row for every module of the spec other than the root |
 
@@ -218,8 +218,17 @@ Takes payment for an order. A wrong charge costs more than a slow one, so correc
 
 ## Scope
 
-- Covers: which payments are accepted, what the customer is told, and what is stored
-- Leaves: the payment provider's library, logging, and retries
+### Covers
+
+- Which payments are accepted
+- What the customer is told
+- What is stored
+
+### Leaves
+
+- The payment provider's library
+- Logging
+- Retries
 
 ## Charging
 

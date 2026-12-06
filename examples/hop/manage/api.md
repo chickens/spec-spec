@@ -13,8 +13,17 @@ Lets scripts and other systems carry out the management operations over HTTP. Ot
 
 ## Scope
 
-- Covers: paths, methods, parameters, schemas, status codes, error bodies, authentication, rate limits and paging
-- Leaves: internal structure, logging, and how rate-limit counts are stored
+### Covers
+
+- Paths, methods, parameters and schemas
+- Status codes and error bodies
+- Authentication, rate limits and paging
+
+### Leaves
+
+- Internal structure
+- Logging
+- How rate-limit counts are stored
 
 ## Terms
 
