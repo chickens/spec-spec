@@ -42,7 +42,7 @@ Then start with **A new project** or **Code you already have**.
 ```text
 Let's write a spec for <what you are building>, in spec/. Follow "Writing a
 spec with someone" in the guide. Interview me, one question at a time: first
-the purpose, then the areas of the product as modules with an intent each.
+the purpose, then the areas of the product as modules with a description each.
 Write a row only for what I have decided, and an open question for what I have
 not. Run `spec-spec fix` as you go, and finish with the open questions.
 ```
@@ -53,7 +53,7 @@ The spec is valid from the first answer onwards. The agent finishes with a list 
 
 ```text
 I'm thinking about <idea>. Don't write requirements yet. Sketch it as modules,
-each with a key, a title and an intent, and under each the questions I would
+each with a key, a title and a description, and under each the questions I would
 have to answer before it could be built. Say what each module's Scope would
 decide, and what it would leave.
 ```
@@ -64,9 +64,9 @@ When the sketch is right: `Add it to the spec as draft modules.` A draft module 
 
 ```text
 Write a spec for this codebase in spec/. Follow "Writing a spec for software
-that already exists" in the guide. First show me the module tree, with intents
+that already exists" in the guide. First show me the module tree, with descriptions
 only, and wait. Then take <area> first: write rows for what is plainly
-intended, and for anything whose intent you cannot tell, write an open question
+intended. Where you cannot tell whether a behaviour is intended, write an open question
 that leaves the behaviour as it is. Change no code. Finish with the open
 questions for me to answer.
 ```
@@ -194,7 +194,7 @@ Run them from anywhere in your repository. The CLI finds `spec/` itself.
 | A directory with a `SPEC.md` | A module: one area of the product. The requirements of the modules above it also apply to it. |
 | `key: PAY` | The module's key, a short word. Every ID in the module starts with it. |
 | `references: [SHOP, CART]` | The other modules this file references, like imports at the top of a source file. |
-| The paragraph under the `#` title | The intent. The agent uses it to make choices that the rows do not cover. |
+| The paragraph under the `#` title | The description: what the module is for. The agent uses it to make choices that the rows do not cover. |
 | `## Scope`, with `Covers` and `Leaves` | What the agent does when the spec does not answer a question. Under `Covers`: ask you. Under `Leaves`: decide. Otherwise: decide and record the decision. |
 | `## Terms`, row `PAY-T01` | A word with a fixed meaning in this module and the ones below it. |
 | `## Requirements`, row `PAY-012` | Something that must be true. The table is `ID`, `Requirement`, with a `When` column between them where rows hold under a condition. |

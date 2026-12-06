@@ -78,7 +78,7 @@ Takes payment for an order. A wrong charge costs more than a slow one, so correc
 | Part | How to write it |
 | --- | --- |
 | Front matter | `key`: 2 to 12 capitals and digits, unique in the spec, and a word where one fits: `PAYMENTS`, not `PMT`. `references`: the key of every other module the body references, and no other. `status`: `draft` or `retired`, and otherwise left out. `retired`: IDs of removed rows. The root also has `spec-spec: "0.1"`. No other fields. |
-| Title and intent | One `#` heading, then a paragraph that says what the module is for (the intent). Use the intent to make choices that the rows do not cover. |
+| Title and description | One `#` heading, then a paragraph that says what the module is for (the description). Use the description to make choices that the rows do not cover. |
 | Sections | `How to read this spec` (root only; `spec-spec fix` writes it), `Scope`, `Modules`, `Terms`, `Requirements`, `Must not`, `Scenarios`, `Why`, `Open questions`. Use only these sections, in this order. Omit a section that would be empty. The exception is `Open questions`: it is always present, and contains `None` if there are no questions. |
 | Scope | Required in the root module. A module without a Scope uses its parent's. |
 | Modules | The columns are `Module`, `About`. Write one row for each child module, with a reference to it: `[PAY]`. Required if the module has children. |
@@ -96,7 +96,7 @@ Write new rows with `?` for the ID and bracketed references, then run `spec-spec
 ## Reading a spec
 
 - **What applies.** Every requirement, must-not and scenario row must be met. The rows that apply to a module are its own and those of every module above it. A module is in force when neither it nor any module above it has a `status`. Never build from a draft or retired module.
-- **Explanation.** The Why and How to read this spec sections add no requirements. Use a reason, like the intent, to make a choice that the rows do not cover.
+- **Explanation.** The Why and How to read this spec sections add no requirements. Use a reason, like the description, to make a choice that the rows do not cover.
 - **Gaps.** Where the spec says nothing on a matter, find the nearest Scope. If the matter is under `Covers`, ask the authors and build nothing for it. If it is under `Leaves`, decide. If it is under neither, decide and record what you decided, naming the module.
 - **Open questions.** Do what `Until decided` says. Do not build your own answer.
 - **Existing software.** Keep existing behaviour that the spec does not cover.
@@ -115,8 +115,8 @@ Write new rows with `?` for the ID and bracketed references, then run `spec-spec
 
 ## Writing a spec with someone
 
-1. Ask what the software is for, and write the root: intent, Scope, Terms.
-2. Agree the areas, and make each a module with a key, a title and an intent. Keys are short and say what the area is: `PAY`, not `MOD3`.
+1. Ask what the software is for, and write the root: description, Scope, Terms.
+2. Agree the areas, and make each a module with a key, a title and a description. Keys are short and say what the area is: `PAY`, not `MOD3`.
 3. Take one module at a time. Write a row only for something the person has decided. Write anything undecided as an open question, and say what to do in the meantime.
 4. Put what must never happen under Must not, and cover the edge cases with Scenarios.
 5. Ask what a builder is free to choose, and write it under `Leaves`.
@@ -124,7 +124,7 @@ Write new rows with `?` for the ID and bracketed references, then run `spec-spec
 
 ## Writing a spec for software that already exists
 
-1. Read the code and propose the module tree first: keys, titles and intents only. Wait for agreement.
+1. Read the code and propose the module tree first: keys, titles and descriptions only. Wait for agreement.
 2. Take one area at a time. Write rows for what is plainly intended. Where you cannot tell whether a behaviour is intended, write an open question whose `Until decided` leaves the behaviour as it is.
 3. Change no code. Nothing you write binds until the person accepts it.
 

@@ -127,7 +127,7 @@ export interface Module {
   references: string[];
   retired: string[];
   title: string;
-  intent: string;
+  description: string;
   sections: string[];
   scope: { covers: string; leaves: string } | null;
   /** The keys in the first column of the Modules table. */
@@ -252,7 +252,7 @@ function parseModule(file: string, parent: Module | null, reports: Report[]): Mo
     references: references ?? [],
     retired: retired ?? [],
     title: "",
-    intent: "",
+    description: "",
     sections: [],
     scope: null,
     listed: [],
@@ -403,7 +403,7 @@ function parseModule(file: string, parent: Module | null, reports: Report[]): Mo
       table = null;
       const words = line.trim();
       if (!words) continue;
-      if (!section && module.title) module.intent += (module.intent ? " " : "") + words;
+      if (!section && module.title) module.description += (module.description ? " " : "") + words;
       else if (section === "Open questions" && words === "None") noQuestions = true;
       else stray();
     }
@@ -419,7 +419,7 @@ function parseModule(file: string, parent: Module | null, reports: Report[]): Mo
     report(front.end + 1, "FORM-030", "How to read this spec is missing, or is not the text the standard gives: run spec-spec fix");
   }
   if (!module.title) report(front.end + 1, "FORM-020", "the body has no `#` heading for its title");
-  if (!module.intent) report(front.end + 1, "FORM-021", "there is no intent under the title");
+  if (!module.description) report(front.end + 1, "FORM-021", "there is no description under the title");
   if ("Covers" in scope || "Leaves" in scope) {
     module.scope = { covers: scope.Covers ?? "", leaves: scope.Leaves ?? "" };
     if (!("Covers" in scope && "Leaves" in scope)) report(1, "FORM-031", "Scope needs both a Covers row and a Leaves row");
@@ -694,7 +694,7 @@ export function statement(row: Row): string {
 export function show(spec: Spec, key: string): string {
   const start = spec.modules.find((module) => module.key === key);
   if (!start) throw new SpecError(`the spec has no module with the key ${key}`);
-  const out: string[] = [`${start.key}  ${start.title}${start.inForce ? "" : "  [not in force]"}`, "", start.intent];
+  const out: string[] = [`${start.key}  ${start.title}${start.inForce ? "" : "  [not in force]"}`, "", start.description];
   const list = (title: string, rows: Row[]) => {
     if (rows.length === 0) return;
     out.push("", title);
@@ -772,7 +772,7 @@ export interface Change {
 /** What changed between two readings of a spec, row by row. */
 export function diffSpecs(before: Spec, after: Spec): Change[] {
   const changes: Change[] = [];
-  const describe = (module: Module) => `${module.status}; ${module.intent}; covers ${module.scope?.covers ?? "-"}; leaves ${module.scope?.leaves ?? "-"}`;
+  const describe = (module: Module) => `${module.status}; ${module.description}; covers ${module.scope?.covers ?? "-"}; leaves ${module.scope?.leaves ?? "-"}`;
   for (const key of new Set([...before.modules, ...after.modules].map((module) => module.key))) {
     const was = before.modules.find((module) => module.key === key);
     const is = after.modules.find((module) => module.key === key);
@@ -880,7 +880,7 @@ export function exportSpec(spec: Spec): unknown {
       status: module.status,
       inForce: module.inForce,
       title: module.title,
-      intent: module.intent,
+      description: module.description,
       references: module.references,
       retired: module.retired,
       scope: module.scope,

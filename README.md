@@ -84,7 +84,7 @@ Takes payment for an order. A wrong charge costs more than a slow one, so correc
 | Part | Purpose |
 | --- | --- |
 | `references` | The modules this file depends on, like imports. The CLI reports an error if the list does not match the references in the file. |
-| The paragraph under the title | The intent: what the module is for. The builder uses it to make choices that the rows do not cover. |
+| Description | The paragraph under the title. It says what the module is for. The builder uses it to make choices that the rows do not cover. |
 | Scope | What the builder does when the spec does not answer a question. If the topic is under `Covers`, the builder asks the authors. If it is under `Leaves`, the builder decides. |
 | Requirements | Things that must be true. A `When` column gives the condition, if there is one. |
 | Must not | Things that must never happen. |

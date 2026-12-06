@@ -11,7 +11,7 @@ How a builder reads a spec: what binds, what to do where the spec says nothing, 
 | ID | Term | Meaning |
 | --- | --- | --- |
 | <a id="READ-T01"></a>READ-T01 | In force | Said of a module that binds, and of the rows in it |
-| <a id="READ-T02"></a>READ-T02 | Silent | Said of a spec on a matter that no row in force, and no intent, settles |
+| <a id="READ-T02"></a>READ-T02 | Silent | Said of a spec on a matter that no row in force, and no description, settles |
 | <a id="READ-T03"></a>READ-T03 | Record | A note that a builder keeps outside the spec, for the authors to read |
 
 ## Requirements
@@ -23,7 +23,7 @@ How a builder reads a spec: what binds, what to do where the spec says nothing, 
 | <a id="READ-001"></a>READ-001 | A module is in force when neither it nor any module above it has a `status` |
 | <a id="READ-002"></a>READ-002 | Every requirement, must-not and scenario of a module in force binds |
 | <a id="READ-003"></a>READ-003 | A module is bound by the rows of every module above it, as well as its own |
-| <a id="READ-004"></a>READ-004 | The intent binds in spirit: where the rows leave a choice, the builder takes the one that serves the intent |
+| <a id="READ-004"></a>READ-004 | Where the rows leave a choice, the builder takes the option that best fits the description of the module |
 | <a id="READ-005"></a>READ-005 | A term means what its row says, in the module that defines it and in every module below |
 | <a id="READ-006"></a>READ-006 | A scenario binds as an instance: in the case it gives, the software does what Expected says |
 | <a id="READ-007"></a>READ-007 | An exhibit binds as far as the row that links to it says, and no further |

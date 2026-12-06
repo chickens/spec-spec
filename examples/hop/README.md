@@ -25,7 +25,7 @@ hop/
 | Feature | Where Hop uses it |
 | --- | --- |
 | Instructions for readers who do not know the standard | The `How to read this spec` section in the root module. The CLI generates it |
-| Intent | The first paragraph of every `SPEC.md` |
+| Description | The first paragraph of every `SPEC.md` |
 | Keys that are words | `REDIRECT-001` and `LIMIT-002` show which module they belong to |
 | Requirements for the whole product | `HOP-N01` (privacy) and `HOP-001` (delivery) are in the root module, so they apply to every module |
 | A narrow Scope and a wide one | `manage/api` covers almost everything. `manage/dashboard` leaves the visual design and the wording to the builder |
