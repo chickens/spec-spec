@@ -21,14 +21,14 @@ What is true of Hop as a whole, whichever part is being built: the words every m
 
 | Term | Meaning | ID |
 | --- | --- | --- |
-| Link | A pairing of one slug with one target, made by a member | <a id="HOP-link"></a>HOP-link |
+| Link | A pairing of one slug ([HOP-slug]) with one target ([HOP-target]), made by a member ([HOP-member]) | <a id="HOP-link"></a>HOP-link |
 | Slug | The short text that identifies a link | <a id="HOP-slug"></a>HOP-slug |
 | Target | The URL that a link sends visitors to | <a id="HOP-target"></a>HOP-target |
 | Base URL | The public address that Hop is served at, set when Hop is deployed | <a id="HOP-base-url"></a>HOP-base-url |
-| Short URL | The base URL followed by `/` and a link's slug, as in `https://go.example.com/spring-sale` | <a id="HOP-short-url"></a>HOP-short-url |
-| Member | A person who has signed in through the company's identity provider | <a id="HOP-member"></a>HOP-member |
-| Admin | A member whom the identity provider marks as an administrator of Hop | <a id="HOP-admin"></a>HOP-admin |
-| Visitor | Anyone who requests a short URL, who is not signed in and is never identified | <a id="HOP-visitor"></a>HOP-visitor |
+| Short URL | The base URL ([HOP-base-url]) followed by `/` and the slug ([HOP-slug]) of a link, as in `https://go.example.com/spring-sale` | <a id="HOP-short-url"></a>HOP-short-url |
+| Member | A person who has signed in through the company's identity provider ([MANAGE-sign-in]) | <a id="HOP-member"></a>HOP-member |
+| Admin | A member ([HOP-member]) whom the identity provider marks as an administrator of Hop | <a id="HOP-admin"></a>HOP-admin |
+| Visitor | Anyone who requests a short URL ([HOP-short-url]), who is not signed in and is never identified | <a id="HOP-visitor"></a>HOP-visitor |
 
 ## Delivery
 
@@ -42,7 +42,7 @@ What is true of Hop as a whole, whichever part is being built: the words every m
 | <a id="HOP-reverse-proxy"></a>HOP-reverse-proxy | Hop runs behind a reverse proxy that terminates TLS and passes on the address of the original client in the `Forwarded` header of RFC 7239 |
 | <a id="HOP-health-check"></a>HOP-health-check | `GET /healthz` answers `200` when Hop can reach its database, and `503` when it cannot |
 | <a id="HOP-no-other-state"></a>HOP-no-other-state | Hop depends on no stateful service other than PostgreSQL |
-| <a id="HOP-health-not-limited"></a>HOP-health-not-limited | `/healthz` is never rate limited |
+| <a id="HOP-health-not-limited"></a>HOP-health-not-limited | `/healthz` is never rate limited ([Rate limiting](rate-limit.md)) |
 
 ## Conventions
 
@@ -71,13 +71,25 @@ A check that runs against a substitute shows only that the substitute works. Thi
 
 | ID | Requirement |
 | --- | --- |
-| <a id="HOP-no-visitor-data"></a>HOP-no-visitor-data | Hop never writes to durable storage or to logs anything that identifies a visitor or could single one out, such as an IP address, a user-agent string, or an identifier derived from them |
-| <a id="HOP-no-visitor-cookies"></a>HOP-no-visitor-cookies | Hop never sets a cookie for a visitor |
-| <a id="HOP-no-visitor-scripts"></a>HOP-no-visitor-scripts | Hop never serves a script to a visitor |
+| <a id="HOP-no-visitor-data"></a>HOP-no-visitor-data | Hop never writes to durable storage or to logs anything that identifies a visitor ([HOP-visitor]) or could single one out, such as an IP address, a user-agent string, or an identifier derived from them |
+| <a id="HOP-no-visitor-cookies"></a>HOP-no-visitor-cookies | Hop never sets a cookie for a visitor ([HOP-visitor]) |
+| <a id="HOP-no-visitor-scripts"></a>HOP-no-visitor-scripts | Hop never serves a script to a visitor ([HOP-visitor]) |
 
 Visitors have not agreed to be tracked, and data that is never stored cannot leak or be misused. This is the reason for [HOP-no-visitor-data].
 
+
+## References
+
+- [Management](manage.md): [MANAGE-sign-in]
+
+[HOP-base-url]: #HOP-base-url
 [HOP-checks-use-real-parts]: #HOP-checks-use-real-parts
 [HOP-container-image]: #HOP-container-image
+[HOP-member]: #HOP-member
 [HOP-no-visitor-data]: #HOP-no-visitor-data
 [HOP-postgres]: #HOP-postgres
+[HOP-short-url]: #HOP-short-url
+[HOP-slug]: #HOP-slug
+[HOP-target]: #HOP-target
+[HOP-visitor]: #HOP-visitor
+[MANAGE-sign-in]: manage.md#MANAGE-sign-in

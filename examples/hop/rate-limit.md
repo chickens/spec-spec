@@ -36,10 +36,10 @@ The limiter keeps a count for each client. Once the count reaches `limit`, it re
 
 | ID | Requirement |
 | --- | --- |
-| <a id="LIMIT-counts-per-client"></a>LIMIT-counts-per-client | For each client, the limiter counts the requests that client has made to the protected surface in the last `window` seconds |
-| <a id="LIMIT-refuse-at-limit"></a>LIMIT-refuse-at-limit | A request that arrives when its client's count has reached `limit` is refused with the status `429` |
+| <a id="LIMIT-counts-per-client"></a>LIMIT-counts-per-client | For each client ([LIMIT-client]), the limiter ([LIMIT-limiter]) counts the requests that client has made to the protected surface ([LIMIT-protected-surface]) in the last `window` ([LIMIT-window]) seconds |
+| <a id="LIMIT-refuse-at-limit"></a>LIMIT-refuse-at-limit | A request that arrives when its client's count ([LIMIT-counts-per-client]) has reached `limit` ([LIMIT-limit]) is refused with the status `429` |
 | <a id="LIMIT-retry-after"></a>LIMIT-retry-after | A refused request carries a `Retry-After` header that gives, in whole seconds, how long it will be before a request from that client would be accepted |
-| <a id="LIMIT-refused-not-counted"></a>LIMIT-refused-not-counted | The limiter never counts a request that it refused |
+| <a id="LIMIT-refused-not-counted"></a>LIMIT-refused-not-counted | The limiter ([LIMIT-limiter]) never counts a request that it refused |
 | <a id="LIMIT-fourth-request-refused"></a>LIMIT-fourth-request-refused | When `limit` is 3 and `window` is 60, and a client makes four requests within one second, the first three are accepted, and the fourth is answered `429` with a `Retry-After` between 1 and 60 ([LIMIT-refuse-at-limit], [LIMIT-retry-after]) |
 | <a id="LIMIT-refused-not-counted-case"></a>LIMIT-refused-not-counted-case | When `limit` is 3 and `window` is 60, and a client makes four requests within one second and a fifth 60 seconds after its first, the fifth is accepted ([LIMIT-counts-per-client], [LIMIT-refused-not-counted]) |
 
@@ -56,9 +56,9 @@ A limiter can count every request exactly, or estimate the count to save memory.
 
 | ID | Requirement |
 | --- | --- |
-| <a id="LIMIT-upper-bound"></a>LIMIT-upper-bound | No client is allowed more than 1.1 times `limit` requests in any period of `window` seconds |
-| <a id="LIMIT-lower-bound"></a>LIMIT-lower-bound | No client is refused while its true count is below 0.9 times `limit` |
-| <a id="LIMIT-forget-clients"></a>LIMIT-forget-clients | What the limiter knows about a client is discarded no later than two windows after that client's last request |
+| <a id="LIMIT-upper-bound"></a>LIMIT-upper-bound | No client is allowed more than 1.1 times `limit` ([LIMIT-limit]) requests in any period of `window` ([LIMIT-window]) seconds |
+| <a id="LIMIT-lower-bound"></a>LIMIT-lower-bound | No client is refused while its true count is below 0.9 times `limit` ([LIMIT-limit]) |
+| <a id="LIMIT-forget-clients"></a>LIMIT-forget-clients | What the limiter ([LIMIT-limiter]) knows about a client is discarded no later than two windows ([LIMIT-window]) after that client's last request |
 
 An approximate count can be kept in memory, which is cheap. This is the reason for [LIMIT-upper-bound] and [LIMIT-lower-bound].
 
@@ -74,23 +74,29 @@ RateLimit-Reset: 42
 
 | ID | Requirement |
 | --- | --- |
-| <a id="LIMIT-remaining-header"></a>LIMIT-remaining-header | When `headers` is on, every response, accepted or refused, carries `RateLimit-Remaining`, the requests the client has left in the window |
-| <a id="LIMIT-reset-header"></a>LIMIT-reset-header | When `headers` is on, every response, accepted or refused, carries `RateLimit-Reset`, the seconds until the count next falls |
+| <a id="LIMIT-remaining-header"></a>LIMIT-remaining-header | When `headers` ([LIMIT-headers]) is on, every response, accepted or refused, carries `RateLimit-Remaining`, the requests the client has left in the window |
+| <a id="LIMIT-reset-header"></a>LIMIT-reset-header | When `headers` ([LIMIT-headers]) is on, every response, accepted or refused, carries `RateLimit-Reset`, the seconds until the count next falls |
 
 ## Failure
 
 | ID | Requirement |
 | --- | --- |
-| <a id="LIMIT-fail-open"></a>LIMIT-fail-open | When the limiter itself fails, requests are let through and the failure is logged |
+| <a id="LIMIT-fail-open"></a>LIMIT-fail-open | When the limiter ([LIMIT-limiter]) itself fails, requests are let through and the failure is logged |
 
 When the limiter fails, letting requests through does less harm than refusing them all. This is the reason for [LIMIT-fail-open].
 
+[LIMIT-client]: #LIMIT-client
 [LIMIT-counts-per-client]: #LIMIT-counts-per-client
 [LIMIT-fail-open]: #LIMIT-fail-open
+[LIMIT-headers]: #LIMIT-headers
+[LIMIT-limit]: #LIMIT-limit
+[LIMIT-limiter]: #LIMIT-limiter
 [LIMIT-lower-bound]: #LIMIT-lower-bound
+[LIMIT-protected-surface]: #LIMIT-protected-surface
 [LIMIT-refuse-at-limit]: #LIMIT-refuse-at-limit
 [LIMIT-refused-not-counted]: #LIMIT-refused-not-counted
 [LIMIT-remaining-header]: #LIMIT-remaining-header
 [LIMIT-reset-header]: #LIMIT-reset-header
 [LIMIT-retry-after]: #LIMIT-retry-after
 [LIMIT-upper-bound]: #LIMIT-upper-bound
+[LIMIT-window]: #LIMIT-window

@@ -32,8 +32,8 @@ The API is described by one OpenAPI document. The rows here say which parts of i
 | <a id="API-see-link"></a>API-see-link | See a link ([MANAGE-see-link]) is carried out by `getLink` for its fields and state, and by `getLinkStats` for its visits |
 | <a id="API-disable-enable"></a>API-disable-enable | Disable or enable a link ([MANAGE-disable-enable]) is carried out by `updateLink` with `disabled` |
 | <a id="API-set-expiry"></a>API-set-expiry | Set or clear expiry ([MANAGE-set-expiry]) is carried out by `updateLink` with `expires_at` |
-| <a id="API-breaking-changes"></a>API-breaking-changes | A change that could break a client which follows the contract is made under a new path prefix, and `/api/v1` goes on working |
-| <a id="API-nothing-outside-contract"></a>API-nothing-outside-contract | The API serves nothing under `/api/` that the contract does not describe |
+| <a id="API-breaking-changes"></a>API-breaking-changes | A change that could break a client which follows the contract ([API-contract]) is made under a new path prefix, and `/api/v1` goes on working |
+| <a id="API-nothing-outside-contract"></a>API-nothing-outside-contract | The API serves nothing under `/api/` that the contract ([API-contract]) does not describe |
 
 Other teams build on the API and are hard to ask for changes, so everything they can observe is specified. This is the reason for [API-nothing-outside-contract].
 
@@ -58,7 +58,7 @@ Every error has the same form, so a client can handle all of them with one piece
 | ID | Requirement |
 | --- | --- |
 | <a id="API-errors-are-problems"></a>API-errors-are-problems | Every response with a status of 400 or above is a problem ([API-problem]), with the media type `application/problem+json` |
-| <a id="API-problem-members"></a>API-problem-members | A problem has the members `status`, `title`, `detail` and `code` |
+| <a id="API-problem-members"></a>API-problem-members | A problem ([API-problem]) has the members `status`, `title`, `detail` and `code` |
 | <a id="API-problem-detail"></a>API-problem-detail | `detail` says what was wrong, in words that a member can act on |
 
 A request to create a link with a slug that is taken is answered like this:
@@ -81,16 +81,16 @@ A client tells errors apart by the `code` member. Each row gives one case, its s
 
 | ID | Requirement |
 | --- | --- |
-| <a id="API-bad-request"></a>API-bad-request | When the request does not have the shape the contract gives for the operation, the API answers `400` with the `code` `malformed` |
+| <a id="API-bad-request"></a>API-bad-request | When the request does not have the shape the contract ([API-contract]) gives for the operation, the API answers `400` with the `code` `malformed` |
 | <a id="API-unauthenticated"></a>API-unauthenticated | When there is no valid access token, the API answers `401` with the `code` `unauthenticated` |
 | <a id="API-forbidden"></a>API-forbidden | When the member is not allowed to change this link ([MANAGE-owner-or-admin-changes]), the API answers `403` with the `code` `forbidden` |
-| <a id="API-not-found"></a>API-not-found | When no link has the slug in the path, or the contract describes no such path or method, the API answers `404` with the `code` `not-found` |
+| <a id="API-not-found"></a>API-not-found | When no link has the slug in the path, or the contract ([API-contract]) describes no such path or method, the API answers `404` with the `code` `not-found` |
 | <a id="API-slug-taken"></a>API-slug-taken | When the slug already belongs to a link ([LINKS-slug-unique]), the API answers `409` with the `code` `slug-taken` |
 | <a id="API-invalid-slug"></a>API-invalid-slug | When the slug breaks [LINKS-slug-length], [LINKS-slug-characters] or [LINKS-slug-hyphens], the API answers `422` with the `code` `invalid-slug` |
 | <a id="API-reserved-slug"></a>API-reserved-slug | When the slug is reserved ([LINKS-reserved-slugs]), the API answers `422` with the `code` `reserved-slug` |
 | <a id="API-invalid-target"></a>API-invalid-target | When the target breaks a requirement under Targets in [Links](../links.md), the API answers `422` with the `code` `invalid-target` |
 | <a id="API-invalid-expiry"></a>API-invalid-expiry | When `expires_at` is not a time in the future, the API answers `422` with the `code` `invalid-expiry` |
-| <a id="API-rate-limited"></a>API-rate-limited | When the client has made too many requests, the API answers `429` with the `code` `rate-limited` |
+| <a id="API-rate-limited"></a>API-rate-limited | When the client ([API-client]) has made too many requests ([LIMIT-refuse-at-limit]), the API answers `429` with the `code` `rate-limited` |
 | <a id="API-unavailable"></a>API-unavailable | When Hop cannot reach its database, the API answers `503` with the `code` `unavailable` |
 | <a id="API-duplicate-slug"></a>API-duplicate-slug | When a member posts a link with a slug that a link already has, the answer is `409` with the `code` `slug-taken`, and the existing link is unchanged ([API-slug-taken], [API-refused-creates-nothing]) |
 | <a id="API-localhost-target"></a>API-localhost-target | When a member posts the target `http://localhost:8080/`, the answer is `422` with the `code` `invalid-target`, and no link is created ([API-invalid-target], [API-refused-creates-nothing]) |
@@ -108,7 +108,7 @@ A client tells errors apart by the `code` member. Each row gives one case, its s
 | ID | Requirement |
 | --- | --- |
 | <a id="API-rate-limit-settings"></a>API-rate-limit-settings | Requests to the API are rate limited ([Rate limiting](../rate-limit.md)) with `limit` ([LIMIT-limit]) 600 and `window` ([LIMIT-window]) 60 |
-| <a id="API-client-with-token"></a>API-client-with-token | For a request with a valid token, the client ([LIMIT-client]) is the member whom the token belongs to |
+| <a id="API-client-with-token"></a>API-client-with-token | For a request with a valid token, the client ([LIMIT-client]) is the member ([HOP-member]) whom the token belongs to |
 | <a id="API-client-without-token"></a>API-client-without-token | For a request without a valid token, the client ([LIMIT-client]) is the address of the original client ([HOP-reverse-proxy]) |
 
 ## Operations
@@ -137,12 +137,13 @@ The rows here add to what the contract says about single operations.
 
 ## References
 
-- [Product](../product.md): [HOP-reverse-proxy]
+- [Product](../product.md): [HOP-member], [HOP-reverse-proxy]
 - [Links](../links.md): [LINKS-generated-slug], [LINKS-generated-slug-characters], [LINKS-generated-slug-length], [LINKS-reserved-slugs], [LINKS-slug-characters], [LINKS-slug-hyphens], [LINKS-slug-length], [LINKS-slug-lower-case], [LINKS-slug-unique]
-- [Rate limiting](../rate-limit.md): [LIMIT-client], [LIMIT-limit], [LIMIT-window]
+- [Rate limiting](../rate-limit.md): [LIMIT-client], [LIMIT-limit], [LIMIT-refuse-at-limit], [LIMIT-window]
 - [Management](../manage.md): [MANAGE-create-link], [MANAGE-disable-enable], [MANAGE-find-links], [MANAGE-owner-or-admin-changes], [MANAGE-see-link], [MANAGE-set-expiry], [MANAGE-sign-in]
 
 [API-breaking-changes]: #API-breaking-changes
+[API-client]: #API-client
 [API-contract]: #API-contract
 [API-create-answers-201]: #API-create-answers-201
 [API-invalid-target]: #API-invalid-target
@@ -150,9 +151,11 @@ The rows here add to what the contract says about single operations.
 [API-problem]: #API-problem
 [API-refused-creates-nothing]: #API-refused-creates-nothing
 [API-slug-taken]: #API-slug-taken
+[HOP-member]: ../product.md#HOP-member
 [HOP-reverse-proxy]: ../product.md#HOP-reverse-proxy
 [LIMIT-client]: ../rate-limit.md#LIMIT-client
 [LIMIT-limit]: ../rate-limit.md#LIMIT-limit
+[LIMIT-refuse-at-limit]: ../rate-limit.md#LIMIT-refuse-at-limit
 [LIMIT-window]: ../rate-limit.md#LIMIT-window
 [LINKS-generated-slug]: ../links.md#LINKS-generated-slug
 [LINKS-generated-slug-characters]: ../links.md#LINKS-generated-slug-characters

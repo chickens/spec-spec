@@ -17,8 +17,8 @@ What a link is, and the rules every link obeys, whichever part of Hop creates or
 
 | ID | Requirement |
 | --- | --- |
-| <a id="LINKS-slug-field"></a>LINKS-slug-field | A link has a `slug`: text that identifies the link |
-| <a id="LINKS-target-field"></a>LINKS-target-field | A link has a `target`: the URL where visitors are sent |
+| <a id="LINKS-slug-field"></a>LINKS-slug-field | A link ([HOP-link]) has a `slug`: the slug ([HOP-slug]) of the link |
+| <a id="LINKS-target-field"></a>LINKS-target-field | A link has a `target`: the target ([HOP-target]) of the link |
 | <a id="LINKS-owner-field"></a>LINKS-owner-field | A link has an `owner`: the member ([HOP-member]) who created the link |
 | <a id="LINKS-created-at-field"></a>LINKS-created-at-field | A link has a `created_at`: the time when the link was created |
 | <a id="LINKS-expires-at-field"></a>LINKS-expires-at-field | A link has an `expires_at`: the time when the link stops working, or nothing if it never does |
@@ -46,7 +46,7 @@ A link is in exactly one of three states, which follow from two of its fields:
 
 | ID | Requirement |
 | --- | --- |
-| <a id="LINKS-slug-length"></a>LINKS-slug-length | A slug is 3 to 32 characters long |
+| <a id="LINKS-slug-length"></a>LINKS-slug-length | A slug ([HOP-slug]) is 3 to 32 characters long |
 | <a id="LINKS-slug-characters"></a>LINKS-slug-characters | A slug uses only the letters `a` to `z`, the digits `0` to `9` and the hyphen |
 | <a id="LINKS-slug-hyphens"></a>LINKS-slug-hyphens | A slug neither starts nor ends with a hyphen |
 | <a id="LINKS-slug-lower-case"></a>LINKS-slug-lower-case | A slug supplied in upper or mixed case is put into lower case before anything else is done with it |
@@ -55,7 +55,7 @@ A link is in exactly one of three states, which follow from two of its fields:
 | <a id="LINKS-slug-never-changes"></a>LINKS-slug-never-changes | The slug of a link never changes |
 | <a id="LINKS-mixed-case-slug"></a>LINKS-mixed-case-slug | When no link has the slug `spring-sale`, and a member supplies the slug `Spring-Sale`, the link has the slug `spring-sale` ([LINKS-slug-lower-case]) |
 
-A short URL that is already in print keeps its target or stops working, and never leads somewhere else. This is the reason for [LINKS-slug-unique] and [LINKS-never-deleted].
+A short URL ([HOP-short-url]) that is already in print keeps its target or stops working, and never leads somewhere else. This is the reason for [LINKS-slug-unique] and [LINKS-never-deleted].
 
 ## Generated slugs
 
@@ -85,7 +85,7 @@ A generated slug is read aloud and typed in from print, where these characters a
 
 | ID | Requirement |
 | --- | --- |
-| <a id="LINKS-target-is-http-url"></a>LINKS-target-is-http-url | A target is a URI, as RFC 3986 defines one, with the scheme `http` or `https` and a host |
+| <a id="LINKS-target-is-http-url"></a>LINKS-target-is-http-url | A target ([HOP-target]) is a URI, as RFC 3986 defines one, with the scheme `http` or `https` and a host |
 | <a id="LINKS-target-length"></a>LINKS-target-length | A target is at most 2,048 characters long |
 | <a id="LINKS-target-stored-as-given"></a>LINKS-target-stored-as-given | A target is stored, and later served, exactly as the member supplied it, apart from the removal of white space around it |
 | <a id="LINKS-target-not-hop"></a>LINKS-target-not-hop | A target whose host is the host of the base URL ([HOP-base-url]), compared without regard to case, is refused |
@@ -109,10 +109,14 @@ A target on Hop's own host would redirect in a loop. This is the reason for [LIN
 
 ## References
 
-- [Product](product.md): [HOP-base-url], [HOP-member]
+- [Product](product.md): [HOP-base-url], [HOP-link], [HOP-member], [HOP-short-url], [HOP-slug], [HOP-target]
 
 [HOP-base-url]: product.md#HOP-base-url
+[HOP-link]: product.md#HOP-link
 [HOP-member]: product.md#HOP-member
+[HOP-short-url]: product.md#HOP-short-url
+[HOP-slug]: product.md#HOP-slug
+[HOP-target]: product.md#HOP-target
 [LINKS-expired-state]: #LINKS-expired-state
 [LINKS-generated-slug-characters]: #LINKS-generated-slug-characters
 [LINKS-never-deleted]: #LINKS-never-deleted

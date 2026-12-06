@@ -42,12 +42,13 @@ The file names and the `manage/` subdirectory are a choice. A module is any file
 | Concrete cases in the same table as the requirements they are cases of | `API-duplicate-slug` under Error codes in `manage/api.md`, and `LIMIT-fourth-request-refused` in `rate-limit.md` |
 | Text and examples beside the requirements | The `429` response in `rate-limit.md`, and the error body under Errors in `manage/api.md` |
 | Reasons | The sentence after a table that ends "This is the reason for" and a reference. For example, Responses in `redirect.md` says why a redirect is a `302`, and Privacy in `product.md` says why Hop stores nothing about visitors |
-| A reference to a term | `API-serves-contract` links to the term `API-contract` (the contract) in its own module. `LINKS-owner-field` links to the term `HOP-member` in `product.md` |
+| A reference to a term | A row references a term where it relies on the term's meaning. `API-serves-contract` links to the term `API-contract` (the contract) in its own module. `LINKS-owner-field` links to the term `HOP-member` in `product.md` |
+| A reference to a row | `REDIRECT-active-302` links to `LINKS-active-state`, which says when a link is active, and to `LINKS-target-stored-as-given` |
 | A requirement that a person must judge | `DASHBOARD-first-link-in-one-minute`. `DASHBOARD-first-link-judge` says who judges it and how, as `HOP-human-judged-rows` requires |
 | An assumption the builder can rely on | `HOP-reverse-proxy`: Hop runs behind a reverse proxy |
 | Open questions, in the section they are about | `LINKS-change-target` under Targets, `MANAGE-script-tokens` under Access, and `STATS-referrer` under Counting |
 | A list of references that a reader can see | The `References` section at the end of each module that uses another, such as `manage/api.md`. `spec-spec format` writes it |
-| A module that uses no other | `product.md` and `rate-limit.md` reference only their own rows, so they have no `References` section. `rate-limit.md` can be copied into another spec as it is |
+| A module that uses no other | `rate-limit.md` references only its own rows, so it has no `References` section, and it can be copied into another spec as it is |
 | Link definitions as imports | The link definitions at the end of `manage/api.md` name each row it uses from `product.md`, `links.md`, `manage.md` and `rate-limit.md` |
 | A link to a whole module | `REDIRECT-rate-limit-settings` links to `rate-limit.md` |
 | A data file used directly by the software | `LINKS-reserved-slugs` and `reserved-slugs.txt` |
