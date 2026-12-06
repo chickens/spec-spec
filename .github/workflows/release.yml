@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   package:
-    name: Test, and pack the tool and the standard
+    name: Test, and pack the tool, the standard and the extension
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -43,6 +43,8 @@ jobs:
           mkdir standard/template && cp -R template standard/template/spec
           tar -czf out/spec-spec-template.tar.gz -C standard/template spec
           cp AGENTS.md packages/spec-spec/install.sh out/
+      - name: Pack the VS Code extension
+        run: npm run package --workspace packages/vscode -- --out "$PWD/out"
       - uses: actions/upload-artifact@v4
         with:
           name: package

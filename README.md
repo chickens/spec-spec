@@ -7,6 +7,7 @@
 - **Every requirement has a named ID.** Each requirement is one table row with an ID such as `PAY-charged-once`. The ID never changes. Code and tests cite it, and `spec-spec coverage` lists each requirement with the places that cite it, and marks the ones that nothing cites.
 - **Modular.** A spec is a folder of modules, one Markdown file per area of the product. A module names each row it uses from another module, like an import. `spec-spec show` prints what applies to one module, so an agent can be given that and nothing else.
 - **Checked in CI.** The CLI is a single executable with no dependencies. It exits with an error on a reference to a row that does not exist, an ID declared twice, or a link to a file that is missing.
+- **Editor support.** A VS Code extension checks the spec as you type, completes IDs, and shows the row behind an ID, in the spec and in the code and tests that cite it.
 - **Separate from the code.** The CLI fails a spec that links to a file outside its own folder, unless the spec allows that directory. A spec cannot come to depend on its implementation.
 - **Defined handling of gaps.** A Scope lists what the spec covers and what it leaves to the builder. An open question says what to do until it is decided. When the spec does not answer something, the agent knows whether to ask, decide or wait.
 - **Works on existing software.** An agent can extract a spec from code or documents you already have. Existing documents can become modules as they are.
@@ -158,6 +159,8 @@ You write a row with its ID, and references in square brackets. `spec-spec forma
 
 Each error message includes the ID of the requirement in the standard that the spec breaks, such as `FORM-link-definitions`.
 
+**5. In VS Code, install the extension.** It shows the same errors as you type, completes IDs after `[`, shows a row when you point at its ID, and formats the spec. See [Spec Spec for VS Code](packages/vscode/README.md), which also has a task that shows the output of `spec-spec check` in the Problems panel without the extension.
+
 ## In this repository
 
 | Path | What it is |
@@ -167,6 +170,7 @@ Each error message includes the ID of the requirement in the standard that the s
 | [template/](template/SPEC.md) | A spec to copy and start from: an index and one module, with an example of each table |
 | [AGENTS.md](AGENTS.md) | Instructions for agents: how to read, write, extract and change a spec |
 | [packages/spec-spec/](packages/spec-spec/README.md) | The spec-spec CLI. It can also be used as a TypeScript library |
+| [packages/vscode/](packages/vscode/README.md) | The extension for VS Code, built on the same library |
 
 To run the CLI from source, you need Node 22.18 or later:
 
@@ -183,6 +187,7 @@ npm test
 | `spec-spec-darwin-arm64.tar.gz`, `-darwin-x64`, `-linux-x64`, `-linux-arm64`, `spec-spec-windows-x64.zip` | The spec-spec CLI as a single executable |
 | `spec-spec-<version>.tgz` | The CLI as an npm package. It needs Node 22.18 or later. Install it with `npm install --global ./spec-spec-<version>.tgz` |
 | `spec-spec-standard.tar.gz` | The standard as one Markdown file (`SPEC.md`), the module files it was built from (`source/`), and `AGENTS.md` |
+| `spec-spec-vscode-<version>.vsix` | The extension for VS Code. Install it with `code --install-extension spec-spec-vscode-<version>.vsix` |
 | `spec-spec-template.tar.gz` | The template as a folder named `spec/` |
 | `AGENTS.md` | The instructions for agents as a separate file |
 | `install.sh` | A script that installs the executable for your machine into `~/.local/bin` |

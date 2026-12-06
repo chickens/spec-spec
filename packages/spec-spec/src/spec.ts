@@ -36,7 +36,8 @@ const SETTINGS = ["spec-spec", "allow", "max-cell-length"];
 
 /** The most characters in a cell of a table with IDs, unless the `max-cell-length` setting gives another number. */
 const CELL_LIMIT = 300;
-const ID_SOURCE = "[A-Z][A-Z0-9]{1,11}-[a-z][a-z0-9]*(?:-[a-z0-9]+){0,4}";
+/** The shape of an ID, as the source of a regular expression. */
+export const ID_SOURCE = "[A-Z][A-Z0-9]{1,11}-[a-z][a-z0-9]*(?:-[a-z0-9]+){0,4}";
 const ID = new RegExp(`^${ID_SOURCE}$`);
 const DECLARATION = new RegExp(`^(?:<a id="([^"]*)"></a>)?(${ID_SOURCE})$`);
 const DECLARATION_IN_LINE = new RegExp(`^(\\s*\\|\\s*)(?:<a id="[^"]*"></a>)?(${ID_SOURCE})(\\s*\\|)`);
@@ -192,8 +193,7 @@ function fences(): (line: string) => boolean {
   };
 }
 
-function parseModule(file: string, root: string, limit: number, reports: Report[]): Module {
-  const text = readText(file);
+function parseModule(file: string, root: string, limit: number, reports: Report[], text = readText(file)): Module {
   const lines = text.split("\n");
   const report = (line: number, rule: string, message: string) => reports.push({ file, line, rule, message });
   const isIndex = file === join(root, "SPEC.md");
@@ -472,15 +472,18 @@ function readSettings(index: Module, reports: Report[]): { version: string | nul
   return settings;
 }
 
-/** Reads the spec in the folder `root`, and checks it. */
-export function loadSpec(root: string): Spec {
+/**
+ * Reads the spec in the folder `root`, and checks it. `unsaved` gives the text of files that differ from what is on disk, by absolute path: an editor passes the documents it has open.
+ */
+export function loadSpec(root: string, unsaved: ReadonlyMap<string, string> = new Map()): Spec {
   root = resolve(root);
+  const read = (file: string): string => unsaved.get(file)?.replace(/\r\n/g, "\n") ?? readText(file);
   const reports: Report[] = [];
   const rootFile = join(root, "SPEC.md");
   if (!existsSync(rootFile)) throw new SpecError(`${root} has no SPEC.md`);
-  if (readText(rootFile).startsWith(BUILT)) throw new SpecError(`${rootFile} was written by spec-spec build, and is not the index of a spec`);
+  if (read(rootFile).startsWith(BUILT)) throw new SpecError(`${rootFile} was written by spec-spec build, and is not the index of a spec`);
   // The index lists the modules of the spec, in order, and holds its settings. It is not a module itself.
-  const index = parseModule(rootFile, root, CELL_LIMIT, reports);
+  const index = parseModule(rootFile, root, CELL_LIMIT, reports, read(rootFile));
   const config = readSettings(index, reports);
   // A spec that names no version is checked against the newest version that this tool supports.
   const version = config.version ?? SUPPORTED_VERSIONS[SUPPORTED_VERSIONS.length - 1]!;
@@ -508,14 +511,14 @@ export function loadSpec(root: string): Spec {
     }
     // A path that leaves the spec folder, or leads to no file, is reported with the other paths.
     if (!allowed(file) || !existsSync(file) || !statSync(file).isFile()) continue;
-    const listed = parseModule(file, root, config.maxCellLength, reports);
+    const listed = parseModule(file, root, config.maxCellLength, reports, read(file));
     byFile.set(file, listed);
     modules.push(listed);
   }
   // A file with rows that the index does not list would be left out without anyone noticing.
   for (const file of markdownFiles(root)) {
-    if (byFile.has(file) || readText(file).startsWith(BUILT)) continue;
-    if (parseModule(file, root, config.maxCellLength, []).rows.length > 0) {
+    if (byFile.has(file) || read(file).startsWith(BUILT)) continue;
+    if (parseModule(file, root, config.maxCellLength, [], read(file)).rows.length > 0) {
       reports.push({ file: rootFile, line: 1, rule: "FORM-contents-lists-all", message: `${posix(relative(root, file))} has rows with IDs, and the index does not list it` });
     }
   }
@@ -604,36 +607,41 @@ export function loadSpec(root: string): Spec {
 // -- formatting -----------------------------------------------------------------------
 
 /**
- * Rewrites what can be derived from the rest of the spec: the anchors of ID rows, the lists of References sections and the link definitions. Returns the files it changed.
+ * The text of one file of the spec with everything that can be derived from the rest of the spec rewritten: the anchors of ID rows, the list of a References section and the link definitions.
  */
+export function formatModule(spec: Spec, module: Module): string {
+  const lines = [...module.lines];
+  for (const row of module.rows) {
+    lines[row.line - 1] = lines[row.line - 1]!.replace(row.kind === "term" ? DECLARATION_AT_END : DECLARATION_IN_LINE, '$1<a id="$2"></a>$2$3');
+  }
+  const drop = new Set<number>();
+  for (const definition of module.definitions.values()) drop.add(definition.line - 1);
+
+  const output: string[] = [];
+  const references = module.references;
+  const list = references ? referenceList(spec, module) : [];
+  lines.forEach((line, index) => {
+    if (drop.has(index)) return;
+    if (references && index === references.start) output.push(line, "", ...(list.length > 0 ? [...list, ""] : []));
+    else if (!references || index < references.start || index >= references.end) output.push(line);
+  });
+  while (output.length > 0 && output[output.length - 1]!.trim() === "") output.pop();
+
+  const labels = [...new Set(referencesOf(module).map((use) => use.label))].sort((a, b) => a.localeCompare(b));
+  const definitions = labels.flatMap((label) => {
+    const target = targetOf(spec, module, label);
+    return target === null ? [] : [`[${label}]: ${target}`];
+  });
+  return [...output, ...(definitions.length > 0 ? ["", ...definitions] : []), ""].join("\n");
+}
+
+/** Formats every file of the spec in the folder `root`, as `formatModule` does. Returns the files it changed. */
 export function formatSpec(root: string): string[] {
   const changed: string[] = [];
   const spec = loadSpec(root);
   for (const module of [spec.index, ...spec.modules]) {
     if (module.outside) continue; // a module outside the spec folder belongs to another spec
-    const lines = [...module.lines];
-    for (const row of module.rows) {
-      lines[row.line - 1] = lines[row.line - 1]!.replace(row.kind === "term" ? DECLARATION_AT_END : DECLARATION_IN_LINE, '$1<a id="$2"></a>$2$3');
-    }
-    const drop = new Set<number>();
-    for (const definition of module.definitions.values()) drop.add(definition.line - 1);
-
-    const output: string[] = [];
-    const references = module.references;
-    const list = references ? referenceList(spec, module) : [];
-    lines.forEach((line, index) => {
-      if (drop.has(index)) return;
-      if (references && index === references.start) output.push(line, "", ...(list.length > 0 ? [...list, ""] : []));
-      else if (!references || index < references.start || index >= references.end) output.push(line);
-    });
-    while (output.length > 0 && output[output.length - 1]!.trim() === "") output.pop();
-
-    const labels = [...new Set(referencesOf(module).map((use) => use.label))].sort((a, b) => a.localeCompare(b));
-    const definitions = labels.flatMap((label) => {
-      const target = targetOf(spec, module, label);
-      return target === null ? [] : [`[${label}]: ${target}`];
-    });
-    const text = [...output, ...(definitions.length > 0 ? ["", ...definitions] : []), ""].join("\n");
+    const text = formatModule(spec, module);
     if (text !== module.lines.join("\n")) {
       writeFileSync(module.file, text);
       if (!changed.includes(module.file)) changed.push(module.file);

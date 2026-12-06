@@ -1,0 +1,73 @@
+{
+  "name": "spec-spec-vscode",
+  "displayName": "Spec Spec",
+  "description": "Checks a Spec Spec spec as you type, completes IDs, shows a row when you point at its ID, and formats the spec.",
+  "version": "0.1.0",
+  "publisher": "chickens",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chickens/spec-spec.git",
+    "directory": "packages/vscode"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Linters",
+    "Formatters"
+  ],
+  "keywords": [
+    "spec-spec",
+    "specification",
+    "requirements",
+    "markdown"
+  ],
+  "main": "./dist/extension.cjs",
+  "activationEvents": [
+    "workspaceContains:**/SPEC.md",
+    "onLanguage:markdown"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "spec-spec.format",
+        "title": "Format the spec",
+        "category": "Spec Spec"
+      }
+    ],
+    "problemMatchers": [
+      {
+        "name": "spec-spec",
+        "owner": "spec-spec-check",
+        "source": "spec-spec check",
+        "fileLocation": [
+          "relative",
+          "${workspaceFolder}"
+        ],
+        "pattern": {
+          "regexp": "^(.+?):(\\d+): (.*) \\[([A-Z][A-Z0-9]*-[a-z0-9-]+)\\]$",
+          "file": 1,
+          "line": 2,
+          "message": 3,
+          "code": 4
+        }
+      }
+    ]
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test \"test/**/*.test.ts\"",
+    "package": "npm run build && vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/vscode": "1.90.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}
