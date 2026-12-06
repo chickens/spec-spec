@@ -118,8 +118,8 @@ Content-Type: application/problem+json
 | --- | --- |
 | <a id="API-create-answers-201"></a>API-create-answers-201 | `createLink` answers `201` with the link it created |
 | <a id="API-refused-creates-nothing"></a>API-refused-creates-nothing | A request that the API refuses never creates a link |
-| <a id="API-create-with-slug"></a>API-create-with-slug | When a member posts `{"target": "https://example.com/sale", "slug": "Spring-Sale"}`, and no link has that slug, the answer is `201` with the `slug` `spring-sale` ([LINKS-slug-lower-case]) |
-| <a id="API-create-without-slug"></a>API-create-without-slug | When a member posts a target and no slug, the answer is `201`, with a `slug` that satisfies [LINKS-generated-slug-length] and [LINKS-generated-slug-characters] ([API-create-answers-201]) |
+| <a id="API-create-with-slug"></a>API-create-with-slug | When no link has the slug `spring-sale`, and a member posts `{"target": "https://example.com/sale", "slug": "Spring-Sale"}`, the answer is `201`, with `slug` equal to `spring-sale` and `owner` equal to that member ([API-create-answers-201], [LINKS-slug-lower-case]) |
+| <a id="API-create-without-slug"></a>API-create-without-slug | When a member posts a target and no slug, the answer is `201`, with a `slug` that satisfies [LINKS-generated-slug-length] and [LINKS-generated-slug-characters] ([API-create-answers-201], [LINKS-generated-slug]) |
 
 [API-breaking-changes]: #API-breaking-changes
 [API-contract]: #API-contract
@@ -133,6 +133,7 @@ Content-Type: application/problem+json
 [LIMIT-client]: ../rate-limit.md#LIMIT-client
 [LIMIT-limit]: ../rate-limit.md#LIMIT-limit
 [LIMIT-window]: ../rate-limit.md#LIMIT-window
+[LINKS-generated-slug]: ../links.md#LINKS-generated-slug
 [LINKS-generated-slug-characters]: ../links.md#LINKS-generated-slug-characters
 [LINKS-generated-slug-length]: ../links.md#LINKS-generated-slug-length
 [LINKS-reserved-slugs]: ../links.md#LINKS-reserved-slugs

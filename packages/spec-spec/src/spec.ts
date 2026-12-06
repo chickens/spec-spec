@@ -28,7 +28,7 @@ const SHAPES: Record<string, Kind | undefined> = {
 const SCOPE_ITEM = /^[-*]\s+(Covers|Leaves):\s+(\S.*)$/;
 const MODULES_HEADINGS = "Module|About";
 
-const CELL_LIMIT = 200;
+const CELL_LIMIT = 300;
 const FIELDS = ["spec-spec", "key", "references", "allow"];
 const KEY = /^[A-Z][A-Z0-9]{1,11}$/;
 const ID_SOURCE = "[A-Z][A-Z0-9]{1,11}-[a-z][a-z0-9]*(?:-[a-z0-9]+){0,4}";

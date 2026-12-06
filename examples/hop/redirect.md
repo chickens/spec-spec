@@ -56,7 +56,7 @@ A temporary, uncached redirect means every visit reaches Hop, where it can be co
 | <a id="REDIRECT-state-change-delay"></a>REDIRECT-state-change-delay | A change to the state of a link shows in the responses to redirect requests within 5 seconds |
 | <a id="REDIRECT-counting-never-delays"></a>REDIRECT-counting-never-delays | Counting a visit never delays or prevents a redirect |
 | <a id="REDIRECT-no-stale-redirects"></a>REDIRECT-no-stale-redirects | Hop never redirects on information older than [REDIRECT-state-change-delay] allows |
-| <a id="REDIRECT-response-time"></a>REDIRECT-response-time | With 2 CPU cores and 1 GB of memory, at 200 requests a second for five minutes across 10,000 links, 99% of the responses under [REDIRECT-active-302] are sent within 25 ms, measured at the server |
+| <a id="REDIRECT-response-time"></a>REDIRECT-response-time | When Hop has 2 CPU cores and 1 GB of memory, under 200 requests a second sustained for five minutes across 10,000 links, 99% of the responses under [REDIRECT-active-302] are sent within 25 milliseconds of the request arriving, measured at the server |
 | <a id="REDIRECT-redirect-without-counting"></a>REDIRECT-redirect-without-counting | When visits ([STATS-visit-definition]) cannot be recorded, redirects continue and the failure is logged |
 | <a id="REDIRECT-database-down-503"></a>REDIRECT-database-down-503 | When Hop cannot reach its database to learn the state of a link, Hop answers `503` with `Retry-After: 5` and no body |
 | <a id="REDIRECT-database-down-request"></a>REDIRECT-database-down-request | When the database cannot be reached, and a visitor requests any short URL, the answer is `503` with `Retry-After: 5`, and no redirect ([REDIRECT-database-down-503], [REDIRECT-no-stale-redirects]) |

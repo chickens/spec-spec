@@ -32,8 +32,8 @@ The limiter keeps a count for each client. Once the count reaches `limit`, it re
 | <a id="LIMIT-refuse-at-limit"></a>LIMIT-refuse-at-limit | A request that arrives when its client's count has reached `limit` is refused with the status `429` |
 | <a id="LIMIT-retry-after"></a>LIMIT-retry-after | A refused request carries a `Retry-After` header that gives, in whole seconds, how long it will be before a request from that client would be accepted |
 | <a id="LIMIT-refused-not-counted"></a>LIMIT-refused-not-counted | The limiter never counts a request that it refused |
-| <a id="LIMIT-fourth-request-refused"></a>LIMIT-fourth-request-refused | When `limit` is 3 and `window` is 60, and a client makes four requests in one second, the fourth is answered `429` with a `Retry-After` between 1 and 60 ([LIMIT-refuse-at-limit], [LIMIT-retry-after]) |
-| <a id="LIMIT-refused-not-counted-case"></a>LIMIT-refused-not-counted-case | When `limit` is 3 and `window` is 60, and a client makes four requests in one second and a fifth 60 seconds after the first, the fifth is accepted ([LIMIT-refused-not-counted]) |
+| <a id="LIMIT-fourth-request-refused"></a>LIMIT-fourth-request-refused | When `limit` is 3 and `window` is 60, and a client makes four requests within one second, the first three are accepted, and the fourth is answered `429` with a `Retry-After` between 1 and 60 ([LIMIT-refuse-at-limit], [LIMIT-retry-after]) |
+| <a id="LIMIT-refused-not-counted-case"></a>LIMIT-refused-not-counted-case | When `limit` is 3 and `window` is 60, and a client makes four requests within one second and a fifth 60 seconds after its first, the fifth is accepted ([LIMIT-counts-per-client], [LIMIT-refused-not-counted]) |
 
 A refused request is answered like this:
 
@@ -77,6 +77,7 @@ RateLimit-Reset: 42
 
 When the limiter fails, letting requests through does less harm than refusing them all. This is the reason for [LIMIT-fail-open].
 
+[LIMIT-counts-per-client]: #LIMIT-counts-per-client
 [LIMIT-fail-open]: #LIMIT-fail-open
 [LIMIT-lower-bound]: #LIMIT-lower-bound
 [LIMIT-refuse-at-limit]: #LIMIT-refuse-at-limit

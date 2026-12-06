@@ -251,7 +251,7 @@ const CASES: Case[] = [
   ["a requirement with nothing under Requirement", "FORM-cells-filled", "orders/ship.md", (t) => t.replace("| A paid order is sent within a day |", "| |")],
   ["a row with too many cells", "FORM-cells-filled", "orders/ship.md", (t) => t.replace("| A paid order is sent within a day |", "| The order is paid | A paid order is sent within a day |")],
   ["a term without a meaning", "FORM-cells-filled", "pay.md", (t) => t.replace("| Charge | One attempt to take payment |", "| Charge | |")],
-  ["a cell of more than 200 characters", "FORM-cell-length", "orders/ship.md", (t) => t.replace("within a day", "within a day" + " and a day".repeat(20))],
+  ["a cell of more than 300 characters", "FORM-cell-length", "orders/ship.md", (t) => t.replace("within a day", "within a day" + " and a day".repeat(30))],
   ["a requirement that uses should", "FORM-no-soft-words", "orders/ship.md", (t) => t.replace("is sent", "should be sent")],
   ["an ID with another module's key", "FORM-id-shape", "orders/ship.md", (t) => t.replaceAll("SHIP-sent-within-day", "PAY-sent-within-day")],
   ["an ID whose name has six words", "FORM-id-shape", "orders/ship.md", (t) => t.replaceAll("SHIP-sent-within-day", "SHIP-sent-within-one-day-of-payment")],
@@ -451,7 +451,7 @@ test("check exits 0 on a spec that conforms and 1 on one that does not", () => {
 test("coverage runs from the command line", () => {
   const cited = run("coverage", "packages/spec-spec/test");
   assert.match(cited.stdout, /rows are cited/);
-  assert.match(cited.stdout, /\nFORM-cell-length {2}A cell of these tables holds at most 200 characters\n {2}packages\/spec-spec\/test\/spec\.test\.ts:\d+\n/);
+  assert.match(cited.stdout, /\nFORM-cell-length {2}A cell of these tables holds at most 300 characters\n {2}packages\/spec-spec\/test\/spec\.test\.ts:\d+\n/);
   assert.match(cited.stdout, /\nSPEC-version-number {2}.*\n {2}\(not cited\)\n/);
 });
 

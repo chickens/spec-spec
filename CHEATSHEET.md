@@ -205,6 +205,6 @@ Run them from anywhere in your repository. The CLI finds `spec/` itself.
 | `assets/` | Images, schemas and data. A file must be met only to the extent that the requirement linking to it says so. |
 | `allow:` in the root, with a list of directories | Directories outside `spec/` that the spec can link to. Without it, a link that leaves `spec/` is an error, so the spec cannot depend on the code. |
 
-Every requirement is a table row. A cell has at most 200 characters. Give each new row an ID of its own, such as `PAY-charged-once`. `spec-spec format` generates the anchors and link definitions.
+Every requirement is a table row. A cell has at most 300 characters. Give each new row an ID of its own, such as `PAY-charged-once`. `spec-spec format` generates the anchors and link definitions.
 
 More: the [guide](GUIDE.md), a [worked example](examples/hop/README.md), and the [standard](spec/SPEC.md).

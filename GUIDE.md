@@ -75,7 +75,7 @@ Your card was declined
 | Terms | A table headed `Term`, `Meaning`, `ID`. The ID is last so that the term is read first. Put a term in the section that uses it, or in a section of its own if the whole module uses it. |
 | Open questions | A table headed `ID`, `Question`, `Until decided`, in the section that the question is about. `Until decided` says what a builder does in the meantime. |
 | Text, examples and reasons | Everything outside these three tables is explanation. It adds no requirements: put everything that must be met in a requirement. Give the reason for a requirement in the text next to its table, not in the row. |
-| Rows | A cell has at most 200 characters, and no cell is empty. Each row must make sense on its own: do not write "the same link" or "as above". A table with a heading `ID` must be one of the three above. |
+| Rows | A cell has at most 300 characters, and no cell is empty. Each row must make sense on its own: do not write "the same link" or "as above". A table with a heading `ID` must be one of the three above. |
 | IDs | The key, a hyphen, then a name of one to five lower-case words joined by hyphens: `PAY-charged-once`. The name says what the row is about. It is unique in the module. Never change an ID, and never give the ID of a removed row to a new row. |
 | References | An ID in square brackets: `[CART-order-total]`. Never write an ID bare, except inside code. Each needs a link definition at the end of the file. To point at a whole module, write an ordinary link: `[Cart](cart.md)`. |
 | `references` | Works like imports. A file can reference only its own rows and the rows of the modules it lists. Listing a module does not give access to the modules that it lists. Paths are relative to the file. |

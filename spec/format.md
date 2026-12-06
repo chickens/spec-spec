@@ -109,7 +109,7 @@ A table is one of these three when it has exactly these headings. They can be in
 | <a id="FORM-terms-table"></a>FORM-terms-table | A table headed `Term`, `Meaning`, `ID` has one row for each term |
 | <a id="FORM-questions-table"></a>FORM-questions-table | A table headed `ID`, `Question`, `Until decided` has one row for each open question |
 | <a id="FORM-cells-filled"></a>FORM-cells-filled | Every row of these tables has as many cells as the table has headings, and no cell is empty |
-| <a id="FORM-cell-length"></a>FORM-cell-length | A cell of these tables holds at most 200 characters |
+| <a id="FORM-cell-length"></a>FORM-cell-length | A cell of these tables holds at most 300 characters |
 | <a id="FORM-rows-stand-alone"></a>FORM-rows-stand-alone | A row is understood without the rows next to it |
 
 A long cell usually holds more than one fact, and reads better as two rows. This is the reason for [FORM-cell-length].
