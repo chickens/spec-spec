@@ -24,6 +24,7 @@ How members create links and look after them. There are two interfaces, an API f
 | <a id="MANAGE-sign-in"></a>MANAGE-sign-in | Members sign in through the company's identity provider, which follows OpenID Connect Core 1.0 and is set when Hop is deployed |
 | <a id="MANAGE-members-see-all"></a>MANAGE-members-see-all | Any member can see every link |
 | <a id="MANAGE-owner-or-admin-changes"></a>MANAGE-owner-or-admin-changes | Only the owner of a link, or an admin, can change it |
+| <a id="MANAGE-no-passwords"></a>MANAGE-no-passwords | Hop keeps no passwords |
 
 ### Operations
 
@@ -36,6 +37,7 @@ How members create links and look after them. There are two interfaces, an API f
 | <a id="MANAGE-set-expiry"></a>MANAGE-set-expiry | The owner of a link, or an admin, can set or clear its expiry, which sets `expires_at` to a time in the future or removes it |
 | <a id="MANAGE-both-interfaces"></a>MANAGE-both-interfaces | Each operation is available through both the API and the dashboard |
 | <a id="MANAGE-refusal-names-row"></a>MANAGE-refusal-names-row | An operation that would break a row of the Links module ([LINKS]) is refused, and the refusal says which rule was broken in words that a member can act on |
+| <a id="MANAGE-no-other-changes"></a>MANAGE-no-other-changes | Neither the API nor the dashboard offers an operation that changes a link other than [MANAGE-create-link], [MANAGE-disable-enable] and [MANAGE-set-expiry] |
 
 ### Records
 
@@ -43,13 +45,6 @@ How members create links and look after them. There are two interfaces, an API f
 | --- | --- |
 | <a id="MANAGE-change-records"></a>MANAGE-change-records | Every change made through an operation is recorded with the member who made it, the time, and each field changed with its old and new value |
 | <a id="MANAGE-records-kept-one-year"></a>MANAGE-records-kept-one-year | The records of [MANAGE-change-records] are kept for at least one year |
-
-## Must not
-
-| ID | Must not |
-| --- | --- |
-| <a id="MANAGE-no-passwords"></a>MANAGE-no-passwords | Hop keeps no passwords |
-| <a id="MANAGE-no-other-changes"></a>MANAGE-no-other-changes | Neither the API nor the dashboard offers an operation that changes a link other than [MANAGE-create-link], [MANAGE-disable-enable] and [MANAGE-set-expiry] |
 
 ## Why
 

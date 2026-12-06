@@ -39,18 +39,13 @@ Takes payment for an order. A wrong charge costs more than a slow one, so correc
 | --- | --- |
 | <a id="PAY-charged-once"></a>PAY-charged-once | An order is charged once, for its total ([CART-order-total]) |
 | <a id="PAY-declined-unpaid"></a>PAY-declined-unpaid | A charge that the card issuer declines leaves the order unpaid |
+| <a id="PAY-no-card-numbers"></a>PAY-no-card-numbers | A card number is never stored ([SHOP-no-card-data]) |
 
 ### Messages
 
 | ID | When | Requirement |
 | --- | --- | --- |
 | <a id="PAY-declined-message"></a>PAY-declined-message | The card is declined | The customer is told `Your card was declined` |
-
-## Must not
-
-| ID | Must not |
-| --- | --- |
-| <a id="PAY-no-card-numbers"></a>PAY-no-card-numbers | A card number is never stored ([SHOP-no-card-data]) |
 
 ## Scenarios
 
@@ -79,23 +74,22 @@ Takes payment for an order. A wrong charge costs more than a slow one, so correc
 | --- | --- |
 | Front matter | `key`: 2 to 12 capitals and digits, unique in the spec, and a word where one fits: `PAYMENTS`, not `PMT`. `references`: the key of every other module the body references, and no other. `status`: `draft` or `retired`, and otherwise left out. `retired`: IDs of removed rows. The root also has `spec-spec: "0.1"`. No other fields. |
 | Title and description | One `#` heading, then a paragraph that says what the module is for (the description). Use the description to make choices that the rows do not cover. |
-| Sections | `How to read this spec` (root only; `spec-spec fix` writes it), `Scope`, `Modules`, `Terms`, `Requirements`, `Must not`, `Scenarios`, `Why`, `Open questions`. Use only these sections, in this order. Omit a section that would be empty. The exception is `Open questions`: it is always present, and contains `None` if there are no questions. |
+| Sections | `How to read this spec` (root only; `spec-spec fix` writes it), `Scope`, `Modules`, `Terms`, `Requirements`, `Scenarios`, `Why`, `Open questions`. Use only these sections, in this order. Omit a section that would be empty. The exception is `Open questions`: it is always present, and contains `None` if there are no questions. |
 | Scope | Required in the root module. A module without a Scope uses its parent's. |
 | Modules | The columns are `Module`, `About`. Write one row for each child module, with a reference to it: `[PAY]`. Required if the module has children. |
 | Tables | A section contains only tables: no prose, lists or code blocks. A cell has at most 200 characters and is never empty. Each row must make sense on its own: do not write "the same link" or "as above". |
-| Requirements | The columns are `ID`, `Requirement`. Add a `When` column between them for rows that apply only under a condition. Use `###` headings to group tables. |
-| Must not | Write each row as a full sentence that includes the negative: "A card number is never stored", not "Store a card number". Use Must not for things that never happen in any situation. If it applies in one situation only, write a requirement with a `When`. |
+| Requirements | The columns are `ID`, `Requirement`. Add a `When` column between them for rows that apply only under a condition. Use `###` headings to group tables by subject. Write something that must never happen as a full sentence with its negative: "A card number is never stored", not "Store a card number". |
 | Why | The first column references one or more rows. The second column gives the reason for them. Why rows are explanation only and add no requirements. Put reasons here, not in the rows they explain. |
 | IDs | The key, a hyphen, then a name of one to five lower-case words joined by hyphens: `PAY-charged-once`. The name says what the row is about. It is unique in the module and is not in `retired`. Never change or reuse an ID. When you remove a row, add its ID to `retired`. |
 | References | An ID or a key in square brackets: `[CART-order-total]`, `[SHOP]`. Never write an ID bare, except inside code. Each needs a link definition at the end of the file. |
-| Words | No `should`, `may`, `optional` or `recommended` in a requirement or a must-not. Decide it, leave it out, or make it an open question. |
+| Words | No `should`, `may`, `optional` or `recommended` in a requirement. Decide it, leave it out, or make it an open question. |
 | Not in a spec | Progress or status of the work, who builds it or how, and secrets. |
 
 Write a new row with its ID and with references in brackets, then run `spec-spec fix`. It adds the anchors, the link definitions and `references` for you, and then validates the spec.
 
 ## Reading a spec
 
-- **What applies.** Every requirement, must-not and scenario row must be met. The rows that apply to a module are its own and those of every module above it. A module is in force when neither it nor any module above it has a `status`. Never build from a draft or retired module.
+- **What applies.** Every requirement and scenario row must be met. The rows that apply to a module are its own and those of every module above it. A module is in force when neither it nor any module above it has a `status`. Never build from a draft or retired module.
 - **Explanation.** The Why and How to read this spec sections add no requirements. Use a reason, like the description, to make a choice that the rows do not cover.
 - **Gaps.** Where the spec says nothing on a matter, find the nearest Scope. If the matter is under `Covers`, ask the authors and build nothing for it. If it is under `Leaves`, decide. If it is under neither, decide and record what you decided, naming the module.
 - **Open questions.** Do what `Until decided` says. Do not build your own answer.
@@ -108,7 +102,7 @@ Write a new row with its ID and with references in brackets, then run `spec-spec
 
 1. Run `spec-spec check`, then `spec-spec show <KEY>` for the module you are working on. It prints everything that applies to the module: its own rows, the rows of the modules above it, its Scope, and the rows it references.
 2. Build what the rows in force require. Cite row IDs in tests, commit messages and questions.
-3. Write a test for each scenario, and for each requirement and must-not that a program can test.
+3. Write a test for each scenario, and for each requirement that a program can test.
 4. Keep a record, by ID or module, of every decision the spec left to you and did not list under `Leaves`.
 5. Run `spec-spec coverage <your code and tests>`: it lists the rows that nothing cites, and fails on a citation of a row that is retired or missing.
 6. Finish with what you built, row by row, your records, and your questions for the authors.
@@ -118,7 +112,7 @@ Write a new row with its ID and with references in brackets, then run `spec-spec
 1. Ask what the software is for, and write the root: description, Scope, Terms.
 2. Agree the areas, and make each a module with a key, a title and a description. Keys are short and say what the area is: `PAY`, not `MOD3`.
 3. Take one module at a time. Write a row only for something the person has decided. Write anything undecided as an open question, and say what to do in the meantime.
-4. Put what must never happen under Must not, and cover the edge cases with Scenarios.
+4. Write what must never happen as requirements too, next to the others on the same subject. Cover the edge cases with Scenarios.
 5. Ask what a builder is free to choose, and write it under `Leaves`.
 6. Run `spec-spec fix`, and finish with the list from `spec-spec outline`.
 

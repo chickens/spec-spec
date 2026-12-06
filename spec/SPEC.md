@@ -13,8 +13,8 @@ A standard for writing the specifications that software factories build from. A 
 This spec follows the Spec Spec, version 0.1. In brief:
 
 - A directory with a `SPEC.md` is a module. It is bound by everything in the modules above it.
-- Every row under Requirements, Must not and Scenarios binds. The paragraph under the title says what the module is for, and settles choices that the rows leave.
-- Requirements say what must be true, with any condition under When. Must not says what never happens. Scenarios are worked cases that must come out as written.
+- Every row under Requirements and Scenarios binds. The paragraph under the title says what the module is for, and settles choices that the rows leave.
+- Requirements say what must be true and what must never happen, with any condition under When. Scenarios are worked cases that must come out as written.
 - Terms gives words a fixed meaning. Why gives reasons, which explain and do not bind.
 - An ID in square brackets is a link to the row with that ID. `references`, at the top of a file, lists the other modules it links to.
 - Scope says what to do where the spec is silent. On a matter it Covers, ask and build nothing. On a matter it Leaves, decide. On anything else, decide and record what you decided.
@@ -68,9 +68,9 @@ This spec follows the Spec Spec, version 0.1. In brief:
 | <a id="SPEC-compatible-from-1"></a>SPEC-compatible-from-1 | From version 1.0, a spec that conforms to one version conforms to every later version with the same `MAJOR`, and means the same |
 | <a id="SPEC-breaking-before-1"></a>SPEC-breaking-before-1 | Before version 1.0, a new version is free to break specs written to an older one |
 
-## Must not
+### Limits of the standard
 
-| ID | Must not |
+| ID | Requirement |
 | --- | --- |
 | <a id="SPEC-no-factory"></a>SPEC-no-factory | This standard never says who builds the software, in what order, or with which tools |
 | <a id="SPEC-plain-text-only"></a>SPEC-plain-text-only | This standard requires nothing that a plain text editor and version control cannot provide |

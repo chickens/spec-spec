@@ -32,6 +32,7 @@ The web interface, served at `/app/`, where members create links and look after 
 | <a id="DASHBOARD-state-in-words"></a>DASHBOARD-state-in-words | The state of each link ([LINKS-disabled-state], [LINKS-expired-state], [LINKS-active-state]) is shown in words |
 | <a id="DASHBOARD-widths"></a>DASHBOARD-widths | The dashboard can be used at any width from 360 to 1,920 CSS pixels |
 | <a id="DASHBOARD-keyboard-only"></a>DASHBOARD-keyboard-only | The dashboard can be used with a keyboard alone |
+| <a id="DASHBOARD-no-other-changes"></a>DASHBOARD-no-other-changes | The dashboard offers nothing that changes a link and is not a management operation ([MANAGE-no-other-changes]) |
 
 ### How it feels
 
@@ -40,12 +41,6 @@ The web interface, served at `/app/`, where members create links and look after 
 | <a id="DASHBOARD-first-link-in-one-minute"></a>DASHBOARD-first-link-in-one-minute | A member who has never seen the dashboard creates a first link and copies its short URL within one minute, without instructions |
 | <a id="DASHBOARD-first-link-judge"></a>DASHBOARD-first-link-judge | A product owner judges [DASHBOARD-first-link-in-one-minute] by watching three members who are new to Hop ([HOP-human-judged-rows]) |
 | <a id="DASHBOARD-fast-feedback"></a>DASHBOARD-fast-feedback | Every action shows its result within 100 milliseconds of the member acting |
-
-## Must not
-
-| ID | Must not |
-| --- | --- |
-| <a id="DASHBOARD-no-other-changes"></a>DASHBOARD-no-other-changes | The dashboard offers nothing that changes a link and is not a management operation ([MANAGE-no-other-changes]) |
 | <a id="DASHBOARD-no-colour-only-state"></a>DASHBOARD-no-colour-only-state | The state of a link is never shown by colour alone |
 
 ## Why

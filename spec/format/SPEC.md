@@ -12,7 +12,7 @@ The files of a spec and what goes in them. The format is strict on purpose: a sp
 | ID | Term | Meaning |
 | --- | --- | --- |
 | <a id="FORM-module"></a>FORM-module | Module | A directory that holds a `SPEC.md`, and the part of the software that file covers |
-| <a id="FORM-row"></a>FORM-row | Row | A table row that declares an ID: a term, a requirement, a must-not, a scenario or an open question |
+| <a id="FORM-row"></a>FORM-row | Row | A table row that declares an ID: a term, a requirement, a scenario or an open question |
 | <a id="FORM-body"></a>FORM-body | Body | Everything in a `SPEC.md` after its front matter |
 | <a id="FORM-exhibit"></a>FORM-exhibit | Exhibit | A file in a module's `exhibits` directory, such as an image, a schema or test data |
 
@@ -28,6 +28,7 @@ The files of a spec and what goes in them. The format is strict on purpose: a sp
 | <a id="FORM-other-files"></a>FORM-other-files | Every other file that a module relies on is an exhibit of that module |
 | <a id="FORM-markdown"></a>FORM-markdown | `SPEC.md` is UTF-8 text in GitHub Flavored Markdown |
 | <a id="FORM-file-links"></a>FORM-file-links | An inline link to a file gives a relative path to a file that exists |
+| <a id="FORM-no-module-in-exhibits"></a>FORM-no-module-in-exhibits | A module is never inside an `exhibits` directory |
 
 ### Front matter
 
@@ -64,8 +65,7 @@ The files of a spec and what goes in them. The format is strict on purpose: a sp
 | <a id="FORM-scope-table"></a>FORM-scope-table | Scope holds a table headed `This spec`, `What`, with a row `Covers` and a row `Leaves` |
 | <a id="FORM-modules-table"></a>FORM-modules-table | Modules holds a table headed `Module`, `About`, with one row for each child module, whose first cell is a reference to the child |
 | <a id="FORM-terms-table"></a>FORM-terms-table | Terms holds a table headed `ID`, `Term`, `Meaning`, with one row for each word that the module gives a fixed meaning |
-| <a id="FORM-requirements-table"></a>FORM-requirements-table | Requirements holds tables headed `ID`, `Requirement` or `ID`, `When`, `Requirement`, with one row for each thing that must be true, and `###` headings that name groups of tables |
-| <a id="FORM-must-not-table"></a>FORM-must-not-table | Must not holds a table headed `ID`, `Must not`, with one row for each thing that must never happen |
+| <a id="FORM-requirements-table"></a>FORM-requirements-table | Requirements holds tables headed `ID`, `Requirement` or `ID`, `When`, `Requirement`, with one row for each thing that must be true or must never happen, and `###` headings that name groups of tables |
 | <a id="FORM-scenarios-table"></a>FORM-scenarios-table | Scenarios holds a table headed `ID`, `Given`, `When`, `Expected`, `Exercises`, with one row for each worked case |
 | <a id="FORM-why-table"></a>FORM-why-table | Why holds a table headed `Row`, `Why`, with one row for each reason, whose first cell references the rows that the reason explains |
 | <a id="FORM-questions-table"></a>FORM-questions-table | Open questions holds a table headed `ID`, `Question`, `Until decided`, or the single word `None` |
@@ -79,10 +79,11 @@ The files of a spec and what goes in them. The format is strict on purpose: a sp
 | ID | Requirement |
 | --- | --- |
 | <a id="FORM-when-cell"></a>FORM-when-cell | The When cell of a requirement gives the condition under which its Requirement cell holds |
-| <a id="FORM-exercises-cell"></a>FORM-exercises-cell | The Exercises cell of a scenario references at least one requirement or must-not that the scenario tests |
+| <a id="FORM-exercises-cell"></a>FORM-exercises-cell | The Exercises cell of a scenario references at least one requirement that the scenario tests |
 | <a id="FORM-until-decided-cell"></a>FORM-until-decided-cell | The Until decided cell of an open question says what a builder does while the question is open |
-| <a id="FORM-must-not-sentence"></a>FORM-must-not-sentence | A must-not is a complete sentence that carries its own negative, such as `never` or `no`, so that it reads correctly when quoted alone |
-| <a id="FORM-must-not-always"></a>FORM-must-not-always | A must-not holds in every situation that the module covers, and what holds in one situation only is a requirement |
+| <a id="FORM-no-duplicate-facts"></a>FORM-no-duplicate-facts | A spec never states the same fact in two rows, where one could reference the other |
+| <a id="FORM-no-soft-words"></a>FORM-no-soft-words | A requirement never uses `should`, `may`, `optional`, `optionally` or `recommended` |
+| <a id="FORM-no-reasons-in-rows"></a>FORM-no-reasons-in-rows | A requirement gives no reason, which belongs in Why |
 
 ### IDs
 
@@ -93,6 +94,7 @@ The files of a spec and what goes in them. The format is strict on purpose: a sp
 | <a id="FORM-id-anchor"></a>FORM-id-anchor | A row declares its ID in its first cell, as an anchor followed by the ID: `<a id="API-slug-taken"></a>API-slug-taken` |
 | <a id="FORM-id-unique"></a>FORM-id-unique | An ID is declared by one row only |
 | <a id="FORM-removed-is-retired"></a>FORM-removed-is-retired | When a row is removed, its ID is added to `retired` ([FORM-retired-field]) |
+| <a id="FORM-ids-never-change"></a>FORM-ids-never-change | The ID of a row never changes, and a retired ID is never given to another row |
 
 ### References
 
@@ -104,20 +106,15 @@ The files of a spec and what goes in them. The format is strict on purpose: a sp
 | <a id="FORM-local-link-definition"></a>FORM-local-link-definition | The link definition for an ID that the same file declares gives `#` and the ID alone: `[API-slug-taken]: #API-slug-taken` |
 | <a id="FORM-key-link-definition"></a>FORM-key-link-definition | The link definition for a module's key gives the relative path to that module's `SPEC.md`: `[LIMIT]: ../rate-limit/SPEC.md` |
 | <a id="FORM-no-reference-to-draft"></a>FORM-no-reference-to-draft | A row of a module in force ([READ-module-in-force]) references no row of a module that is not in force |
-
-## Must not
-
-| ID | Must not |
-| --- | --- |
-| <a id="FORM-no-duplicate-facts"></a>FORM-no-duplicate-facts | A spec never states the same fact in two rows, where one could reference the other |
-| <a id="FORM-no-soft-words"></a>FORM-no-soft-words | A requirement or a must-not never uses `should`, `may`, `optional`, `optionally` or `recommended` |
-| <a id="FORM-no-work-status"></a>FORM-no-work-status | A spec never records the state of the work: what is done, in progress or planned |
-| <a id="FORM-no-reasons-in-rows"></a>FORM-no-reasons-in-rows | A requirement or a must-not gives no reason, which belongs in Why |
-| <a id="FORM-no-secrets"></a>FORM-no-secrets | A spec holds no secret, such as a password or a private key |
-| <a id="FORM-ids-never-change"></a>FORM-ids-never-change | The ID of a row never changes, and a retired ID is never given to another row |
 | <a id="FORM-no-bare-ids"></a>FORM-no-bare-ids | An ID is never written outside square brackets, code and the row that declares it |
 | <a id="FORM-no-unused-definitions"></a>FORM-no-unused-definitions | A file has no link definition for an ID or a key that its body does not reference |
-| <a id="FORM-no-module-in-exhibits"></a>FORM-no-module-in-exhibits | A module is never inside an `exhibits` directory |
+
+### What a spec leaves out
+
+| ID | Requirement |
+| --- | --- |
+| <a id="FORM-no-work-status"></a>FORM-no-work-status | A spec never records the state of the work: what is done, in progress or planned |
+| <a id="FORM-no-secrets"></a>FORM-no-secrets | A spec holds no secret, such as a password or a private key |
 
 ## Scenarios
 
@@ -135,7 +132,7 @@ The files of a spec and what goes in them. The format is strict on purpose: a sp
 | [FORM-cell-length] | A long cell usually holds more than one fact, and reads better as two rows |
 | [FORM-id-anchor] | A Markdown renderer makes no anchor for a table row, so the row carries its own |
 | [FORM-no-soft-words] | A soft word leaves the builder to guess how much the row matters |
-| [FORM-must-not-sentence] | Rows are quoted alone in tests and reports, where a bare phrase would read as an instruction |
+| [FORM-rows-stand-alone] | Rows are quoted alone in tests and reports, so each one has to be a full sentence that needs no context |
 
 ## Open questions
 
@@ -145,10 +142,10 @@ None
 [FORM-id-anchor]: #FORM-id-anchor
 [FORM-ids-never-change]: #FORM-ids-never-change
 [FORM-link-definitions]: #FORM-link-definitions
-[FORM-must-not-sentence]: #FORM-must-not-sentence
 [FORM-no-soft-words]: #FORM-no-soft-words
 [FORM-reference-form]: #FORM-reference-form
 [FORM-references-field]: #FORM-references-field
 [FORM-removed-is-retired]: #FORM-removed-is-retired
 [FORM-retired-field]: #FORM-retired-field
+[FORM-rows-stand-alone]: #FORM-rows-stand-alone
 [READ-module-in-force]: ../reading/SPEC.md#READ-module-in-force

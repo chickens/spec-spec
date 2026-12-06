@@ -33,6 +33,8 @@ Tells members how much their links are used, and nothing about who used them. Th
 | <a id="STATS-crash-loss"></a>STATS-crash-loss | After a crash, at most 60 seconds of visits are lost |
 | <a id="STATS-no-bots"></a>STATS-no-bots | Visits made by automated agents that announce themselves as such are left out of the counts |
 | <a id="STATS-retention"></a>STATS-retention | Daily counts are kept for 400 days and are then removed |
+| <a id="STATS-no-double-count"></a>STATS-no-double-count | A visit is never counted twice |
+| <a id="STATS-no-bot-request-data"></a>STATS-no-bot-request-data | Hop keeps nothing about a request that it examined to recognise an automated agent ([HOP-no-visitor-data]) |
 
 ### Reading the counts
 
@@ -41,13 +43,6 @@ Tells members how much their links are used, and nothing about who used them. Th
 | <a id="STATS-reading-counts"></a>STATS-reading-counts | Counts are read through `getLinkStats` in the API ([API-see-link]) and shown in the dashboard ([DASHBOARD-visits-shown]) |
 | <a id="STATS-every-day-listed"></a>STATS-every-day-listed | The answer has one entry for each day of the range asked for, including the days with no visits |
 | <a id="STATS-default-range"></a>STATS-default-range | Unless both its first and its last day are given, the range is the 30 days that end with the current day |
-
-## Must not
-
-| ID | Must not |
-| --- | --- |
-| <a id="STATS-no-double-count"></a>STATS-no-double-count | A visit is never counted twice |
-| <a id="STATS-no-bot-request-data"></a>STATS-no-bot-request-data | Hop keeps nothing about a request that it examined to recognise an automated agent ([HOP-no-visitor-data]) |
 
 ## Why
 

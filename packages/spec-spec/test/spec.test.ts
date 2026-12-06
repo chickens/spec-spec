@@ -76,11 +76,6 @@ Takes payment for an order.
 | --- | --- |
 | <a id="PAY-charged-once"></a>PAY-charged-once | An order is charged once, at the price shown ([SHOP-prices-with-tax]) |
 | <a id="PAY-paid-order-sent"></a>PAY-paid-order-sent | A paid order is sent ([SHIP-sent-within-day]) |
-
-## Must not
-
-| ID | Must not |
-| --- | --- |
 | <a id="PAY-no-card-numbers"></a>PAY-no-card-numbers | A card number is never stored |
 
 ## Scenarios
@@ -186,7 +181,7 @@ test("the small spec conforms and is read in full", () => {
     "PAY-charge term",
     "PAY-charged-once requirement",
     "PAY-paid-order-sent requirement",
-    "PAY-no-card-numbers must-not",
+    "PAY-no-card-numbers requirement",
     "PAY-double-payment scenario",
     "PAY-refunds question",
   ]);
@@ -224,14 +219,12 @@ const CASES: [string, string, string, (text: string) => string][] = [
   ["a Scope without Leaves", "FORM-scope-table", "SPEC.md", (t) => t.replace("| Leaves | Colours |\n", "")],
   ["a child that Modules does not list", "FORM-parent-has-modules", "SPEC.md", (t) => t.replace("| [SHIP] | Sending orders |\n", "").replace("[PAY, SHIP]", "[PAY]").replace("[SHIP]: ship/SPEC.md\n", "")],
   ["a requirements table with columns of its own", "FORM-requirements-table", "ship/SPEC.md", (t) => t.replace("| ID | Requirement |\n| --- | --- |", "| ID | Requirement | Since |\n| --- | --- | --- |").replace("within a day |", "within a day | 2020 |")],
-  ["a must-not table with a heading of its own", "FORM-must-not-table", "pay/SPEC.md", (t) => t.replace("| ID | Must not |", "| ID | Region | Must not |").replace("| A card number is never stored |", "| Charging | A card number is never stored |")],
   ["How to read this spec outside the root", "FORM-root-has-how-to-read", "ship/SPEC.md", (t) => t.replace("## Requirements", "## How to read this spec\n\nRead it.\n\n## Requirements")],
   ["a scenario table with the wrong headings", "FORM-scenarios-table", "pay/SPEC.md", (t) => t.replace("| Expected |", "| Then |")],
   ["no Open questions section", "FORM-always-open-questions", "ship/SPEC.md", (t) => t.replace("## Open questions\n\nNone\n", "")],
   ["a scenario that exercises nothing", "FORM-exercises-cell", "pay/SPEC.md", (t) => t.replace("| [PAY-charged-once] |\n", "| Nothing |\n").replace("[PAY-charged-once]: #PAY-charged-once\n", "")],
   ["an ID with another module's key", "FORM-id-shape", "ship/SPEC.md", (t) => t.replaceAll("SHIP-sent-within-day", "PAY-sent-within-day")],
   ["a Modules table with the old heading", "FORM-modules-table", "SPEC.md", (t) => t.replace("| Module | About |", "| Module | Covers |")],
-  ["a must-not that is not a sentence with its own negative", "FORM-must-not-sentence", "pay/SPEC.md", (t) => t.replace("A card number is never stored", "Store a card number")],
   ["a Why row that does not begin with references", "FORM-why-table", "pay/SPEC.md", (t) => t.replace("| [PAY-charged-once] | A double", "| Charging | A double")],
   ["How to read this spec with other words", "FORM-how-to-read-text", "SPEC.md", (t) => t.replace("In brief:", "In short:")],
   ["an ID whose name has six words", "FORM-id-shape", "ship/SPEC.md", (t) => t.replaceAll("SHIP-sent-within-day", "SHIP-sent-within-one-day-of-payment")],
@@ -302,7 +295,7 @@ test("the standard's exhibit is the text the tool writes", () => {
 test("the outline shows the tree and the open questions", () => {
   const text = outline(loadSpec(write(FILES)));
   assert.match(text, /^SHOP {2}Shop/);
-  assert.match(text, /\n {2}PAY {2}Payments {2}\(2 requirements, 1 must not, 1 scenario\)/);
+  assert.match(text, /\n {2}PAY {2}Payments {2}\(3 requirements, 1 scenario\)/);
   assert.match(text, /PAY-refunds {2}Are refunds made from here\?\n {4}Until decided: No refund is built/);
 });
 
@@ -324,7 +317,7 @@ test("show prints a module's own rows, the rows above it, and the rows it refere
   const text = show(loadSpec(write(FILES)), "PAY");
   assert.match(text, /^PAY {2}Payments\n\nTakes payment for an order\./);
   assert.match(text, /Scope \(from SHOP\)\n {2}Covers: Prices/);
-  assert.match(text, /Must not\n {2}PAY-no-card-numbers {2}A card number is never stored/);
+  assert.match(text, / {2}PAY-no-card-numbers {2}A card number is never stored/);
   assert.match(text, /PAY-double-payment {2}Given An unpaid order; when The customer pays twice; expected One charge is made/);
   assert.match(text, /Why\n {2}PAY-charged-once {2}A double charge has to be found/);
   assert.match(text, /From SHOP, above this module\n {2}SHOP-prices-with-tax {2}Prices are shown with tax/);

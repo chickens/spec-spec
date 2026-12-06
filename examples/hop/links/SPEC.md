@@ -50,6 +50,7 @@ What a link is, and the rules every link obeys, whichever part of Hop creates or
 | <a id="LINKS-generated-slug-length"></a>LINKS-generated-slug-length | A generated slug is 6 to 8 characters long |
 | <a id="LINKS-generated-slug-characters"></a>LINKS-generated-slug-characters | A generated slug contains no hyphen and none of the characters `0`, `o`, `1` and `l` |
 | <a id="LINKS-generated-slug-unguessable"></a>LINKS-generated-slug-unguessable | Someone who knows every slug generated so far has less than one chance in a million of guessing the next at a single attempt |
+| <a id="LINKS-slug-never-changes"></a>LINKS-slug-never-changes | The slug of a link never changes |
 
 ### Targets
 
@@ -64,12 +65,11 @@ What a link is, and the rules every link obeys, whichever part of Hop creates or
 | <a id="LINKS-target-cases"></a>LINKS-target-cases | With the base URL `https://go.example.com`, each row of [target-cases.csv](exhibits/target-cases.csv) holds: the `input` is accepted or refused as `outcome` says, and stored as `stored` gives it |
 | <a id="LINKS-target-cases-rule-column"></a>LINKS-target-cases-rule-column | The `rule` column of `target-cases.csv` names the row that each case illustrates, and binds nothing |
 
-## Must not
+### Lifetime
 
-| ID | Must not |
+| ID | Requirement |
 | --- | --- |
 | <a id="LINKS-never-deleted"></a>LINKS-never-deleted | A link is never deleted |
-| <a id="LINKS-slug-never-changes"></a>LINKS-slug-never-changes | The slug of a link never changes |
 
 ## Scenarios
 

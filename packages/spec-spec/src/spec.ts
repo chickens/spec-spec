@@ -19,7 +19,6 @@ const SECTIONS = [
   "Modules",
   "Terms",
   "Requirements",
-  "Must not",
   "Scenarios",
   "Why",
   "Open questions",
@@ -31,7 +30,6 @@ const SECTION_RULE: Record<string, string> = {
   Modules: "FORM-modules-table",
   Terms: "FORM-terms-table",
   Requirements: "FORM-requirements-table",
-  "Must not": "FORM-must-not-table",
   Scenarios: "FORM-scenarios-table",
   Why: "FORM-why-table",
   "Open questions": "FORM-questions-table",
@@ -42,8 +40,8 @@ export function howToRead(version: string): string {
   return `This spec follows the Spec Spec, version ${version}. In brief:
 
 - A directory with a \`SPEC.md\` is a module. It is bound by everything in the modules above it.
-- Every row under Requirements, Must not and Scenarios binds. The paragraph under the title says what the module is for, and settles choices that the rows leave.
-- Requirements say what must be true, with any condition under When. Must not says what never happens. Scenarios are worked cases that must come out as written.
+- Every row under Requirements and Scenarios binds. The paragraph under the title says what the module is for, and settles choices that the rows leave.
+- Requirements say what must be true and what must never happen, with any condition under When. Scenarios are worked cases that must come out as written.
 - Terms gives words a fixed meaning. Why gives reasons, which explain and do not bind.
 - An ID in square brackets is a link to the row with that ID. \`references\`, at the top of a file, lists the other modules it links to.
 - Scope says what to do where the spec is silent. On a matter it Covers, ask and build nothing. On a matter it Leaves, decide. On anything else, decide and record what you decided.
@@ -53,12 +51,11 @@ export function howToRead(version: string): string {
 - No row outranks another. Report rows that conflict; do not pick one, and do not edit the spec to match the software.`;
 }
 
-export type Kind = "term" | "requirement" | "must-not" | "scenario" | "question";
+export type Kind = "term" | "requirement" | "scenario" | "question";
 
 const KIND_OF_SECTION: Record<string, Kind> = {
   Terms: "term",
   Requirements: "requirement",
-  "Must not": "must-not",
   Scenarios: "scenario",
   "Open questions": "question",
 };
@@ -69,7 +66,6 @@ const HEADINGS: Record<string, string[]> = {
   Modules: ["Module", "About"],
   Terms: ["ID", "Term", "Meaning"],
   Requirements: ["ID", "Requirement"],
-  "Must not": ["ID", "Must not"],
   Scenarios: ["ID", "Given", "When", "Expected", "Exercises"],
   Why: ["Row", "Why"],
   "Open questions": ["ID", "Question", "Until decided"],
@@ -87,7 +83,6 @@ const REFERENCE = new RegExp(`\\[([A-Z][A-Z0-9]{1,11}|${ID_SOURCE})\\](?![(\\[])
 const BARE_ID = new RegExp(`(?<![\\w#-])${ID_SOURCE}(?![\\w-])`, "g");
 const DEFINITION = /^\[([^\]]+)\]:\s*(\S+)\s*$/;
 const INLINE_LINK = /\]\(([^)\s]+)\)/g;
-const NEGATIVE = /\b(never|no|not|neither|nor|nothing|none|cannot)\b/i;
 const SOFT_WORDS = /\b(should|may|optional|optionally|recommended)\b/i;
 
 /** Raised when a spec cannot be read at all. */
@@ -361,12 +356,9 @@ function parseModule(file: string, parent: Module | null, reports: Report[]): Mo
               references: referencesIn(scanned),
             };
             module.rows.push(row);
-            if (kind === "requirement" || kind === "must-not") {
+            if (kind === "requirement") {
               const word = SOFT_WORDS.exec(withoutCode(scanned));
               if (word) report(number, "FORM-no-soft-words", `${id} uses \`${word[1]}\`: say what must be true, or leave it out`);
-            }
-            if (kind === "must-not" && !NEGATIVE.test(withoutCode(scanned))) {
-              report(number, "FORM-must-not-sentence", `${id} has no negative of its own: write a full sentence, such as "A link is never deleted"`);
             }
           }
         } else if (section === "Scope") {
@@ -535,8 +527,8 @@ export function loadSpec(root: string): Spec {
     for (const row of module.rows) {
       if (row.kind !== "scenario") continue;
       const exercised = referencesIn(row.cells[row.cells.length - 1] ?? "").filter((label) => ID.test(label));
-      if (!exercised.some((label) => kinds.get(label) === "requirement" || kinds.get(label) === "must-not")) {
-        report(row.line, "FORM-exercises-cell", `${row.id} exercises no requirement or must-not`);
+      if (!exercised.some((label) => kinds.get(label) === "requirement")) {
+        report(row.line, "FORM-exercises-cell", `${row.id} exercises no requirement`);
       }
     }
   }
@@ -624,7 +616,6 @@ export function outline(spec: Spec): string {
     const of = (kind: Kind) => module.rows.filter((row) => row.kind === kind).length;
     const holds = [
       count(of("requirement"), "requirement"),
-      count(of("must-not"), "must not", "must nots"),
       count(of("scenario"), "scenario"),
     ].filter((part) => !part.startsWith("0 "));
     const status = module.status !== "active" ? ` [${module.status}]` : !module.inForce ? " [not in force]" : "";
@@ -685,13 +676,12 @@ export function show(spec: Spec, key: string): string {
   }
   list("Terms", of(start, "term"));
   list("Requirements", of(start, "requirement"));
-  list("Must not", of(start, "must-not"));
   list("Scenarios", of(start, "scenario"));
   list("Open questions", of(start, "question"));
   if (start.whys.length > 0) out.push("", "Why", ...start.whys.map((why) => `  ${why.rows.join(", ")}  ${why.why}`));
   const above: Module[] = [];
   for (let at = start.parent; at; at = at.parent) above.push(at);
-  for (const module of above) list(`From ${module.key}, above this module`, of(module, "term", "requirement", "must-not", "scenario"));
+  for (const module of above) list(`From ${module.key}, above this module`, of(module, "term", "requirement", "scenario"));
   const mine = [start, ...above];
   const labels = [...new Set(start.rows.flatMap((row) => row.references))].filter((label) => ID.test(label));
   const others = labels.flatMap((label) => spec.modules.filter((m) => !mine.includes(m)).flatMap((m) => m.rows.filter((row) => row.id === label)));
@@ -735,7 +725,7 @@ export function coverage(spec: Spec, paths: string[]): { citations: Citation[]; 
     if (!existsSync(path)) throw new SpecError(`${path} does not exist`);
     visit(resolve(path));
   }
-  const binding = spec.modules.filter((module) => module.inForce).flatMap((module) => module.rows.filter((row) => ["requirement", "must-not", "scenario"].includes(row.kind)));
+  const binding = spec.modules.filter((module) => module.inForce).flatMap((module) => module.rows.filter((row) => ["requirement", "scenario"].includes(row.kind)));
   return { citations, uncited: binding.filter((row) => !citations.some((citation) => citation.id === row.id)), rows: binding.length };
 }
 

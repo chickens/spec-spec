@@ -31,7 +31,7 @@ hop/
 | A narrow Scope and a wide one | `manage/api` covers almost everything. `manage/dashboard` leaves the visual design and the wording to the builder |
 | A choice left to the builder, with limits | `links` leaves slug generation to the builder, but `LINKS-generated-slug-length`, `LINKS-generated-slug-characters` and `LINKS-generated-slug-unguessable` constrain the result |
 | Requirements with a `When` column | The responses in `redirect` (such as `REDIRECT-active-302`), the error codes in `manage/api` (such as `API-slug-taken`), and the states in `links` (such as `LINKS-expired-state`) |
-| Must-nots written as full sentences | `LINKS-never-deleted` ("A link is never deleted") and `HOP-no-visitor-cookies` |
+| Requirements that forbid something | `LINKS-never-deleted` ("A link is never deleted") and `HOP-no-visitor-cookies`, each in the group for its subject |
 | Scenarios that list the rows they test | `API-create-with-slug`, `API-duplicate-slug` and `LIMIT-fourth-request-refused` |
 | Reasons in a separate section | The Why sections. For example, `REDIRECT-active-302` explains why a redirect is a `302`, and `HOP-no-visitor-data` explains why Hop stores nothing about visitors |
 | A reference to a term | `API-serves-contract` links to the term `API-contract` (the contract) |

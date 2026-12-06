@@ -46,12 +46,15 @@ What a visitor gets when they follow a short URL. This is the only part of Hop t
 | --- | --- |
 | <a id="REDIRECT-small-html-pages"></a>REDIRECT-small-html-pages | The gone page and the not-found page are complete HTML documents of at most 2 kB |
 | <a id="REDIRECT-page-wording"></a>REDIRECT-page-wording | The gone page and the not-found page each say in one sentence what has happened, and name the company |
+| <a id="REDIRECT-plain-pages"></a>REDIRECT-plain-pages | Neither the gone page nor the not-found page contains a script, a resource loaded from elsewhere, or a link other than one to the company's home page |
 
 ### Speed and resilience
 
 | ID | Requirement |
 | --- | --- |
 | <a id="REDIRECT-state-change-delay"></a>REDIRECT-state-change-delay | A change to the state of a link shows in the responses to redirect requests within 5 seconds |
+| <a id="REDIRECT-counting-never-delays"></a>REDIRECT-counting-never-delays | Counting a visit never delays or prevents a redirect |
+| <a id="REDIRECT-no-stale-redirects"></a>REDIRECT-no-stale-redirects | Hop never redirects on information older than [REDIRECT-state-change-delay] allows |
 
 | ID | When | Requirement |
 | --- | --- | --- |
@@ -66,14 +69,6 @@ What a visitor gets when they follow a short URL. This is the only part of Hop t
 | <a id="REDIRECT-rate-limit-settings"></a>REDIRECT-rate-limit-settings | Redirect requests are rate limited ([LIMIT]) with `limit` ([LIMIT-limit]) 120, `window` ([LIMIT-window]) 60 and `headers` ([LIMIT-headers]) off |
 | <a id="REDIRECT-client-address"></a>REDIRECT-client-address | The client ([LIMIT-client]) of a redirect request is the address of the original client, as the reverse proxy reports it ([HOP-reverse-proxy]) |
 | <a id="REDIRECT-limited-response"></a>REDIRECT-limited-response | A redirect request that [LIMIT-refuse-at-limit] refuses is answered with `Cache-Control: no-store` and no body |
-
-## Must not
-
-| ID | Must not |
-| --- | --- |
-| <a id="REDIRECT-plain-pages"></a>REDIRECT-plain-pages | Neither the gone page nor the not-found page contains a script, a resource loaded from elsewhere, or a link other than one to the company's home page |
-| <a id="REDIRECT-counting-never-delays"></a>REDIRECT-counting-never-delays | Counting a visit never delays or prevents a redirect |
-| <a id="REDIRECT-no-stale-redirects"></a>REDIRECT-no-stale-redirects | Hop never redirects on information older than [REDIRECT-state-change-delay] allows |
 
 ## Scenarios
 

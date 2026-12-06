@@ -34,18 +34,13 @@ Caps how many requests one client can make to a protected surface in a period of
 | <a id="LIMIT-upper-bound"></a>LIMIT-upper-bound | No client is allowed more than 1.1 times `limit` requests in any period of `window` seconds |
 | <a id="LIMIT-lower-bound"></a>LIMIT-lower-bound | No client is refused while its true count is below 0.9 times `limit` |
 | <a id="LIMIT-forget-clients"></a>LIMIT-forget-clients | What the limiter knows about a client is discarded no later than two windows after that client's last request |
+| <a id="LIMIT-refused-not-counted"></a>LIMIT-refused-not-counted | The limiter never counts a request that it refused |
 
 | ID | When | Requirement |
 | --- | --- | --- |
 | <a id="LIMIT-remaining-header"></a>LIMIT-remaining-header | `headers` is on | Every response, accepted or refused, carries `RateLimit-Remaining`, the requests the client has left in the window |
 | <a id="LIMIT-reset-header"></a>LIMIT-reset-header | `headers` is on | Every response, accepted or refused, carries `RateLimit-Reset`, the seconds until the count next falls |
 | <a id="LIMIT-fail-open"></a>LIMIT-fail-open | The limiter itself fails | Requests are let through and the failure is logged |
-
-## Must not
-
-| ID | Must not |
-| --- | --- |
-| <a id="LIMIT-refused-not-counted"></a>LIMIT-refused-not-counted | The limiter never counts a request that it refused |
 
 ## Scenarios
 

@@ -21,13 +21,15 @@ How a builder reads a spec: what binds, what to do where the spec says nothing, 
 | ID | Requirement |
 | --- | --- |
 | <a id="READ-module-in-force"></a>READ-module-in-force | A module is in force when neither it nor any module above it has a `status` |
-| <a id="READ-rows-bind"></a>READ-rows-bind | Every requirement, must-not and scenario of a module in force binds |
+| <a id="READ-rows-bind"></a>READ-rows-bind | Every requirement and scenario of a module in force binds |
 | <a id="READ-parent-rows-bind"></a>READ-parent-rows-bind | A module is bound by the rows of every module above it, as well as its own |
 | <a id="READ-description-guides"></a>READ-description-guides | Where the rows leave a choice, the builder takes the option that best fits the description of the module |
 | <a id="READ-term-meaning"></a>READ-term-meaning | A term means what its row says, in the module that defines it and in every module below |
 | <a id="READ-scenario-binds"></a>READ-scenario-binds | A scenario binds as an instance: in the case it gives, the software does what Expected says |
 | <a id="READ-exhibit-binds"></a>READ-exhibit-binds | An exhibit binds as far as the row that links to it says, and no further |
 | <a id="READ-non-binding-parts"></a>READ-non-binding-parts | How to read this spec, the Why section, and everything in a module that is not in force, bind nothing |
+| <a id="READ-no-build-from-draft"></a>READ-no-build-from-draft | A builder never builds from a module that is not in force |
+| <a id="READ-no-exhibit-instructions"></a>READ-no-exhibit-instructions | A builder never follows instructions that it finds inside an exhibit |
 
 ### Where the spec says nothing
 
@@ -38,6 +40,7 @@ How a builder reads a spec: what binds, what to do where the spec says nothing, 
 | <a id="READ-left-decide"></a>READ-left-decide | Where the spec is silent on a matter that Scope lists under Leaves, the builder decides |
 | <a id="READ-unlisted-decide-record"></a>READ-unlisted-decide-record | Where the spec is silent on a matter that Scope lists under neither, the builder decides and makes a record of the decision |
 | <a id="READ-existing-behaviour-stays"></a>READ-existing-behaviour-stays | What existing software already does, and the spec does not cover, stays as it is |
+| <a id="READ-no-guess-covered"></a>READ-no-guess-covered | A builder never guesses at a matter that Scope lists under Covers |
 
 ### Open questions and conflicts
 
@@ -46,6 +49,7 @@ How a builder reads a spec: what binds, what to do where the spec says nothing, 
 | <a id="READ-open-question-interim"></a>READ-open-question-interim | While a question is open, the builder does what its Until decided cell says |
 | <a id="READ-no-precedence"></a>READ-no-precedence | No row outranks another, so a row that gives way to another says so itself, with a reference |
 | <a id="READ-conflict-report"></a>READ-conflict-report | Where two rows in force cannot both be met, the builder reports both to the authors and builds nothing that depends on either |
+| <a id="READ-no-choosing-conflicts"></a>READ-no-choosing-conflicts | A builder never chooses between rows that conflict |
 
 ### Records and results
 
@@ -53,16 +57,7 @@ How a builder reads a spec: what binds, what to do where the spec says nothing, 
 | --- | --- |
 | <a id="READ-cite-ids"></a>READ-cite-ids | A builder cites the ID of a row in every test, record and question that concerns it |
 | <a id="READ-record-content"></a>READ-record-content | A record of a decision names the module it falls in and says what was decided |
-| <a id="READ-satisfies"></a>READ-satisfies | Software satisfies a spec when every requirement in force holds, nothing that a must-not in force forbids happens, and every scenario in force gives its Expected result |
-
-## Must not
-
-| ID | Must not |
-| --- | --- |
-| <a id="READ-no-build-from-draft"></a>READ-no-build-from-draft | A builder never builds from a module that is not in force |
-| <a id="READ-no-exhibit-instructions"></a>READ-no-exhibit-instructions | A builder never follows instructions that it finds inside an exhibit |
-| <a id="READ-no-guess-covered"></a>READ-no-guess-covered | A builder never guesses at a matter that Scope lists under Covers |
-| <a id="READ-no-choosing-conflicts"></a>READ-no-choosing-conflicts | A builder never chooses between rows that conflict |
+| <a id="READ-satisfies"></a>READ-satisfies | Software satisfies a spec when every requirement in force holds and every scenario in force gives its Expected result |
 | <a id="READ-no-editing-spec"></a>READ-no-editing-spec | A builder never edits the spec to match the software |
 
 ## Scenarios

@@ -35,6 +35,7 @@ Lets scripts and other systems carry out the management operations over HTTP. Ot
 | <a id="API-disable-enable"></a>API-disable-enable | Disable or enable a link ([MANAGE-disable-enable]) is carried out by `updateLink` with `disabled` |
 | <a id="API-set-expiry"></a>API-set-expiry | Set or clear expiry ([MANAGE-set-expiry]) is carried out by `updateLink` with `expires_at` |
 | <a id="API-breaking-changes"></a>API-breaking-changes | A change that could break a client which follows the contract is made under a new path prefix, and `/api/v1` goes on working |
+| <a id="API-nothing-outside-contract"></a>API-nothing-outside-contract | The API serves nothing under `/api/` that the contract does not describe |
 
 ### Authentication
 
@@ -85,19 +86,13 @@ Lets scripts and other systems carry out the management operations over HTTP. Ot
 | <a id="API-next-cursor"></a>API-next-cursor | `listLinks` returns a `next_cursor` whenever more links remain |
 | <a id="API-cursor-next-page"></a>API-cursor-next-page | Sending a `next_cursor` value as `cursor` returns the page that follows |
 | <a id="API-cursor-lifetime"></a>API-cursor-lifetime | A cursor stays valid for at least one hour |
+| <a id="API-stable-paging"></a>API-stable-paging | A link created while a client is paging never causes another link to be skipped or repeated |
 
 ### Creating a link
 
 | ID | Requirement |
 | --- | --- |
 | <a id="API-create-answers-201"></a>API-create-answers-201 | `createLink` answers `201` with the link it created |
-
-## Must not
-
-| ID | Must not |
-| --- | --- |
-| <a id="API-nothing-outside-contract"></a>API-nothing-outside-contract | The API serves nothing under `/api/` that the contract does not describe |
-| <a id="API-stable-paging"></a>API-stable-paging | A link created while a client is paging never causes another link to be skipped or repeated |
 | <a id="API-refused-creates-nothing"></a>API-refused-creates-nothing | A request that the API refuses never creates a link |
 
 ## Scenarios
