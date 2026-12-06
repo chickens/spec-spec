@@ -1,10 +1,10 @@
 # Spec Spec cheat sheet
 
-What to ask your agent for. Each prompt is a starting point: replace the parts in `<angle brackets>`.
+Prompts to give your agent for common tasks. Replace the parts in `<angle brackets>`.
 
 ## Set up, once per project
 
-1. **Give your agent the guide.** Copy [GUIDE.md](GUIDE.md), which is also a file in each release, into your repository, for example as `docs/spec-spec-guide.md`. It is the standard on one page, and the prompts below lean on it.
+1. **Give your agent the guide.** Copy [GUIDE.md](GUIDE.md), which is also a file in each release, into your repository, for example as `docs/spec-spec-guide.md`. It is a one-page summary of the standard, and the prompts below refer to it.
 2. **Tell your agent about it.** Add this to its instruction file (`AGENTS.md`, `CLAUDE.md` or the like):
 
    ```markdown
@@ -47,7 +47,7 @@ Write a row only for what I have decided, and an open question for what I have
 not. Run `spec-spec fix` as you go, and finish with the open questions.
 ```
 
-You get a valid spec from the first answer, and a list of what is still open.
+The spec is valid from the first answer onwards. The agent finishes with a list of undecided questions.
 
 ### An idea you are still weighing
 
@@ -58,7 +58,7 @@ have to answer before it could be built. Say what each module's Scope would
 decide, and what it would leave.
 ```
 
-When the sketch is right: `Add it to the spec as draft modules.` A draft binds nothing and is not built.
+When the sketch is right: `Add it to the spec as draft modules.` A draft module adds no rules and is not built.
 
 ### Code you already have
 
@@ -71,7 +71,7 @@ that leaves the behaviour as it is. Change no code. Finish with the open
 questions for me to answer.
 ```
 
-You get a proposal. Nothing in it binds until you accept it, and whatever it does not mention stays as it is.
+The result is a proposal. It has no effect until you accept it. Behaviour it does not mention stays unchanged.
 
 ## Build
 
@@ -121,9 +121,9 @@ Change nothing.
 ```text
 Review the changes to spec/ on <branch>. Follow "Changing a spec" in the guide.
 Start from `spec-spec diff <main>`, which lists them by ID.
-Go row by row: added, removed, reworded. Single out anything that changes
-what binds in a few characters: a status, a Scope row, a reworded row that kept
-its ID, an open question that became a requirement. For each, say which modules
+Go row by row: added, removed, reworded. Point out small edits that change the
+rules: a status, a Scope row, a reworded row that kept its ID, an open question
+that became a requirement. For each, say which modules
 are below it and which rows reference it. Run `spec-spec check`.
 ```
 
@@ -169,44 +169,44 @@ Propose the edits, change `spec-spec` in our root, replace our copy of the
 guide, and run `spec-spec check`.
 ```
 
-The root names the version a spec follows, so nothing changes until you move it.
+The root module names the version the spec follows. Nothing changes until you update it.
 
 ## Commands
 
 ```sh
-spec-spec check          # does the spec follow the standard?
-spec-spec fix            # number new rows, write anchors, links and references, then check
-spec-spec outline        # the module tree, and every open question
-spec-spec show PAY       # everything that binds one module: hand this to an agent
-spec-spec closure PAY    # the files to read for work on one module
-spec-spec coverage src   # where code and tests cite rows, and the rows nothing cites
-spec-spec diff main      # what changed since a git revision, row by row
-spec-spec compile out    # the whole spec as one Markdown file, with its exhibits
-spec-spec export         # the whole spec as JSON
+spec-spec check          # validate the spec
+spec-spec fix            # assign IDs to new rows, generate anchors and links, then validate
+spec-spec outline        # print the module tree and the open questions
+spec-spec show PAY       # print every rule that applies to one module
+spec-spec closure PAY    # list the files needed to work on one module
+spec-spec coverage src   # list the rule IDs that the code and tests cite, and the ones they do not
+spec-spec diff main      # list the rows that changed since a git revision
+spec-spec compile out    # write the whole spec as one Markdown file, plus its exhibits
+spec-spec export         # print the whole spec as JSON
 ```
 
-Run them from your repository: they find `spec/` themselves.
+Run them from anywhere in your repository. The CLI finds `spec/` itself.
 
 ## The format at a glance
 
 | You write | It means |
 | --- | --- |
-| A directory with a `SPEC.md` | A module: one area of the product. It is bound by the modules above it. |
+| A directory with a `SPEC.md` | A module: one area of the product. The rules of the modules above it also apply to it. |
 | `key: PAY` | The module's key, a short word. Every ID in the module starts with it. |
 | `references: [SHOP, CART]` | The other modules this file references, like imports at the top of a source file. |
-| The paragraph under the `#` title | The intent. It settles the choices that the rows leave. |
-| `## Scope`, with `Covers` and `Leaves` | Where the spec is silent: ask about what it covers, choose freely what it leaves, and choose and record the rest. |
+| The paragraph under the `#` title | The intent. The agent uses it to make choices that the rows do not cover. |
+| `## Scope`, with `Covers` and `Leaves` | What the agent does when the spec does not answer a question. Under `Covers`: ask you. Under `Leaves`: decide. Otherwise: decide and record the decision. |
 | `## Terms`, row `PAY-T01` | A word with a fixed meaning in this module and the ones below it. |
 | `## Requirements`, row `PAY-012` | Something that must be true. The table is `ID`, `Requirement`, with a `When` column between them where rows hold under a condition. |
-| `## Must not`, row `PAY-N01` | Something that never happens, in any situation, written as a full sentence: "A card number is never stored". |
-| `## Why` | A reason for a row. It explains and does not bind. |
-| `## Scenarios`, row `PAY-S01` | A worked case: given, when, expected, and the rows it exercises. |
+| `## Must not`, row `PAY-N01` | Something that must never happen, written as a full sentence: "A card number is never stored". |
+| `## Why` | The reason for a rule. It is explanation only and adds no rules. |
+| `## Scenarios`, row `PAY-S01` | A concrete test case: a starting state, an action, the expected result, and the rows it tests. |
 | `## Open questions`, row `PAY-Q01` | Undecided. The agent does what `Until decided` says. |
 | `[CART-004]` | A reference, and a link, to that row. `[CART]` references a module. |
 | `status: draft` | Not in force. Nothing in it is built. |
 | `retired: [PAY-007]` | IDs of rows that were removed. They are never used again. |
-| `exhibits/` | Images, schemas and data. They bind only as far as the row that links to them says. |
+| `exhibits/` | Images, schemas and data. An exhibit is a rule only to the extent that the row linking to it says so. |
 
-Everything that binds is a table row, with at most 200 characters to a cell. You write the rows, with `?` for a new ID; `spec-spec fix` numbers them and writes the anchors and links.
+Every rule is a table row. A cell has at most 200 characters. Write `?` as the ID of a new row. `spec-spec fix` assigns the ID and generates the anchors and links.
 
 More: the [guide](GUIDE.md), a [worked example](examples/hop/README.md), and the [standard](spec/SPEC.md).
