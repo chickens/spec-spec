@@ -190,7 +190,7 @@ Run them from anywhere in your repository. The CLI finds `spec/` itself.
 
 | You write | It means |
 | --- | --- |
-| `SPEC.md` | The index. It says what the product is and lists the modules. It holds no requirements. |
+| `SPEC.md` | The index. It says what the product is and lists the modules under `Contents`, nested as the directories are. It holds no requirements. |
 | A Markdown file that the index lists | A module: one area of the product. |
 | `PAY` in `PAY-charged-once` | The module's key, a short word. Every ID in the module starts with it. |
 | The paragraph under the `#` title | The description: what the module is for. The agent uses it to make choices that the rows do not cover. |

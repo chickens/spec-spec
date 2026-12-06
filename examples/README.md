@@ -6,7 +6,7 @@ Hop is a fictional link shortener. Its spec takes about twenty minutes to read a
 
 ```text
 hop/
-├── SPEC.md                          the index: what Hop is, and the list of modules
+├── SPEC.md                          the index: what Hop is, and the contents
 ├── product.md            HOP        requirements for the whole product
 ├── links.md              LINKS      what a link is
 ├── redirect.md           REDIRECT   what visitors get
@@ -20,7 +20,7 @@ hop/
 └── .spec-config.json                the version of the standard that the spec follows
 ```
 
-The file names and the `manage/` subdirectory are a choice. A module is any file that the index, `SPEC.md`, lists, wherever it is.
+The file names and the `manage/` subdirectory are a choice. A module is any file that the index, `SPEC.md`, lists under `Contents`, wherever it is. The list is nested as the directories are, so `manage/api.md` is under an item named `manage/`.
 
 ## Where to find each feature
 

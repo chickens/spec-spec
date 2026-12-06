@@ -4,7 +4,7 @@ This is a one-page summary of the [Spec Spec](spec/SPEC.md), version 0.1. Read i
 
 ## The format
 
-A spec is a folder of Markdown files. `SPEC.md` at the top of the folder is the index: it says what the software is for and lists the modules in a table. It holds no requirements. Each module is one file, and covers one area of the software. All modules have the same form, and a Markdown file that the index does not list is not part of the spec. File names and subdirectories are free. By convention, other files that a module needs (images, schemas, data) go in `assets/`.
+A spec is a folder of Markdown files. `SPEC.md` at the top of the folder is the index: it says what the software is for and lists the modules under `## Contents`. It holds no requirements. Each module is one file, and covers one area of the software. All modules have the same form, and a Markdown file that the index does not list is not part of the spec. File names and subdirectories are free. By convention, other files that a module needs (images, schemas, data) go in `assets/`.
 
 A module is arranged by subject. This is a complete module, `payments.md`:
 
@@ -84,7 +84,7 @@ Your card was declined
 | Paths | Link only to files inside the spec folder. Never link to the code that implements the spec: the CLI fails it. To use files elsewhere in the repository, such as modules shared between specs, list their directory under `allow` in `.spec-config.json`. |
 | Config file | `.spec-config.json` at the top of the spec folder is optional. It is a JSON object with three members, all optional: `spec-spec`, the version of the standard that the spec follows, such as `"0.1"`; `allow`, a list of directories outside the spec folder that the spec can link to; and `max-cell-length`, which replaces the limit of 300 characters. Do not add or change it unless the person asks. |
 | Scope | Every module has a `## Scope` section, with a section `### Covers` and a section `### Leaves`, each usually a short list. |
-| Index | `SPEC.md` has a `#` title, a description of what the software is for, and one table headed `Module`, `About`, with a link to every module. It declares no IDs. Put requirements for the whole product in a module of their own, and reference them from the modules that rely on them. |
+| Index | `SPEC.md` has a `#` title, a description of what the software is for, and a section `## Contents` with a list. An item is a link to a module followed by a few words about it, such as `- [Payments](payments.md): taking payment`. A module in a subdirectory goes under an item that names the directory, such as `- orders/`, so the list is nested as the directories are. It declares no IDs. Put requirements for the whole product in a module of their own, and reference them from the modules that rely on them. |
 | Words | No `should`, `may`, `optional` or `recommended` in a requirement. Decide it, leave it out, or make it an open question. |
 | Not in a spec | Progress or status of the work, who builds it or how, and secrets. |
 
@@ -122,7 +122,7 @@ Write a new row with its ID and with references in brackets, then run `spec-spec
 ## Writing a spec with someone
 
 1. Ask what the software is for, and write the index: the title and the description. Put the terms that every module uses, and the requirements for the whole product, in a module of their own.
-2. Agree the areas, and make each a module: a file with a title and a description, a Scope, a row in the index, and a key for its IDs. Keys are short and say what the area is: `PAY`, not `MOD3`.
+2. Agree the areas, and make each a module: a file with a title and a description, a Scope, an item in the index's contents, and a key for its IDs. Keys are short and say what the area is: `PAY`, not `MOD3`.
 3. Take one module at a time, and one subject at a time within it. Give each subject a section. Write a row only for something the person has decided. Write anything undecided as an open question, and say what to do in the meantime.
 4. Write what must never happen as requirements too, next to the others on the same subject. Cover each edge case with a requirement that gives a concrete case and its result, in the same table as the requirements it is a case of.
 5. Ask what a builder is free to choose, and write it under `Leaves`.

@@ -93,16 +93,26 @@ A module is arranged by subject. Each `##` section covers one subject and holds 
 
 ## Scope and the index
 
-One section name is fixed. Every module has a section named `Scope`, which says what a builder does where the module is silent. The index lists the modules in one table, which renders as a page of links to them.
+One section name is fixed. Every module has a section named `Scope`, which says what a builder does where the module is silent. The index lists the modules in a section named `Contents`. The list is nested in the same way as the directories that hold the files, so it shows where each module is:
+
+```markdown
+## Contents
+
+- [Links](links.md): what a link is
+- [Management](manage.md): how members look after links
+- manage/
+  - [API](manage/api.md): the HTTP interface
+```
 
 | ID | Requirement |
 | --- | --- |
 | <a id="FORM-module-has-scope"></a>FORM-module-has-scope | Every module has a section named `Scope` |
 | <a id="FORM-scope-sections"></a>FORM-scope-sections | A section named `Scope` has one section headed `### Covers` and one headed `### Leaves`, and each holds text |
-| <a id="FORM-modules-table"></a>FORM-modules-table | The index has one table headed `Module`, `About`, whose rows each begin with a link to the file of a module, and no file is listed twice |
+| <a id="FORM-contents-list"></a>FORM-contents-list | The index has a section named `Contents` that holds a list, in which every item either begins with a link to the file of a module or is the name of a directory ending in `/`, and no file is listed twice |
+| <a id="FORM-contents-nesting"></a>FORM-contents-nesting | The item for a module is nested under the items that name the directories its file is in, in order, and under no other directory item, so a file at the top of the spec folder is under none |
 | <a id="FORM-index-form"></a>FORM-index-form | The index begins with a `#` title and a description of what the spec is for, as a module does |
 | <a id="FORM-index-no-ids"></a>FORM-index-no-ids | The index declares no ID: every row with an ID is in a module |
-| <a id="FORM-modules-lists-all"></a>FORM-modules-lists-all | Every Markdown file in the spec folder that declares an ID is listed in the index |
+| <a id="FORM-contents-lists-all"></a>FORM-contents-lists-all | Every Markdown file in the spec folder that declares an ID is listed in the contents of the index |
 
 ## Tables with IDs
 

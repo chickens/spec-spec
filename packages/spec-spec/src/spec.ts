@@ -5,7 +5,7 @@
  */
 
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, normalize, relative, resolve, sep } from "node:path";
 
 /** The text of a file, with Windows line endings read as plain ones. */
 const readText = (file: string): string => readFileSync(file, "utf8").replace(/\r\n/g, "\n");
@@ -24,7 +24,8 @@ const SHAPES: Record<string, Kind | undefined> = {
 };
 /** The two `###` sections of a Scope section: what the spec covers, and what it leaves to the builder. */
 const SCOPE_PARTS = ["Covers", "Leaves"];
-const MODULES_HEADINGS = "Module|About";
+/** The section of the index that lists the modules. */
+const CONTENTS = "Contents";
 
 /** The most characters in a cell of a table with IDs, unless the config file gives another number. */
 const CELL_LIMIT = 300;
@@ -41,7 +42,10 @@ const REFERENCE = new RegExp(`\\[(${ID_SOURCE})\\](?![(\\[])`, "g");
 const BARE_ID = new RegExp(`(?<![\\w#-])${ID_SOURCE}(?![\\w-])`, "g");
 const DEFINITION = /^\[([^\]]+)\]:\s*(\S+)\s*$/;
 const INLINE_LINK = /\]\(([^)\s]+)\)/g;
-const MODULE_LINK = /^\[[^\]]+\]\(([^)\s]+)\)$/;
+/** An item of the contents list: a link to the file of a module, or the name of a directory, such as `manage/`. */
+const CONTENTS_ITEM = /^(\s*)[-*+]\s+(.*)$/;
+const CONTENTS_LINK = /^\[[^\]]+\]\(([^)\s]+)\)/;
+const CONTENTS_DIRECTORY = /^`?((?:[^\s`/:]+\/)+)`?(?=:|\s|$)/;
 const URL = /^[a-z][a-z0-9+.-]*:/i;
 const SOFT_WORDS = /\b(should|may|optional|optionally|recommended)\b/i;
 
@@ -84,7 +88,7 @@ export interface Module {
   description: string;
   sections: string[];
   scope: { covers: string; leaves: string } | null;
-  /** The link targets in the first column of the Modules table. */
+  /** The files that the contents list of the index links to, in order. */
   listed: { target: string; line: number }[];
   rows: Row[];
   /** Every reference to an ID in the body, in order. */
@@ -205,7 +209,7 @@ function parseModule(file: string, root: string, limit: number, reports: Report[
   let section = "";
   let group: string | null = null;
   // The table being read: its headings, and what its rows are.
-  let table: { headings: string[]; kind: Kind | "modules" | "free" } | null = null;
+  let table: { headings: string[]; kind: Kind | "free" } | null = null;
   let rowsRead = 0;
   const inFence = fences();
   const declared = new Set<string>();
@@ -213,6 +217,8 @@ function parseModule(file: string, root: string, limit: number, reports: Report[
   // The part of Scope being read, Covers or Leaves, if any.
   let part: string | null = null;
   const tablesIn: Record<string, number> = {};
+  // The directory items of the contents list that the item being read is nested under.
+  const above: { indent: number; directory: string }[] = [];
 
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index]!;
@@ -258,7 +264,7 @@ function parseModule(file: string, root: string, limit: number, reports: Report[
       const cells = splitCells(line);
       if (!table) {
         const headings = cells.join("|");
-        const kind = SHAPES[headings] ?? (isIndex && headings === MODULES_HEADINGS ? "modules" : "free");
+        const kind = SHAPES[headings] ?? "free";
         table = { headings: cells, kind };
         rowsRead = 0;
         tablesIn[kind] = (tablesIn[kind] ?? 0) + 1;
@@ -271,12 +277,7 @@ function parseModule(file: string, root: string, limit: number, reports: Report[
         const headings = table.headings;
         if (cells.length !== headings.length) report(number, "FORM-cells-filled", "the row does not have as many cells as the table has headings");
         else if (cells.includes("")) report(number, "FORM-cells-filled", "the row has an empty cell");
-        const first = cells[0] ?? "";
-        if (table.kind === "modules") {
-          const listed = MODULE_LINK.exec(first);
-          if (listed) module.listed.push({ target: listed[1]!.split("#")[0]!, line: number });
-          else report(number, "FORM-modules-table", "the first cell of a row that lists a module is a link to its file, such as [Payments](payments.md)");
-        } else {
+        {
           const kind = table.kind;
           // The ID cell is the last in a table of terms, so that the term is read first, and the first elsewhere.
           const idAt = kind === "term" ? headings.length - 1 : 0;
@@ -306,6 +307,26 @@ function parseModule(file: string, root: string, limit: number, reports: Report[
     } else {
       table = null;
       const words = line.trim();
+      const item = isIndex && section === CONTENTS ? CONTENTS_ITEM.exec(line) : null;
+      if (item) {
+        // The items above this one that it is nested under are the directories it is in.
+        const indent = item[1]!.replace(/\t/g, "    ").length;
+        while (above.length > 0 && above[above.length - 1]!.indent >= indent) above.pop();
+        const link = CONTENTS_LINK.exec(item[2]!);
+        const directory = CONTENTS_DIRECTORY.exec(item[2]!);
+        if (link) {
+          const target = link[1]!.split("#")[0]!;
+          module.listed.push({ target, line: number });
+          const path = posix(normalize(target));
+          const inside = path.includes("/") ? path.slice(0, path.lastIndexOf("/") + 1) : "";
+          const under = above.map((entry) => entry.directory).join("");
+          if (inside !== under) {
+            report(number, "FORM-contents-nesting", inside ? `${target} is in ${inside}, so its item goes under an item for that directory` : `${target} is at the top of the spec folder, so its item is not under a directory`);
+          }
+          above.push({ indent, directory: "" });
+        } else if (directory) above.push({ indent, directory: directory[1]! });
+        else report(number, "FORM-contents-list", "an item of Contents begins with a link to the file of a module, such as [Payments](payments.md), or is the name of a directory, such as `manage/`");
+      }
       if (words && !section && module.title) module.description += (module.description ? " " : "") + words;
     }
 
@@ -325,7 +346,7 @@ function parseModule(file: string, root: string, limit: number, reports: Report[
     if (!scope.Covers?.length || !scope.Leaves?.length) report(1, "FORM-scope-sections", "Scope needs a section `### Covers` and a section `### Leaves`, each with text");
     else module.scope = { covers: scope.Covers.join("\n"), leaves: scope.Leaves.join("\n") };
   }
-  if (isIndex && tablesIn.modules !== 1) report(1, "FORM-modules-table", "the index needs one table headed `Module`, `About`, which lists the modules");
+  if (isIndex && !module.sections.includes(CONTENTS)) report(1, "FORM-contents-list", "the index needs a section named `Contents`, with a list of links to the modules");
   return module;
 }
 
@@ -441,7 +462,7 @@ export function loadSpec(root: string): Spec {
     }
     const file = resolve(root, path);
     if (byFile.has(file)) {
-      reports.push({ file: rootFile, line, rule: "FORM-modules-table", message: file === rootFile ? "the index lists itself as a module" : `the index lists ${target} twice` });
+      reports.push({ file: rootFile, line, rule: "FORM-contents-list", message: file === rootFile ? "the index lists itself as a module" : `the index lists ${target} twice` });
       continue;
     }
     // A path that leaves the spec folder, or leads to no file, is reported with the other paths.
@@ -454,7 +475,7 @@ export function loadSpec(root: string): Spec {
   for (const file of markdownFiles(root)) {
     if (byFile.has(file) || readText(file).startsWith(BUILT)) continue;
     if (parseModule(file, root, config.maxCellLength, []).rows.length > 0) {
-      reports.push({ file: rootFile, line: 1, rule: "FORM-modules-lists-all", message: `${posix(relative(root, file))} has rows with IDs, and the index does not list it` });
+      reports.push({ file: rootFile, line: 1, rule: "FORM-contents-lists-all", message: `${posix(relative(root, file))} has rows with IDs, and the index does not list it` });
     }
   }
 

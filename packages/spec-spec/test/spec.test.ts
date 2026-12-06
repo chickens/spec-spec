@@ -15,13 +15,12 @@ const INDEX = `# Shop
 
 Sells things.
 
-## Modules
+## Contents
 
-| Module | About |
-| --- | --- |
-| [Prices](shop.md) | How prices are shown |
-| [Payments](pay.md) | Taking payment |
-| [Shipping](orders/ship.md) | Sending orders |
+- [Prices](shop.md): how prices are shown
+- [Payments](pay.md): taking payment
+- orders/
+  - [Shipping](orders/ship.md): sending orders
 `;
 
 const SHOP = `# Prices
@@ -146,7 +145,7 @@ for (const spec of ["spec", "examples/hop"]) {
 test("the sample module in the standard conforms", () => {
   const format = readFileSync(join(REPOSITORY, "spec/format.md"), "utf8");
   const sample = /^````markdown\n([\s\S]*?)^````$/m.exec(format)![1]!;
-  const index = INDEX.replace("| [Payments](pay.md) | Taking payment |\n| [Shipping](orders/ship.md) | Sending orders |", "| [Payments](payments.md) | Taking payment |\n| [Cart](cart.md) | The cart |");
+  const index = INDEX.replace("- [Payments](pay.md): taking payment\n- orders/\n  - [Shipping](orders/ship.md): sending orders", "- [Payments](payments.md): taking payment\n- [Cart](cart.md): the cart");
   const shop = SHOP.replaceAll("SHOP-prices-with-tax", "SHOP-no-card-data");
   const cart = SHIP.replaceAll("SHIP-sent-within-day", "CART-order-total");
   assert.deepEqual(loadSpec(write({ "SPEC.md": index, "shop.md": shop, "payments.md": sample, "cart.md": cart })).reports, []);
@@ -166,7 +165,7 @@ test("a spec with Windows line endings is read the same", () => {
   assert.equal(spec.modules.length, 3);
 });
 
-test("the small spec conforms and is read in full, with the modules in the order of the Modules table", () => {
+test("the small spec conforms and is read in full, with the modules in the order of the contents list", () => {
   const spec = loadSpec(write(FILES));
   assert.deepEqual(spec.reports, []);
   assert.deepEqual(spec.modules.map((module) => `${module.key} ${module.path}`), ["SHOP shop.md", "PAY pay.md", "SHIP orders/ship.md"]);
@@ -194,14 +193,14 @@ test("the root is found from a directory inside it, and from the directory that 
   assert.throws(() => findRoot(tmpdir()), SpecError);
 });
 
-test("a Markdown file that the Modules table does not list is not a module", () => {
+test("a Markdown file that the contents list does not link to is not a module", () => {
   const spec = loadSpec(write({ ...FILES, "README.md": "# Notes\n\nSee PAY-charged-once.\n", "assets/notes.md": "Notes.\n" }));
   assert.deepEqual(spec.reports, []);
   assert.equal(spec.modules.length, 3);
 });
 
 test("the key of a module is read from its IDs", () => {
-  const spec = loadSpec(write({ ...FILES, "notes.md": "# Notes\n\nNothing is decided yet.\n\n## Scope\n\n### Covers\n\n- Notes\n\n### Leaves\n\n- Nothing\n", "SPEC.md": INDEX.replace("| [Shipping]", "| [Notes](notes.md) | Notes |\n| [Shipping]") }));
+  const spec = loadSpec(write({ ...FILES, "notes.md": "# Notes\n\nNothing is decided yet.\n\n## Scope\n\n### Covers\n\n- Notes\n\n### Leaves\n\n- Nothing\n", "SPEC.md": INDEX.replace("- orders/", "- [Notes](notes.md): notes\n- orders/") }));
   assert.deepEqual(spec.reports, []);
   assert.deepEqual(spec.modules.map((module) => module.key), ["SHOP", "PAY", "", "SHIP"]);
   assert.match(show(spec, "notes.md"), /^Notes {2}\(notes\.md\)\n\nNothing is decided yet\./);
@@ -265,13 +264,16 @@ const CASES: Case[] = [
   ["a Scope with nothing under Leaves", "FORM-scope-sections", "shop.md", (t) => t.replace("- Colours\n\n", "")],
   ["a Scope with two Covers sections", "FORM-scope-sections", "shop.md", (t) => t.replace("- Colours\n", "- Colours\n\n### Covers\n\n- Sizes\n")],
   ["a Scope written as one list", "FORM-scope-sections", "shop.md", (t) => t.replace("### Covers\n\n- Prices\n\n### Leaves\n\n- Colours\n", "- Covers: prices\n- Leaves: colours\n")],
-  ["a module that Modules does not list", "FORM-modules-lists-all", "SPEC.md", (t) => t.replace("| [Shipping](orders/ship.md) | Sending orders |\n", "")],
-  ["a Modules row for a file that is listed already", "FORM-modules-table", "SPEC.md", (t) => t.replace("| [Shipping]", "| [Payments again](pay.md) | Again |\n| [Shipping]")],
-  ["a Modules row for the index itself", "FORM-modules-table", "SPEC.md", (t) => t.replace("| [Shipping]", "| [Shop](SPEC.md) | The index |\n| [Shipping]")],
-  ["an index without a table of modules", "FORM-modules-table", "SPEC.md", (t) => t.replace("| Module | About |", "| File | About |")],
+  ["a file with rows that the contents list does not link to", "FORM-contents-lists-all", "SPEC.md", (t) => t.replace("  - [Shipping](orders/ship.md): sending orders\n", "")],
+  ["a contents item for a file that is listed already", "FORM-contents-list", "SPEC.md", (t) => t.replace("- orders/", "- [Payments again](pay.md): again\n- orders/")],
+  ["a contents item for the index itself", "FORM-contents-list", "SPEC.md", (t) => t.replace("- orders/", "- [Shop](SPEC.md): the index\n- orders/")],
+  ["an index without a Contents section", "FORM-contents-list", "SPEC.md", (t) => t.replace("## Contents", "## Modules")],
+  ["a module in a directory that is listed at the top level", "FORM-contents-nesting", "SPEC.md", (t) => t.replace("- orders/\n  - [Shipping]", "- [Shipping]")],
+  ["a module that is listed under a directory it is not in", "FORM-contents-nesting", "SPEC.md", (t) => t.replace("- [Payments]", "- billing/\n  - [Payments]")],
+  ["a module at the top of the folder that is listed under a directory", "FORM-contents-nesting", "SPEC.md", (t) => t.replace("- orders/", "- orders/\n  - [Payments again](pay.md): again").replace("- [Payments](pay.md): taking payment\n", "")],
   ["an index that declares an ID", "FORM-index-no-ids", "SPEC.md", (t) => t + "\n| ID | Requirement |\n| --- | --- |\n| <a id=\"TOP-fast\"></a>TOP-fast | The shop is fast |\n"],
-  ["a Modules row that links to no file", "FORM-file-links", "SPEC.md", (t) => t.replace("| [Shipping]", "| [Notes](notes.md) | Notes |\n| [Shipping]")],
-  ["a Modules row that does not begin with a link", "FORM-modules-table", "SPEC.md", (t) => t.replace("| [Payments](pay.md) |", "| Payments |")],
+  ["a contents item that links to no file", "FORM-file-links", "SPEC.md", (t) => t.replace("- orders/", "- [Notes](notes.md): notes\n- orders/")],
+  ["a contents item that is neither a link nor a directory", "FORM-contents-list", "SPEC.md", (t) => t.replace("- [Payments](pay.md): taking payment", "- Payments: taking payment")],
   ["a table with an ID column and headings of its own", "FORM-id-tables", "orders/ship.md", (t) => t.replace(TABLE, "| ID | Rule |\n| --- | --- |")],
   ["an ID declared outside a table", "FORM-id-tables", "orders/ship.md", (t) => t.replace("## Sending\n", '## Sending\n\n<a id="SHIP-loose-anchor"></a>Orders go by post.\n')],
   ["a requirement with nothing under Requirement", "FORM-cells-filled", "orders/ship.md", (t) => t.replace("| A paid order is sent within a day |", "| |")],
@@ -345,7 +347,7 @@ test("a module outside the spec folder is read only when allow lists a directory
   assert.ok(refused.reports.some((report) => report.rule === "FORM-path-allowed"));
   assert.equal(refused.modules.length, 3);
 
-  const listing = INDEX.replace("| [Shipping]", "| [Rate limiting](../shared/limit.md) | Limits |\n| [Shipping]");
+  const listing = INDEX.replace("- orders/", "- ../shared/\n  - [Rate limiting](../shared/limit.md): limits\n- orders/");
   const root = write({ ...files(listing), "spec/.spec-config.json": '{"allow": ["../shared"]}' });
   const spec = loadSpec(join(root, "spec"));
   assert.deepEqual(spec.reports, []);

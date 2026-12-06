@@ -16,11 +16,11 @@ The standard is at version 0.1 and the CLI is at [0.1.0](https://github.com/chic
 
 ## What a spec looks like
 
-A spec is a folder of Markdown files. `SPEC.md` is the index: it says what the product is and lists the modules. Each module is one file, and covers one area of the product. All modules have the same form. You choose the file names and the subdirectories.
+A spec is a folder of Markdown files. `SPEC.md` is the index: it says what the product is and lists the modules under `Contents`, nested as the directories are. Each module is one file, and covers one area of the product. All modules have the same form. You choose the file names and the subdirectories.
 
 ```text
 spec/
-├── SPEC.md          the index: what the product is, and a list of the modules
+├── SPEC.md          the index: what the product is, and the contents
 ├── shop.md          a module with requirements for the whole shop
 ├── cart.md          the cart module
 ├── payments.md      the payments module
