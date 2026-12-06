@@ -4,9 +4,9 @@
 
 - **Plain Markdown in git.** There is no new language and no platform. You review a spec change in a pull request.
 - **Modular.** A spec is a tree of modules, one per area of the product. Each module declares the modules it depends on. Several modules can use the same one, and you can copy a module's directory into another project.
-- **Every rule has an ID.** Each rule is one table row, such as `PAY-001`. Tests and commits cite the ID. The ID never changes.
+- **Every requirement has an ID.** Each requirement is one table row, such as `PAY-001`. Tests and commits cite the ID. The ID never changes.
 - **Checked references.** `[CART-004]` links to that row. The CLI reports an error if the row does not exist.
-- **Rules for gaps.** Each spec lists what it covers and what it leaves to the builder. When the spec does not answer a question, the agent knows whether to ask or to decide.
+- **Defined handling of gaps.** Each spec lists what it covers and what it leaves to the builder. When the spec does not answer a question, the agent knows whether to ask or to decide.
 
 The format does not say how the software gets built. The models, tools and people that build it (the "software factory") can change without changing the spec.
 
@@ -14,11 +14,11 @@ The standard is at version 0.1 and the CLI is at [0.1.0](https://github.com/chic
 
 ## What a spec looks like
 
-A spec is a directory tree. Each directory that contains a `SPEC.md` is a module. A module covers one area of the product. The rules of a module also apply to every module below it.
+A spec is a directory tree. Each directory that contains a `SPEC.md` is a module. A module covers one area of the product. The requirements of a module also apply to every module below it.
 
 ```text
 spec/
-├── SPEC.md               the root module: rules for the whole product
+├── SPEC.md               the root module: requirements for the whole product
 ├── cart/
 │   └── SPEC.md           the cart module
 └── payments/
@@ -89,7 +89,7 @@ Takes payment for an order. A wrong charge costs more than a slow one, so correc
 | Requirements | Things that must be true. A `When` column gives the condition, if there is one. |
 | Must not | Things that must never happen. |
 | Scenarios | Concrete test cases: a starting state, an action and the expected result. |
-| Why | The reason for a rule. This section is explanation only. It adds no rules. |
+| Why | The reason for a requirement. This section is explanation only. It adds no requirements. |
 | Open questions | Decisions the authors have not made yet. Each one says what the builder does in the meantime. |
 
 You do not write the `<a id>` anchors or the link definitions at the end of the file by hand. Write `?` as the ID of a new row and write references as `[CART-004]`. Then run `spec-spec fix`. It assigns the ID and generates the anchors and link definitions.
@@ -114,15 +114,15 @@ For Windows, or to install the npm package, see [Release files](#release-files).
 spec-spec check          # validate the spec
 spec-spec fix            # assign IDs to new rows, generate anchors and links, then validate
 spec-spec outline        # print the module tree and the open questions
-spec-spec show PAY       # print every rule that applies to one module
+spec-spec show PAY       # print every requirement that applies to one module
 spec-spec closure PAY    # list the files needed to work on one module
-spec-spec coverage src   # list the rule IDs that the code and tests cite, and the ones they do not
+spec-spec coverage src   # list the IDs that the code and tests cite, and the ones they do not
 spec-spec diff main      # list the rows that changed since a git revision
 spec-spec compile out    # write the whole spec as one Markdown file, plus its exhibits
 spec-spec export         # print the whole spec as JSON
 ```
 
-Each error message includes the ID of the rule in the standard that the spec breaks, such as `FORM-062`.
+Each error message includes the ID of the requirement in the standard that the spec breaks, such as `FORM-062`.
 
 ## In this repository
 

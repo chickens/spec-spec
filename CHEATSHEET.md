@@ -58,7 +58,7 @@ have to answer before it could be built. Say what each module's Scope would
 decide, and what it would leave.
 ```
 
-When the sketch is right: `Add it to the spec as draft modules.` A draft module adds no rules and is not built.
+When the sketch is right: `Add it to the spec as draft modules.` A draft module adds no requirements and is not built.
 
 ### Code you already have
 
@@ -122,7 +122,7 @@ Change nothing.
 Review the changes to spec/ on <branch>. Follow "Changing a spec" in the guide.
 Start from `spec-spec diff <main>`, which lists them by ID.
 Go row by row: added, removed, reworded. Point out small edits that change the
-rules: a status, a Scope row, a reworded row that kept its ID, an open question
+requirements: a status, a Scope row, a reworded row that kept its ID, an open question
 that became a requirement. For each, say which modules
 are below it and which rows reference it. Run `spec-spec check`.
 ```
@@ -177,9 +177,9 @@ The root module names the version the spec follows. Nothing changes until you up
 spec-spec check          # validate the spec
 spec-spec fix            # assign IDs to new rows, generate anchors and links, then validate
 spec-spec outline        # print the module tree and the open questions
-spec-spec show PAY       # print every rule that applies to one module
+spec-spec show PAY       # print every requirement that applies to one module
 spec-spec closure PAY    # list the files needed to work on one module
-spec-spec coverage src   # list the rule IDs that the code and tests cite, and the ones they do not
+spec-spec coverage src   # list the IDs that the code and tests cite, and the ones they do not
 spec-spec diff main      # list the rows that changed since a git revision
 spec-spec compile out    # write the whole spec as one Markdown file, plus its exhibits
 spec-spec export         # print the whole spec as JSON
@@ -191,7 +191,7 @@ Run them from anywhere in your repository. The CLI finds `spec/` itself.
 
 | You write | It means |
 | --- | --- |
-| A directory with a `SPEC.md` | A module: one area of the product. The rules of the modules above it also apply to it. |
+| A directory with a `SPEC.md` | A module: one area of the product. The requirements of the modules above it also apply to it. |
 | `key: PAY` | The module's key, a short word. Every ID in the module starts with it. |
 | `references: [SHOP, CART]` | The other modules this file references, like imports at the top of a source file. |
 | The paragraph under the `#` title | The intent. The agent uses it to make choices that the rows do not cover. |
@@ -199,14 +199,14 @@ Run them from anywhere in your repository. The CLI finds `spec/` itself.
 | `## Terms`, row `PAY-T01` | A word with a fixed meaning in this module and the ones below it. |
 | `## Requirements`, row `PAY-012` | Something that must be true. The table is `ID`, `Requirement`, with a `When` column between them where rows hold under a condition. |
 | `## Must not`, row `PAY-N01` | Something that must never happen, written as a full sentence: "A card number is never stored". |
-| `## Why` | The reason for a rule. It is explanation only and adds no rules. |
+| `## Why` | The reason for a requirement. It is explanation only and adds no requirements. |
 | `## Scenarios`, row `PAY-S01` | A concrete test case: a starting state, an action, the expected result, and the rows it tests. |
 | `## Open questions`, row `PAY-Q01` | Undecided. The agent does what `Until decided` says. |
 | `[CART-004]` | A reference, and a link, to that row. `[CART]` references a module. |
 | `status: draft` | Not in force. Nothing in it is built. |
 | `retired: [PAY-007]` | IDs of rows that were removed. They are never used again. |
-| `exhibits/` | Images, schemas and data. An exhibit is a rule only to the extent that the row linking to it says so. |
+| `exhibits/` | Images, schemas and data. An exhibit must be met only to the extent that the row linking to it says so. |
 
-Every rule is a table row. A cell has at most 200 characters. Write `?` as the ID of a new row. `spec-spec fix` assigns the ID and generates the anchors and links.
+Every requirement, must-not and scenario is a table row. A cell has at most 200 characters. Write `?` as the ID of a new row. `spec-spec fix` assigns the ID and generates the anchors and links.
 
 More: the [guide](GUIDE.md), a [worked example](examples/hop/README.md), and the [standard](spec/SPEC.md).
