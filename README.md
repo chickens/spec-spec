@@ -3,7 +3,7 @@
 **Specs that read like code.** Spec Spec is a format for writing software specifications that AI agents build from. It comes with a CLI that checks them.
 
 - **Plain Markdown in git.** There is no new language and no platform. You review a spec change in a pull request.
-- **Modules.** A spec is a tree of modules, one per area of the product. Each module declares the modules it depends on. Several modules can use the same one, and you can copy a module's directory into another project.
+- **Modular.** A spec is a tree of modules, one per area of the product. Each module declares the modules it depends on. Several modules can use the same one, and you can copy a module's directory into another project.
 - **Every rule has an ID.** Each rule is one table row, such as `PAY-001`. Tests and commits cite the ID. The ID never changes.
 - **Checked references.** `[CART-004]` links to that row. The CLI reports an error if the row does not exist.
 - **Rules for gaps.** Each spec lists what it covers and what it leaves to the builder. When the spec does not answer a question, the agent knows whether to ask or to decide.
