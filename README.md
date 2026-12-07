@@ -1,6 +1,6 @@
 # Spec Spec
 
-![The Spec Spec logo: two bars between square brackets](assets/logo.svg)
+![The Spec Spec logo: a row and a tick between square brackets](assets/logo.svg)
 
 **A way to write, extract and manage software specs in Markdown, through a small set of reusable Markdown components.**
 
