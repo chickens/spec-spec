@@ -67,10 +67,4 @@ One list of operations keeps the API and the dashboard able to do the same thing
 [LINKS-expires-at-field]: links.md#LINKS-expires-at-field
 [LINKS-generated-slug]: links.md#LINKS-generated-slug
 [LINKS-owner-field]: links.md#LINKS-owner-field
-[MANAGE-both-interfaces]: #MANAGE-both-interfaces
-[MANAGE-change-records]: #MANAGE-change-records
-[MANAGE-create-link]: #MANAGE-create-link
-[MANAGE-disable-enable]: #MANAGE-disable-enable
-[MANAGE-no-other-changes]: #MANAGE-no-other-changes
-[MANAGE-set-expiry]: #MANAGE-set-expiry
 [STATS-visits-per-day]: stats.md#STATS-visits-per-day

@@ -13,7 +13,7 @@ The Markdown is free: any headings, at any levels, in any order, with any text, 
 | Requirements | A table headed `ID`, `Requirement` | What must be true of the software, one sentence a row |
 | Terms | A table headed `Term`, `Meaning`, `ID` | Words with a fixed meaning |
 | Open questions | A table headed `ID`, `Question`, `Until decided` | Decisions the authors have not made, and what to do in the meantime |
-| References | An ID in square brackets, such as `[CART-order-total]`, with a link definition at the end of the file. A heading named `References` holds a list of them that a reader can see | A link to a row, in the same module or another |
+| References | An ID in square brackets, such as `[CART-order-total]`. For a row of another module, a link definition at the end of the file. A heading named `References` holds a list of them that a reader can see | A reference to a row, in the same module or another |
 | Scope | A heading named `Scope`, with headings named `Covers` and `Leaves` one level below it | What to do where the spec says nothing |
 | Contents | A heading named `Contents`, in `SPEC.md` only | The list of modules |
 | Specification info | A heading named `Specification info`, in `SPEC.md` only | The version of the standard, and two limits |
@@ -86,7 +86,6 @@ A double charge has to be found and refunded by hand. This is the reason for [PA
 - [Cart](cart.md): [CART-order-total]
 
 [CART-order-total]: cart.md#CART-order-total
-[PAY-charged-once]: #PAY-charged-once
 [SHOP-no-card-data]: shop.md#SHOP-no-card-data
 ````
 
@@ -107,7 +106,7 @@ You do not write the `<a id>` anchors, the list under `References` or the link d
 | IDs | A key, a hyphen, then a name of one to five lower-case words joined by hyphens: `PAY-charged-once`. The name says what the row is about. Never change an ID, and never give the ID of a removed row to a new row. |
 | Key | The key is 2 to 12 capitals and digits. Every ID in a file has the same key, and no two files share one. Use a word where one fits: `PAYMENTS`, not `PMT`. |
 | References | Write an ID in square brackets: `[CART-order-total]`. Never write an ID bare, except inside code. To point at a whole module, write an ordinary link: `[Cart](cart.md)`. |
-| Link definitions | They work like imports. A file can reference a row of another module only if it has a link definition for that row, which gives the relative path of the file that declares it: `[CART-order-total]: cart.md#CART-order-total`. `spec-spec format` writes them. |
+| Link definitions | They work like imports. A file can reference a row of another module only if it has a link definition for that row, which gives the relative path of the file that declares it: `[CART-order-total]: cart.md#CART-order-total`. A reference to a row of the same file has no link definition. `spec-spec format` writes them. |
 | References section | A renderer does not show link definitions. To show a reader what a file uses, end it with a heading named `References` and leave the section empty. `spec-spec format` fills it with a list: for each other module, a link to it and the rows used from it. The section is not required. Do not name another section `References`. |
 | Scope | A heading named `Scope`, at any level, with a heading named `Covers` and one named `Leaves` one level below it, each with text, usually a short list. It applies to the section it is in. Directly under the title, it applies to the whole module. It is not required, but give each module one: without it, every gap is yours to decide and record. A Scope runs to the next heading at its own level or above, so put a heading before a table with IDs that follows it. |
 | Index | `SPEC.md` has a section named `Contents`: a list of links to the modules, nested as you like. Begin the index with a title and a paragraph that says what the software is for. It declares no IDs. Put requirements for the whole product in a module of their own, and reference them from the modules that rely on them. |

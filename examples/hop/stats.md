@@ -65,6 +65,3 @@ Counts that include crawlers say nothing about whether a link is working for the
 [HOP-link]: product.md#HOP-link
 [HOP-no-visitor-data]: product.md#HOP-no-visitor-data
 [REDIRECT-active-302]: redirect.md#REDIRECT-active-302
-[STATS-day]: #STATS-day
-[STATS-no-bots]: #STATS-no-bots
-[STATS-visit-definition]: #STATS-visit-definition

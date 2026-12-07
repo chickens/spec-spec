@@ -61,10 +61,9 @@ A double charge has to be found and refunded by hand. This is the reason for [PA
 - [Cart](cart.md): [CART-order-total]
 
 [CART-order-total]: cart.md#CART-order-total
-[PAY-charged-once]: #PAY-charged-once
 ```
 
-An ID in square brackets is a link to that row, in the same file or another. The link definitions at the end of a file work like imports: they list each row the file uses, and the file that declares it. A renderer does not show them, so a file can also have a heading named `References`, with a list that a reader can see and click: each other module the file uses, and the rows used from it. The CLI writes the list and the link definitions for you, and reports a reference to a row that does not exist.
+An ID in square brackets is a reference to that row, in the same file or another. A reference to a row of another module is a link, and has a link definition at the end of the file. The link definitions work like imports: they list each row the file uses from another module, and the file that declares it. A reference to a row of the same file needs none. A renderer does not show them, so a file can also have a heading named `References`, with a list that a reader can see and click: each other module the file uses, and the rows used from it. The CLI writes the list and the link definitions for you, and reports a reference to a row that does not exist.
 
 ### Scope
 

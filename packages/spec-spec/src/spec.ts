@@ -584,13 +584,15 @@ export function loadSpec(root: string, unsaved: ReadonlyMap<string, string> = ne
       }
       if (used.has(label)) continue;
       used.add(label);
+      // A row of the file itself needs no link definition: only a row of another module is imported.
+      if (owner === module) continue;
       const definition = module.definitions.get(label);
-      const rule = owner === module ? "FORM-local-link-definition" : "FORM-link-definitions";
-      if (!definition) report(line, rule, `[${label}] has no link definition: add \`[${label}]: ${target}\`, or run spec-spec format`);
-      else if (definition.target !== target) report(definition.line, rule, `the link definition for [${label}] is ${definition.target}, not ${target}`);
+      if (!definition) report(line, "FORM-link-definitions", `[${label}] has no link definition: add \`[${label}]: ${target}\`, or run spec-spec format`);
+      else if (definition.target !== target) report(definition.line, "FORM-link-definitions", `the link definition for [${label}] is ${definition.target}, not ${target}`);
     }
     for (const [label, definition] of module.definitions) {
-      if (!used.has(label)) report(definition.line, "FORM-no-unused-definitions", `the link definition for [${label}] is not used`);
+      if (module.rows.some((row) => row.id === label)) report(definition.line, "FORM-no-local-definitions", `the link definition for [${label}] is not needed, because this file declares ${label}: remove it, or run spec-spec format`);
+      else if (!used.has(label)) report(definition.line, "FORM-no-unused-definitions", `the link definition for [${label}] is not used`);
     }
     if (module.references) {
       const needed = importsOf(spec, module);
@@ -627,11 +629,7 @@ export function formatModule(spec: Spec, module: Module): string {
   });
   while (output.length > 0 && output[output.length - 1]!.trim() === "") output.pop();
 
-  const labels = [...new Set(referencesOf(module).map((use) => use.label))].sort((a, b) => a.localeCompare(b));
-  const definitions = labels.flatMap((label) => {
-    const target = targetOf(spec, module, label);
-    return target === null ? [] : [`[${label}]: ${target}`];
-  });
+  const definitions = importsOf(spec, module).map((label) => `[${label}]: ${targetOf(spec, module, label)}`);
   return [...output, ...(definitions.length > 0 ? ["", ...definitions] : []), ""].join("\n");
 }
 
@@ -766,7 +764,8 @@ export function buildSpec(spec: Spec, out: string): string[] {
       copies.set(from, join(target, place(from)));
       return place(from) + (fragment === undefined ? "" : `#${fragment}`);
     };
-    for (const label of module.definitions.keys()) labels.set(label, `#${label}`);
+    // In the built file every row is in the same file, so each reference gets a link definition that leads to the anchor of its row.
+    for (const { label } of referencesOf(module)) if (targetOf(spec, module, label) !== null) labels.set(label, `#${label}`);
 
     const lines = module.lines;
     const text: string[] = [];

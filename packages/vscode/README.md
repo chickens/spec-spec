@@ -19,7 +19,7 @@ Editor support for specs written in the [Spec Spec](https://github.com/chickens/
 | Go to a row | The command **Spec Spec: Go to a row** lists every row of the spec. Type an ID or some words of a row to find it. **Go to Symbol in Workspace** finds rows too |
 | Status bar | The number of rows, open questions and problems in the spec of the file you are in. Select it to go to a row |
 | Faint anchors | The anchor of each ID, `<a id="..."></a>`, is shown faintly in the editor, so that a row reads as its ID and its text |
-| Preview | In the Markdown preview, an ID in its row is kept on one line, and a reference to a row is shown as a label. Point at the label to see the row, and select it to go there |
+| Preview | In the Markdown preview, an ID in its row is kept on one line, and a reference to a row is shown as a label. Point at the label to see the row, and select it to go there. A reference to a row of the same file has no link definition, and the preview makes it a link to the row |
 | Formatting | The command **Spec Spec: Format the spec** writes the anchors, the lists under `References` and the link definitions of every file of the spec and saves them, as `spec-spec format` does. **Format Document** does it for one file |
 | Quick fix | A problem that formatting puts right, such as a missing link definition, offers the format command as its fix |
 

@@ -142,15 +142,6 @@ The rows here add to what the contract says about single operations.
 - [Rate limiting](../rate-limit.md): [LIMIT-client], [LIMIT-limit], [LIMIT-refuse-at-limit], [LIMIT-window]
 - [Management](../manage.md): [MANAGE-create-link], [MANAGE-disable-enable], [MANAGE-find-links], [MANAGE-owner-or-admin-changes], [MANAGE-see-link], [MANAGE-set-expiry], [MANAGE-sign-in]
 
-[API-breaking-changes]: #API-breaking-changes
-[API-client]: #API-client
-[API-contract]: #API-contract
-[API-create-answers-201]: #API-create-answers-201
-[API-invalid-target]: #API-invalid-target
-[API-nothing-outside-contract]: #API-nothing-outside-contract
-[API-problem]: #API-problem
-[API-refused-creates-nothing]: #API-refused-creates-nothing
-[API-slug-taken]: #API-slug-taken
 [HOP-member]: ../product.md#HOP-member
 [HOP-reverse-proxy]: ../product.md#HOP-reverse-proxy
 [LIMIT-client]: ../rate-limit.md#LIMIT-client

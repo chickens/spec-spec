@@ -63,8 +63,6 @@ Members open the dashboard only a few times a month, so nobody can be expected t
 - [Analytics](../stats.md): [STATS-visits-per-day]
 - [Management](../manage.md): [MANAGE-create-link], [MANAGE-disable-enable], [MANAGE-find-links], [MANAGE-no-other-changes], [MANAGE-see-link], [MANAGE-set-expiry]
 
-[DASHBOARD-create-form-fields]: #DASHBOARD-create-form-fields
-[DASHBOARD-first-link-in-one-minute]: #DASHBOARD-first-link-in-one-minute
 [HOP-human-judged-rows]: ../product.md#HOP-human-judged-rows
 [HOP-member]: ../product.md#HOP-member
 [HOP-short-url]: ../product.md#HOP-short-url

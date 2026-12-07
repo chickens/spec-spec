@@ -204,25 +204,29 @@ Code, tests and commits cite a row by its ID. If an ID changed, or was given to 
 
 ## References and link definitions
 
-In a module, a reference is the ID of a row in square brackets, such as `[LINKS-owner-field]`. At the end of the file, a link definition gives the file that declares the ID:
+In a module, a reference is the ID of a row in square brackets, such as `[LINKS-owner-field]`. For a row of another module, a link definition at the end of the file gives the file that declares the ID:
 
 ```markdown
 [LINKS-owner-field]: ../links.md#LINKS-owner-field
 [LIMIT-limit]: ../rate-limit.md#LIMIT-limit
 ```
 
-The link definitions work like imports in source code. A file can use a row of another module only if it has a link definition for that row, so the end of a file shows every row it relies on and where each one is declared. A Markdown renderer also makes each reference a link. To point at a whole module, use an ordinary link, such as `[Rate limiting](../rate-limit.md)`.
+The link definitions work like imports in source code. A file can use a row of another module only if it has a link definition for that row, so the end of a file shows every row of another module that it relies on, and where each one is declared. A Markdown renderer also makes each of these references a link.
+
+A reference to a row of the same file has no link definition. The row is in the file that the reader has open, and a renderer shows the reference as the ID in square brackets.
+
+To point at a whole module, use an ordinary link, such as `[Rate limiting](../rate-limit.md)`.
 
 | ID | Requirement |
 | --- | --- |
 | <a id="FORM-reference-form"></a>FORM-reference-form | A reference is an ID in square brackets, such as `[LINKS-owner-field]`, anywhere in a module outside code |
 | <a id="FORM-reference-exists"></a>FORM-reference-exists | A reference names a row that a module of the spec declares |
-| <a id="FORM-link-definitions"></a>FORM-link-definitions | A file has one link definition for each ID that the file references: the relative path to the file that declares the ID, then `#` and the ID: `[LINKS-slug-length]: ../links.md#LINKS-slug-length` |
-| <a id="FORM-local-link-definition"></a>FORM-local-link-definition | The link definition for an ID that the same file declares gives `#` and the ID alone: `[API-slug-taken]: #API-slug-taken` |
+| <a id="FORM-link-definitions"></a>FORM-link-definitions | A file has one link definition for each ID of another module that the file references: the relative path to the file that declares the ID, then `#` and the ID: `[LINKS-slug-length]: ../links.md#LINKS-slug-length` |
+| <a id="FORM-no-local-definitions"></a>FORM-no-local-definitions | A file has no link definition for an ID that the file itself declares |
 | <a id="FORM-no-bare-ids"></a>FORM-no-bare-ids | An ID is never written outside square brackets, code and the row that declares it |
 | <a id="FORM-no-unused-definitions"></a>FORM-no-unused-definitions | A file has no link definition for an ID that the file does not reference |
 
-A reader sees at the end of a file what it relies on, as with the imports in source code, and a checker can follow every reference without searching. This is the reason for [FORM-link-definitions] and [FORM-no-unused-definitions].
+A reader sees at the end of a file what it relies on from other modules, as with the imports in source code, and a checker can follow every reference without searching. This is the reason for [FORM-link-definitions], [FORM-no-local-definitions] and [FORM-no-unused-definitions].
 
 A renderer does not show link definitions. A file can show the same information to a reader in a section named `References`, usually at its end: a list with an item for each other module that the file uses, which links to the module and references the rows used. The section is not required, and a formatter writes its list.
 
@@ -308,19 +312,5 @@ Your card was declined
 - [Cart](cart.md): [CART-order-total]
 
 [CART-order-total]: cart.md#CART-order-total
-[PAY-charged-once]: #PAY-charged-once
 [SHOP-no-card-data]: shop.md#SHOP-no-card-data
 ````
-
-[FORM-cell-length]: #FORM-cell-length
-[FORM-id-anchor]: #FORM-id-anchor
-[FORM-ids-never-change]: #FORM-ids-never-change
-[FORM-link-definitions]: #FORM-link-definitions
-[FORM-module-files]: #FORM-module-files
-[FORM-module-key]: #FORM-module-key
-[FORM-no-soft-words]: #FORM-no-soft-words
-[FORM-no-unused-definitions]: #FORM-no-unused-definitions
-[FORM-path-allowed]: #FORM-path-allowed
-[FORM-rows-stand-alone]: #FORM-rows-stand-alone
-[FORM-setting-allow]: #FORM-setting-allow
-[FORM-setting-cell-length]: #FORM-setting-cell-length

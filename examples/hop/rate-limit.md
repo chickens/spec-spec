@@ -84,19 +84,3 @@ RateLimit-Reset: 42
 | <a id="LIMIT-fail-open"></a>LIMIT-fail-open | When the limiter ([LIMIT-limiter]) itself fails, requests are let through and the failure is logged |
 
 When the limiter fails, letting requests through does less harm than refusing them all. This is the reason for [LIMIT-fail-open].
-
-[LIMIT-client]: #LIMIT-client
-[LIMIT-counts-per-client]: #LIMIT-counts-per-client
-[LIMIT-fail-open]: #LIMIT-fail-open
-[LIMIT-headers]: #LIMIT-headers
-[LIMIT-limit]: #LIMIT-limit
-[LIMIT-limiter]: #LIMIT-limiter
-[LIMIT-lower-bound]: #LIMIT-lower-bound
-[LIMIT-protected-surface]: #LIMIT-protected-surface
-[LIMIT-refuse-at-limit]: #LIMIT-refuse-at-limit
-[LIMIT-refused-not-counted]: #LIMIT-refused-not-counted
-[LIMIT-remaining-header]: #LIMIT-remaining-header
-[LIMIT-reset-header]: #LIMIT-reset-header
-[LIMIT-retry-after]: #LIMIT-retry-after
-[LIMIT-upper-bound]: #LIMIT-upper-bound
-[LIMIT-window]: #LIMIT-window

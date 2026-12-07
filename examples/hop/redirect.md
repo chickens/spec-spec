@@ -98,15 +98,4 @@ A visitor's browser does not use the rate limit headers, so a redirect leaves th
 [LINKS-reserved-slugs]: links.md#LINKS-reserved-slugs
 [LINKS-slug-lower-case]: links.md#LINKS-slug-lower-case
 [LINKS-target-stored-as-given]: links.md#LINKS-target-stored-as-given
-[REDIRECT-active-302]: #REDIRECT-active-302
-[REDIRECT-counting-never-delays]: #REDIRECT-counting-never-delays
-[REDIRECT-database-down-503]: #REDIRECT-database-down-503
-[REDIRECT-gone-410]: #REDIRECT-gone-410
-[REDIRECT-gone-page]: #REDIRECT-gone-page
-[REDIRECT-no-stale-redirects]: #REDIRECT-no-stale-redirects
-[REDIRECT-not-found-page]: #REDIRECT-not-found-page
-[REDIRECT-rate-limit-settings]: #REDIRECT-rate-limit-settings
-[REDIRECT-redirect-request]: #REDIRECT-redirect-request
-[REDIRECT-state-change-delay]: #REDIRECT-state-change-delay
-[REDIRECT-the-link]: #REDIRECT-the-link
 [STATS-visit-definition]: stats.md#STATS-visit-definition

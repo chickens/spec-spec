@@ -82,14 +82,4 @@ Visitors have not agreed to be tracked, and data that is never stored cannot lea
 
 - [Management](manage.md): [MANAGE-sign-in]
 
-[HOP-base-url]: #HOP-base-url
-[HOP-checks-use-real-parts]: #HOP-checks-use-real-parts
-[HOP-container-image]: #HOP-container-image
-[HOP-member]: #HOP-member
-[HOP-no-visitor-data]: #HOP-no-visitor-data
-[HOP-postgres]: #HOP-postgres
-[HOP-short-url]: #HOP-short-url
-[HOP-slug]: #HOP-slug
-[HOP-target]: #HOP-target
-[HOP-visitor]: #HOP-visitor
 [MANAGE-sign-in]: manage.md#MANAGE-sign-in

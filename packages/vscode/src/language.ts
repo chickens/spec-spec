@@ -40,7 +40,7 @@ export interface Change {
 export const FORMAT_FIXES: ReadonlySet<string> = new Set([
   "FORM-id-anchor",
   "FORM-link-definitions",
-  "FORM-local-link-definition",
+  "FORM-no-local-definitions",
   "FORM-no-unused-definitions",
   "FORM-references-list",
 ]);

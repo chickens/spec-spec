@@ -369,6 +369,11 @@ test("in the preview, an ID in its row does not wrap, and a reference shows its 
   assert.match(html, /<a href="assets\/reserved-slugs\.txt">reserved-slugs\.txt<\/a>/);
   const other: string = api.extendMarkdownIt(new MarkdownIt({ html: true })).render("See [ABC-not-here].\n\n[ABC-not-here]: other.md#ABC-not-here\n");
   assert.match(other, /<a href="other\.md#ABC-not-here" class="spec-spec-reference">ABC-not-here<\/a>/);
+  // A reference to a row of the same file has no link definition, and is a link all the same. One to a row that the file does not declare stays as text.
+  assert.doesNotMatch(read("links.md"), /^\[LINKS-expired-state\]:/m);
+  const local: string = api.extendMarkdownIt(new MarkdownIt({ html: true })).render('| ID | Requirement |\n| --- | --- |\n| <a id="PAY-one"></a>PAY-one | One ([PAY-two], [CART-total]) |\n| <a id="PAY-two"></a>PAY-two | Two, as in `[PAY-one]` |\n');
+  assert.match(local, /One \(<a href="#PAY-two" class="spec-spec-reference">PAY-two<\/a>, \[CART-total\]\)/);
+  assert.match(local, /<code>\[PAY-one\]<\/code>/);
 });
 
 test("an ID is completed after a key and a hyphen, and picking it updates the file", async () => {

@@ -117,9 +117,3 @@ A target on Hop's own host would redirect in a loop. This is the reason for [LIN
 [HOP-short-url]: product.md#HOP-short-url
 [HOP-slug]: product.md#HOP-slug
 [HOP-target]: product.md#HOP-target
-[LINKS-expired-state]: #LINKS-expired-state
-[LINKS-generated-slug-characters]: #LINKS-generated-slug-characters
-[LINKS-never-deleted]: #LINKS-never-deleted
-[LINKS-slug-lower-case]: #LINKS-slug-lower-case
-[LINKS-slug-unique]: #LINKS-slug-unique
-[LINKS-target-not-hop]: #LINKS-target-not-hop

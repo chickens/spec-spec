@@ -75,11 +75,3 @@ Under an order of precedence a conflict goes unnoticed, and a named exception is
 | <a id="READ-record-content"></a>READ-record-content | A record of a decision names the module it falls in and says what was decided |
 | <a id="READ-satisfies"></a>READ-satisfies | Software satisfies a spec when every requirement holds |
 | <a id="READ-no-editing-spec"></a>READ-no-editing-spec | A builder never edits the spec to match the software |
-
-[READ-covered-ask]: #READ-covered-ask
-[READ-existing-behaviour-stays]: #READ-existing-behaviour-stays
-[READ-left-decide]: #READ-left-decide
-[READ-no-guess-covered]: #READ-no-guess-covered
-[READ-no-precedence]: #READ-no-precedence
-[READ-record-content]: #READ-record-content
-[READ-unlisted-decide-record]: #READ-unlisted-decide-record

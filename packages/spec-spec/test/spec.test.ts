@@ -87,7 +87,6 @@ A double charge has to be found and refunded by hand. This is the reason for [PA
 - [Prices](shop.md): [SHOP-prices-with-tax]
 - [Shipping](orders/ship.md): [SHIP-sent-within-day]
 
-[PAY-charged-once]: #PAY-charged-once
 [SHIP-sent-within-day]: orders/ship.md#SHIP-sent-within-day
 [SHOP-prices-with-tax]: shop.md#SHOP-prices-with-tax
 `;
@@ -299,7 +298,8 @@ const CASES: Case[] = [
   ["a reference to a module that does not exist", "FORM-reference-exists", "orders/ship.md", (t) => t.replace("within a day", "within a day ([CART-order-total])")],
   ["a reference without a link definition", "FORM-link-definitions", "pay.md", (t) => t.replace("[SHIP-sent-within-day]: orders/ship.md#SHIP-sent-within-day\n", "")],
   ["a link definition with the wrong path", "FORM-link-definitions", "pay.md", (t) => t.replace("orders/ship.md#", "ship.md#")],
-  ["a link definition for a local ID with a path", "FORM-local-link-definition", "pay.md", (t) => t.replace("[PAY-charged-once]: #", "[PAY-charged-once]: pay.md#")],
+  ["a link definition for an ID that the file declares", "FORM-no-local-definitions", "pay.md", (t) => t + "[PAY-charged-once]: #PAY-charged-once\n"],
+  ["a link definition with a path for an ID that the file declares", "FORM-no-local-definitions", "pay.md", (t) => t + "[PAY-charged-once]: pay.md#PAY-charged-once\n"],
   ["an ID outside square brackets", "FORM-no-bare-ids", "orders/ship.md", (t) => t.replace("within a day", "within a day of PAY-charged-once")],
   ["an ID outside square brackets in the text of a section", "FORM-no-bare-ids", "orders/ship.md", (t) => t.replace("## Sending\n", "## Sending\n\nSee SHIP-sent-within-day.\n")],
   ["a References section that leaves out a row the file references", "FORM-references-list", "pay.md", (t) => t.replace("- [Shipping](orders/ship.md): [SHIP-sent-within-day]\n", "")],
@@ -393,7 +393,7 @@ test("the contents is a list of links, nested and numbered as the authors like",
 test("a module outside the spec folder is read only when allow lists a directory that holds it", () => {
   const limit = SHIP.replaceAll("SHIP-sent-within-day", "LIMIT-refuse-at-limit");
   const pay = PAY.replace("A card number is never stored", "A card number is never stored ([LIMIT-refuse-at-limit])")
-    .replace("[PAY-charged-once]: #", "[LIMIT-refuse-at-limit]: ../shared/limit.md#LIMIT-refuse-at-limit\n[PAY-charged-once]: #")
+    .replace("[SHIP-sent-within-day]: ", "[LIMIT-refuse-at-limit]: ../shared/limit.md#LIMIT-refuse-at-limit\n[SHIP-sent-within-day]: ")
     .replace("- [Shipping](orders/ship.md): [SHIP", "- [Shipping](../shared/limit.md): [LIMIT-refuse-at-limit]\n- [Shipping](orders/ship.md): [SHIP");
   const files = (index: string): Files => ({ "spec/SPEC.md": index, "spec/shop.md": SHOP, "spec/pay.md": pay, "spec/orders/ship.md": SHIP, "shared/limit.md": limit, "src/pay.ts": "// code\n" });
   const refused = loadSpec(join(write(files(INDEX)), "spec"));
@@ -434,6 +434,10 @@ test("the formatter writes anchors, the lists of References sections and link de
   assert.equal(readFileSync(join(root, "pay.md"), "utf8"), PAY);
   assert.equal(readFileSync(join(root, "orders/ship.md"), "utf8"), SHIP);
   assert.deepEqual(formatSpec(root), []);
+  // A link definition for a row of the file itself is taken out.
+  writeFileSync(join(root, "pay.md"), PAY + "[PAY-charged-once]: #PAY-charged-once\n");
+  assert.deepEqual(formatSpec(root).map((file) => file.slice(root.length + 1)), ["pay.md"]);
+  assert.equal(readFileSync(join(root, "pay.md"), "utf8"), PAY);
 });
 
 test("a References section is optional, can be anywhere in a file, and holds what the formatter writes", () => {

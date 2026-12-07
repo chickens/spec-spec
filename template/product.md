@@ -30,6 +30,3 @@ The reason for a requirement goes in the text beside its table. This is the reas
 | ID | Question | Until decided |
 | --- | --- | --- |
 | <a id="PRODUCT-example-question"></a>PRODUCT-example-question | Which decision have the authors not made yet? | What a builder does in the meantime |
-
-[PRODUCT-example-requirement]: #PRODUCT-example-requirement
-[PRODUCT-example-term]: #PRODUCT-example-term

@@ -62,4 +62,3 @@ A spec that names a factory has to be rewritten when the factory is replaced. Th
 
 [FORM-setting-allow]: format.md#FORM-setting-allow
 [FORM-setting-version]: format.md#FORM-setting-version
-[SPEC-no-factory]: #SPEC-no-factory
