@@ -22,6 +22,7 @@ const REFRESH = "spec-spec.refreshTree";
 const TREE = "spec-spec.tree";
 /** The kind of data that an item dragged from the tree carries. */
 const DRAGGED = "application/vnd.spec-spec.items";
+const DROP_KIND = vscode.DocumentDropOrPasteEditKind.Text.append("spec-spec");
 /** The icon of each kind of item in the tree. */
 const ICONS: Record<language.Node["kind"], string> = {
   spec: "book",
@@ -197,7 +198,11 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
             : node.cited
               ? new vscode.ThemeIcon("pass", new vscode.ThemeColor("testing.iconPassed"))
               : new vscode.ThemeIcon(ICONS[node.kind]);
-        if (node.place) item.command = { command: OPEN, title: "Open", arguments: [node.place] };
+        if (node.place) {
+          item.command = { command: OPEN, title: "Open", arguments: [node.place] };
+          // With its file, an item is dragged as the file is from the Explorer: into a chat it attaches the file, and onto the editor area it opens it.
+          item.resourceUri = vscode.Uri.file(node.place.file);
+        }
         return item;
       },
     },
@@ -559,9 +564,12 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
         const spec = specFor(document);
         const inSpec = spec && language.moduleAt(spec, document.uri.fsPath) ? spec : null;
         const written = language.dropText(inSpec, JSON.parse(text) as language.Dragged[], { file: document.uri.fsPath, languageId: document.languageId, line: document.lineAt(position.line).text });
-        return written === null ? undefined : new vscode.DocumentDropEdit(written);
+        if (written === null) return undefined;
+        // An item of the tree carries its file too, which the editor would write as a path or as a link. Those give way to an edit of the kind text.
+        const edit = new vscode.DocumentDropEdit(written, inSpec ? "Insert a reference" : "Insert the ID", DROP_KIND);
+        return edit;
       },
-    }),
+    }, { dropMimeTypes: [DRAGGED], providedDropEditKinds: [DROP_KIND] }),
 
     vscode.languages.registerDocumentFormattingEditProvider(MARKDOWN, {
       provideDocumentFormattingEdits(document) {

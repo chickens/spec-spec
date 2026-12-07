@@ -131,6 +131,7 @@ const vscode = {
     asString = async () => this.value;
   },
   DocumentDropEdit: Holder,
+  DocumentDropOrPasteEditKind: { Text: { append: (name: string) => `text.${name}` } },
   ThemeIcon: Holder,
   ThemeColor: Holder,
   EventEmitter: class {
@@ -487,6 +488,14 @@ test("an item dragged from the tree is written as a reference in a file of the s
   const module = documentOf(join(spec, "manage/api.md"), read("manage/api.md"), false);
   // In a module: a reference to the row, and a link to a module by its path from the file.
   assert.equal(await drop([row], module, 3), "[LINKS-slug-unique]");
+  // The edit is of the kind text, which the editor's own edit for a dropped file gives way to.
+  const data = new Map<string, Any>();
+  drag.handleDrag([row], data);
+  assert.deepEqual((await providers.drop.provideDocumentDropEdits(module, new Position(3, 0), data)).values.slice(1), ["Insert a reference", "text.spec-spec"]);
+  // Each item carries its file, so that it can be dragged into a chat as the file is from the Explorer.
+  assert.equal(tree.getTreeItem(row).resourceUri.fsPath, join(spec, "links.md"));
+  assert.equal(tree.getTreeItem(row.children.at(-1)).resourceUri.fsPath, join(root, "src", "links.test.ts"));
+  assert.equal(tree.getTreeItem(find("Links")).resourceUri.fsPath, join(spec, "links.md"));
   assert.equal(await drop([row, row.children[0], find("LINKS-slug-length")], module, 3), "[LINKS-slug-unique], [LINKS-slug-length]");
   assert.equal(await drop([find("Links")], module, 3), "[Links](../links.md)");
   assert.equal(await drop([find("Slugs")], module, 3), undefined);
