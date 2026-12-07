@@ -104,6 +104,9 @@ export function idAt(text: string, character: number): { id: string; start: numb
   return null;
 }
 
+/** A row as one line of text. */
+export const rowText = (row: Row): string => statement(row);
+
 /** The row that declares an ID, and its module. */
 export function rowOf(spec: Spec, id: string): { row: Row; module: Module } | null {
   for (const module of spec.modules) {
@@ -216,5 +219,34 @@ export function formatChanges(spec: Spec): { file: string; change: Change }[] {
   return filesOf(spec).flatMap((module) => {
     const change = formatChange(spec, module.file);
     return change ? [{ file: module.file, change }] : [];
+  });
+}
+
+/** The anchors of IDs in a text, which the editor shows faintly: `<a id="PAY-charged-once"></a>`. */
+export function anchorSpans(lines: readonly string[]): Span[] {
+  const anchor = new RegExp(`<a id="${ID_SOURCE}"></a>`, "g");
+  return lines.flatMap((text, line) => [...text.matchAll(anchor)].map((match) => ({ line, start: match.index, end: match.index + match[0].length })));
+}
+
+const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
+
+/** A spec in a few words, for the status bar: its rows, its open questions and its problems. */
+export function summary(loaded: Loaded): string {
+  if (!loaded.spec) return "cannot be read";
+  const rows = loaded.spec.modules.flatMap((module) => module.rows);
+  const parts = [count(rows.length, "row"), `${rows.filter((row) => row.kind === "question").length} open`];
+  if (loaded.problems.length > 0) parts.push(count(loaded.problems.length, "problem"));
+  return parts.join(", ");
+}
+
+export interface Entry extends Candidate {
+  place: Place;
+}
+
+/** Every row of the spec with where it is declared, for a list to pick from. */
+export function entries(spec: Spec): Entry[] {
+  return candidates(spec, "").flatMap((candidate) => {
+    const place = declaration(spec, candidate.id);
+    return place ? [{ ...candidate, place }] : [];
   });
 }

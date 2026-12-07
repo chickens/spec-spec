@@ -1,7 +1,7 @@
 {
   "name": "spec-spec-vscode",
   "displayName": "Spec Spec",
-  "description": "Checks a Spec Spec spec as you type, completes IDs, shows a row when you point at its ID, and formats the spec.",
+  "description": "Checks a Spec Spec spec as you type, completes IDs, shows a row when you point at its ID in the editor or the preview, and formats the spec.",
   "version": "0.1.0",
   "publisher": "chickens",
   "private": true,
@@ -36,6 +36,11 @@
         "command": "spec-spec.format",
         "title": "Format the spec",
         "category": "Spec Spec"
+      },
+      {
+        "command": "spec-spec.goToRow",
+        "title": "Go to a row",
+        "category": "Spec Spec"
       }
     ],
     "problemMatchers": [
@@ -55,6 +60,10 @@
           "code": 4
         }
       }
+    ],
+    "markdown.markdownItPlugins": true,
+    "markdown.previewStyles": [
+      "./media/preview.css"
     ]
   },
   "scripts": {
@@ -68,6 +77,7 @@
     "@types/vscode": "1.90.0",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
+    "markdown-it": "^14.1.0",
     "typescript": "^7.0.2"
   }
 }

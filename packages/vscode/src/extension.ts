@@ -2,17 +2,19 @@
 import { basename, dirname, join } from "node:path";
 import * as vscode from "vscode";
 import * as language from "./language.ts";
+import * as preview from "./preview.ts";
 
 /** How long after the last change to a file its spec is checked again, in milliseconds. */
 const DELAY = 250;
 const SOURCE = "spec-spec";
 const FORMAT = "spec-spec.format";
+const GO = "spec-spec.goToRow";
 
 const MARKDOWN: vscode.DocumentSelector = { language: "markdown", scheme: "file" };
 /** IDs are cited in code and tests too, so pointing at one works in every file. */
 const EVERY_FILE: vscode.DocumentSelector = { scheme: "file" };
 
-export function activate(context: vscode.ExtensionContext): void {
+export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T extends preview.Renderer>(renderer: T): T } {
   const diagnostics = vscode.languages.createDiagnosticCollection(SOURCE);
   /** Each spec as last read, by its folder. */
   const loaded = new Map<string, language.Loaded>();
@@ -34,6 +36,37 @@ export function activate(context: vscode.ExtensionContext): void {
   const unsaved = (): Map<string, string> =>
     new Map(vscode.workspace.textDocuments.filter((document) => document.uri.scheme === "file" && document.isDirty && document.languageId === "markdown").map((document) => [document.uri.fsPath, document.getText()]));
 
+  /** The spec of the file in the active editor, or the first one read when that file has none. */
+  const activeRoot = (): string | undefined => {
+    const document = vscode.window.activeTextEditor?.document;
+    return (document && document.uri.scheme === "file" ? rootOf(document.uri.fsPath) : null) ?? [...loaded.keys()][0];
+  };
+
+  /** The status bar says how many rows and open questions the spec of the active file has. */
+  const status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
+  status.command = GO;
+  const showStatus = (): void => {
+    const document = vscode.window.activeTextEditor?.document;
+    const root = document && document.uri.scheme === "file" ? rootOf(document.uri.fsPath) : null;
+    const result = root ? loaded.get(root) : undefined;
+    if (!root || !result) {
+      status.hide();
+      if (root) schedule(root);
+      return;
+    }
+    status.text = `$(${result.problems.length > 0 ? "error" : "checklist"}) Spec: ${language.summary(result)}`;
+    status.tooltip = `Spec Spec: the spec in ${root}. Select to go to a row.`;
+    status.show();
+  };
+
+  /** The anchors of IDs are shown faintly, so that a row reads as its ID and its text. */
+  const faint = vscode.window.createTextEditorDecorationType({ opacity: "0.35" });
+  const decorate = (editor: vscode.TextEditor): void => {
+    const { document } = editor;
+    if (document.uri.scheme !== "file" || document.languageId !== "markdown") return;
+    editor.setDecorations(faint, language.anchorSpans(document.getText().split(/\r?\n/)).map(rangeOf));
+  };
+
   const rangeOf = (span: language.Span): vscode.Range => new vscode.Range(span.line, span.start, span.line, span.end);
   const locationOf = (place: language.Place): vscode.Location => new vscode.Location(vscode.Uri.file(place.file), rangeOf(place));
 
@@ -54,6 +87,7 @@ export function activate(context: vscode.ExtensionContext): void {
     for (const file of shown.get(root) ?? []) if (!byFile.has(file)) diagnostics.delete(vscode.Uri.file(file));
     for (const [file, list] of byFile) diagnostics.set(vscode.Uri.file(file), list);
     shown.set(root, [...byFile.keys()]);
+    showStatus();
     return result;
   };
 
@@ -103,8 +137,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
   /** Formats every file of the spec that the active editor belongs to, and saves the files it changed. */
   const format = async (): Promise<void> => {
-    const document = vscode.window.activeTextEditor?.document;
-    const root = document && document.uri.scheme === "file" ? rootOf(document.uri.fsPath) : [...loaded.keys()][0];
+    const root = activeRoot();
     if (!root) {
       void vscode.window.showInformationMessage("Spec Spec: there is no spec to format. Open a file of the spec first.");
       return;
@@ -130,6 +163,19 @@ export function activate(context: vscode.ExtensionContext): void {
     void vscode.window.showInformationMessage(`Spec Spec: formatted ${changes.length} ${changes.length === 1 ? "file" : "files"}.`);
   };
 
+  /** Shows a list of every row of the spec, and goes to the one that is picked. */
+  const go = async (): Promise<void> => {
+    const root = activeRoot();
+    const spec = root ? refresh(root).spec : null;
+    if (!spec) {
+      void vscode.window.showInformationMessage("Spec Spec: there is no spec here. Open a file of the spec first.");
+      return;
+    }
+    const items = language.entries(spec).map((entry) => ({ label: entry.id, description: entry.text, detail: entry.detail, place: entry.place }));
+    const picked = await vscode.window.showQuickPick(items, { placeHolder: "Type an ID or some words of a row", matchOnDescription: true, matchOnDetail: true });
+    if (picked) await vscode.window.showTextDocument(vscode.Uri.file(picked.place.file), { selection: rangeOf(picked.place) });
+  };
+
   const watcher = vscode.workspace.createFileSystemWatcher("**/*.md");
   const onMarkdown = (document: vscode.TextDocument): void => {
     if (document.uri.scheme === "file" && document.languageId === "markdown") touched(document.uri.fsPath);
@@ -143,7 +189,27 @@ export function activate(context: vscode.ExtensionContext): void {
     watcher.onDidChange((uri) => touched(uri.fsPath)),
     watcher.onDidDelete((uri) => touched(uri.fsPath)),
     vscode.workspace.onDidOpenTextDocument(onMarkdown),
-    vscode.workspace.onDidChangeTextDocument((event) => onMarkdown(event.document)),
+    vscode.workspace.onDidChangeTextDocument((event) => {
+      onMarkdown(event.document);
+      for (const editor of vscode.window.visibleTextEditors) if (editor.document === event.document) decorate(editor);
+    }),
+    vscode.window.onDidChangeVisibleTextEditors((editors) => editors.forEach(decorate)),
+    vscode.window.onDidChangeActiveTextEditor(showStatus),
+    status,
+    faint,
+    vscode.commands.registerCommand(GO, go),
+
+    // Go to Symbol in Workspace finds a row by its ID or by words of its text.
+    vscode.languages.registerWorkspaceSymbolProvider({
+      provideWorkspaceSymbols(query) {
+        const words = query.toLowerCase();
+        return [...loaded.values()].flatMap((result) =>
+          (result.spec ? language.entries(result.spec) : [])
+            .filter((entry) => entry.id.toLowerCase().includes(words) || entry.text.toLowerCase().includes(words))
+            .map((entry) => new vscode.SymbolInformation(entry.id, vscode.SymbolKind.Key, entry.detail, locationOf(entry.place))),
+        );
+      },
+    }),
     vscode.workspace.onDidSaveTextDocument(onMarkdown),
     vscode.workspace.onDidCloseTextDocument(onMarkdown),
     vscode.commands.registerCommand(FORMAT, format),
@@ -232,6 +298,19 @@ export function activate(context: vscode.ExtensionContext): void {
     for (const index of indexes) touched(index.fsPath);
   });
   for (const document of vscode.workspace.textDocuments) onMarkdown(document);
+  vscode.window.visibleTextEditors.forEach(decorate);
+
+  return {
+    /** Called by VS Code to add to its Markdown preview. A reference shows the row from whichever spec in the workspace declares the ID. */
+    extendMarkdownIt: (renderer) =>
+      preview.extend(renderer, (id) => {
+        for (const { spec } of loaded.values()) {
+          const found = spec && language.rowOf(spec, id);
+          if (found) return language.rowText(found.row);
+        }
+        return null;
+      }),
+  };
 }
 
 export function deactivate(): void {}

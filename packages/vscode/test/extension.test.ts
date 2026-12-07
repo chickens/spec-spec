@@ -66,12 +66,20 @@ const provider = (name: string) => (_selector: Any, value: Any) => {
   return { dispose() {} };
 };
 const say = (message: string) => void messages.push(message);
+const status = { text: "", tooltip: "", command: "", visible: false, show: () => void (status.visible = true), hide: () => void (status.visible = false), dispose() {} };
+const editors: Any[] = [];
+const opened: Any[] = [];
+/** The label of the item that the next list picks. */
+let pick = "";
 
 const vscode = {
   Position,
   Range,
   Uri: { file: uri },
   DiagnosticSeverity: { Error: 0 },
+  StatusBarAlignment: { Right: 2 },
+  SymbolKind: { Key: 19 },
+  SymbolInformation: Holder,
   CompletionItemKind: { Reference: 17 },
   CodeActionKind: { QuickFix: "quickfix" },
   Diagnostic: class {
@@ -111,9 +119,21 @@ const vscode = {
     registerCompletionItemProvider: provider("completion"),
     registerDocumentFormattingEditProvider: provider("formatting"),
     registerCodeActionsProvider: provider("actions"),
+    registerWorkspaceSymbolProvider: (value: Any) => provider("symbols")(null, value),
   },
   commands: { registerCommand: (name: string, run: () => Promise<void>) => ((commands[name] = run), { dispose() {} }) },
-  window: { activeTextEditor: undefined as Any, showInformationMessage: say, showErrorMessage: say },
+  window: {
+    activeTextEditor: undefined as Any,
+    visibleTextEditors: editors,
+    showInformationMessage: say,
+    showErrorMessage: say,
+    createStatusBarItem: () => status,
+    createTextEditorDecorationType: (style: Any) => ({ style, dispose() {} }),
+    onDidChangeVisibleTextEditors: on("editors"),
+    onDidChangeActiveTextEditor: on("active"),
+    showQuickPick: async (items: Any[]) => items.find((item) => item.label === pick),
+    showTextDocument: async (at: Any, options: Any) => void opened.push({ at, options }),
+  },
   workspace: {
     textDocuments: documents,
     findFiles: async () => [uri(join(spec, "SPEC.md"))],
@@ -155,7 +175,7 @@ async function edit(path: string, text: string): Promise<Any> {
 }
 
 const subscriptions: { dispose(): void }[] = [];
-extension.activate({ subscriptions });
+const api = extension.activate({ subscriptions });
 
 test("the spec in the workspace is checked when the extension starts", async () => {
   await wait(400);
@@ -236,6 +256,58 @@ test("the format command formats every file of the spec and saves it", async () 
   await commands["spec-spec.format"]!();
   assert.equal(messages.at(-1), "Spec Spec: the spec is already formatted.");
   assert.equal(shown.size, 0);
+});
+
+test("the status bar says how many rows and open questions the spec of the active file has", async () => {
+  vscode.window.activeTextEditor = { document: documentOf(join(spec, "links.md"), read("links.md"), false) };
+  for (const listener of listeners.active!) listener(vscode.window.activeTextEditor);
+  assert.equal(status.visible, true);
+  assert.equal(status.text, "$(checklist) Spec: 198 rows, 7 open");
+  assert.equal(status.command, "spec-spec.goToRow");
+
+  await edit("links.md", read("links.md").replace("A link is never deleted |", "A link is never deleted ([LINKS-no-such-row]) |"));
+  assert.equal(status.text, "$(error) Spec: 198 rows, 7 open, 1 problem");
+  await edit("links.md", read("links.md"));
+  documents.length = 0;
+
+  vscode.window.activeTextEditor = { document: documentOf("/nowhere/notes.md", "", false) };
+  for (const listener of listeners.active!) listener(vscode.window.activeTextEditor);
+  assert.equal(status.visible, false);
+});
+
+test("the anchors of IDs are shown faintly", () => {
+  const editor = { document: documentOf(join(spec, "links.md"), read("links.md"), false), faint: [] as Any[], setDecorations: (_style: Any, ranges: Any[]) => void (editor.faint = ranges) };
+  editors.push(editor);
+  for (const listener of listeners.editors!) listener(editors);
+  assert.equal(editor.faint.length, read("links.md").match(/<a id=/g)!.length);
+  const first = editor.faint[0];
+  assert.match(read("links.md").split("\n")[first.start.line]!.slice(first.start.character, first.end.character), /^<a id="LINKS-[a-z-]+"><\/a>$/);
+});
+
+test("a row is found by its ID or its words, from a list and from the symbols of the workspace", async () => {
+  vscode.window.activeTextEditor = { document: documentOf(join(spec, "links.md"), read("links.md"), false) };
+  pick = "HOP-member";
+  await commands["spec-spec.goToRow"]!();
+  assert.equal(opened.at(-1).at.fsPath, join(spec, "product.md"));
+  const { start, end } = opened.at(-1).options.selection;
+  assert.equal(read("product.md").split("\n")[start.line]!.slice(start.character, end.character), "HOP-member");
+
+  const symbols = providers.symbols.provideWorkspaceSymbols("never given to another");
+  assert.deepEqual(symbols.map((symbol: Any) => symbol.values[0]), ["LINKS-slug-unique"]);
+  assert.equal(providers.symbols.provideWorkspaceSymbols("links-slug-len").some((symbol: Any) => symbol.values[0] === "LINKS-slug-length"), true);
+  assert.deepEqual(providers.symbols.provideWorkspaceSymbols("no row says this"), []);
+});
+
+test("in the preview, an ID in its row does not wrap, and a reference shows its row", () => {
+  const MarkdownIt = require("markdown-it");
+  const html: string = api.extendMarkdownIt(new MarkdownIt({ html: true })).render(read("links.md"));
+  assert.match(html, /<td><a id="LINKS-slug-unique"><\/a><span class="spec-spec-id">LINKS-slug-unique<\/span><\/td>/);
+  assert.match(html, /<a href="product\.md#HOP-member" class="spec-spec-reference" title="Member: A person who has signed in[^"]*">HOP-member<\/a>/);
+  assert.match(html, /<a href="#LINKS-expired-state" class="spec-spec-reference" title="When the link is not disabled[^"]*">LINKS-expired-state<\/a>/);
+  // An ordinary link, and an ID that no spec declares, are left as they are.
+  assert.match(html, /<a href="assets\/reserved-slugs\.txt">reserved-slugs\.txt<\/a>/);
+  const other: string = api.extendMarkdownIt(new MarkdownIt({ html: true })).render("See [ABC-not-here].\n\n[ABC-not-here]: other.md#ABC-not-here\n");
+  assert.match(other, /<a href="other\.md#ABC-not-here" class="spec-spec-reference">ABC-not-here<\/a>/);
 });
 
 test("the extension stops cleanly", () => {
