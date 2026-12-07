@@ -62,6 +62,12 @@
         "title": "Refresh the tree",
         "category": "Spec Spec",
         "icon": "$(refresh)"
+      },
+      {
+        "command": "spec-spec.openSource",
+        "title": "Open the Markdown",
+        "category": "Spec Spec",
+        "icon": "$(go-to-file)"
       }
     ],
     "viewsContainers": {
@@ -95,6 +101,19 @@
           "command": "spec-spec.refreshTree",
           "when": "view == spec-spec.tree",
           "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "spec-spec.openSource",
+          "when": "view == spec-spec.tree && viewItem != citation",
+          "group": "inline"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "spec-spec.openSource",
+          "when": "false"
         }
       ]
     },
@@ -149,6 +168,19 @@
           "type": "string",
           "default": "**/{node_modules,dist,build,out,target,vendor,coverage}/**",
           "description": "A glob pattern for the files and folders that are not searched for citations of IDs. Markdown files, and files and folders whose name starts with a dot, are never searched."
+        },
+        "spec-spec.open": {
+          "type": "string",
+          "enum": [
+            "preview",
+            "source"
+          ],
+          "enumDescriptions": [
+            "The Markdown preview, at the row.",
+            "The Markdown file in the editor, at the row."
+          ],
+          "default": "preview",
+          "description": "What opens when you select a module, a section, a row or a reference in the tree, or pick a row with Go to a row. A citation in code always opens in the editor."
         }
       }
     }

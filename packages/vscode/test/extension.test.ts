@@ -33,7 +33,18 @@ class Holder {
     this.values = values;
   }
 }
-const uri = (fsPath: string) => ({ scheme: "file", fsPath });
+class Uri {
+  scheme = "file";
+  fsPath: string;
+  fragment = "";
+  constructor(fsPath: string) {
+    this.fsPath = fsPath;
+  }
+  with(change: { fragment: string }) {
+    return Object.assign(new Uri(this.fsPath), change);
+  }
+}
+const uri = (fsPath: string) => new Uri(fsPath);
 
 /** A document as the editor gives it to an extension. */
 const documentOf = (path: string, text: string, isDirty = true, languageId = "markdown") => ({
@@ -80,6 +91,10 @@ const opened: Any[] = [];
 let pick = "";
 /** The value of the setting `spec-spec.update`. */
 let update = "onSave";
+/** The other settings that a test has given a value. */
+const settings: Record<string, unknown> = {};
+/** The previews that the extension opened. */
+const previews: Uri[] = [];
 const contexts: Record<string, unknown> = {};
 /** The tree that the extension made, and how many times it asked for it to be drawn again. */
 let tree: Any;
@@ -158,6 +173,7 @@ const vscode = {
     executeCommand: async (name: string, ...rest: Any[]) => {
       if (name === "setContext") contexts[rest[0]] = rest[1];
       if (name === "type") typed.push(rest[0].text);
+      if (name === "markdown.showPreview") previews.push(rest[0]);
     },
   },
   window: {
@@ -189,7 +205,7 @@ const vscode = {
     onDidSaveTextDocument: on("saved"),
     onDidCloseTextDocument: on("closed"),
     onWillSaveTextDocument: on("saving"),
-    getConfiguration: () => ({ get: (name: string, otherwise: Any) => (name === "update" ? update : otherwise) }),
+    getConfiguration: () => ({ get: (name: string, otherwise: Any) => (name === "update" ? update : (settings[name] ?? otherwise)) }),
     // Makes each edit in the file on disk, as the editor does once the document is saved.
     applyEdit: async (edit: Any) => {
       for (const [path, edits] of edit.edits as Map<string, Any[]>) {
@@ -374,7 +390,13 @@ test("the anchors of IDs are shown faintly", () => {
 test("a row is found by its ID or its words, from a list and from the symbols of the workspace", async () => {
   vscode.window.activeTextEditor = { document: documentOf(join(spec, "links.md"), read("links.md"), false) };
   pick = "HOP-member";
+  // The row is shown in the preview, or in the editor when the setting says so.
   await commands["spec-spec.goToRow"]!();
+  assert.deepEqual(previews.at(-1), uri(join(spec, "product.md")).with({ fragment: "HOP-member" }));
+  settings.open = "source";
+  await commands["spec-spec.goToRow"]!();
+  delete settings.open;
+  assert.equal(previews.length, 1);
   assert.equal(opened.at(-1).at.fsPath, join(spec, "product.md"));
   const { start, end } = opened.at(-1).options.selection;
   assert.equal(read("product.md").split("\n")[start.line]!.slice(start.character, end.character), "HOP-member");
@@ -409,9 +431,27 @@ test("the tree shows the modules, their sections and rows, and under each row th
   assert.deepEqual(labels(row.children.slice(2)), ["src/links.test.ts:1", "src/links.test.ts:2"]);
   assert.equal(row.children[3].description, 'test("LINKS-slug-unique: a slug is given once", () => {});');
   assert.equal(item(row.children[3]).values[1], 0);
-  await commands["spec-spec.open"]!(...(item(row.children[3]).command.arguments as []));
+  // A citation opens in the editor, at the ID.
+  const run = (name: string, ...rest: Any[]) => (commands[name] as Any)(...rest);
+  const before = previews.length;
+  await run("spec-spec.open", ...item(row.children[3]).command.arguments);
   assert.equal(opened.at(-1).at.fsPath, join(root, "src", "links.test.ts"));
   assert.deepEqual(opened.at(-1).options.selection, new Range(1, 6, 1, 23));
+  assert.equal(previews.length, before);
+
+  // A row, a reference and a module open in the preview: at the row, at the row that holds the reference, and at the top.
+  await run("spec-spec.open", ...item(row).command.arguments);
+  assert.deepEqual(previews.at(-1), uri(join(spec, "links.md")).with({ fragment: "LINKS-slug-unique" }));
+  await run("spec-spec.open", ...item(row.children[1]).command.arguments);
+  assert.equal(previews.at(-1)!.fsPath, join(spec, "manage/api.md"));
+  assert.match(read("manage/api.md").split("\n")[row.children[1].place.line]!, new RegExp(`<a id="${previews.at(-1)!.fragment}"></a>.*\\[LINKS-slug-unique\\]`));
+  await run("spec-spec.open", ...item(links).command.arguments);
+  assert.deepEqual(previews.at(-1), uri(join(spec, "links.md")));
+  // The button on an item opens the Markdown itself.
+  await run("spec-spec.openSource", row);
+  assert.equal(opened.at(-1).at.fsPath, join(spec, "links.md"));
+  assert.deepEqual(opened.at(-1).options.selection, new Range(row.place.line, row.place.start, row.place.line, row.place.end));
+  assert.equal(previews.length, before + 3);
 
   // A requirement that no code cites is marked. Markdown outside the spec and node_modules do not count, and terms and open questions are not marked.
   const rows = links.children.flatMap((node: Any) => (node.kind === "section" ? node.children : [node]));

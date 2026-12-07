@@ -7,7 +7,7 @@ Editor support for specs written in the [Spec Spec](https://github.com/chickens/
 | Feature | What you see |
 | --- | --- |
 | Checking as you type | Each place where the spec breaks the standard is underlined and listed in the Problems panel, with the ID of the rule it breaks, such as `FORM-reference-exists`. Every spec in the workspace is checked, including files that are not open |
-| Spec tree | The **Spec Spec** icon in the activity bar opens a tree of each spec in the workspace: its modules, their sections and their rows. Under each row are the places in the spec that reference it, then the places in the code and tests that cite it. Select any item to go there |
+| Spec tree | The **Spec Spec** icon in the activity bar opens a tree of each spec in the workspace: its modules, their sections and their rows. Under each row are the places in the spec that reference it, then the places in the code and tests that cite it. Selecting a module, a section, a row or a reference opens the Markdown preview at that row, and the button on the item opens the Markdown itself. Selecting a citation opens the code |
 | Requirements that no code cites | In the tree, a requirement that no file outside the spec cites has an empty circle in the colour of a warning, and its text starts with `not cited`. Each module and section shows how many it has. A requirement that is cited has a tick |
 | References | Type `[`, or a key and a hyphen such as `LINKS-`, to get a list of every ID with the text of its row. Picking one writes the reference in brackets. Its link definition, and its entry in the list under `References` if the file has that section, are written at once |
 | Tables | Type `\|` at the start of an empty line and pick a requirements, terms or open questions table. It is written with its headings and a first row whose ID starts with the key of the module |
@@ -18,7 +18,7 @@ Editor support for specs written in the [Spec Spec](https://github.com/chickens/
 | Hover | Point at an ID to see its row: the requirement, the term and its meaning, or the open question and what to do until it is decided |
 | Go to definition | Go from an ID to the row that declares it |
 | Find references | List every place in the spec that references a row, and every place in the code and tests that cites it |
-| Go to a row | The command **Spec Spec: Go to a row** lists every row of the spec. Type an ID or some words of a row to find it. **Go to Symbol in Workspace** finds rows too |
+| Go to a row | The command **Spec Spec: Go to a row** lists every row of the spec. Type an ID or some words of a row to find it, and it opens in the preview. **Go to Symbol in Workspace** finds rows too |
 | Status bar | The number of rows, open questions and problems in the spec of the file you are in. Select it to go to a row |
 | Faint anchors | The anchor of each ID, `<a id="..."></a>`, is shown faintly in the editor, so that a row reads as its ID and its text |
 | Preview | In the Markdown preview, an ID in its row is kept on one line, and a reference to a row is shown as a label. Point at the label to see the row, and select it to go there. A reference to a row of the same file has no link definition, and the preview makes it a link to the row |
@@ -34,6 +34,7 @@ The extension finds the spec as the CLI does: a folder with `SPEC.md` at its top
 | Setting | Values |
 | --- | --- |
 | `spec-spec.update` | When the anchors, the list under `References` and the link definitions of a file are written. `asYouType` (the default): shortly after you stop typing, and when the file is saved. `onSave`: when the file is saved. `never`: only when you format the file or the spec |
+| `spec-spec.open` | What the tree and Go to a row open for a place in the spec. `preview` (the default): the Markdown preview, at the row. `source`: the Markdown file in the editor |
 | `spec-spec.citations.exclude` | A glob pattern for more files and folders that are not searched for citations. The default is `**/{node_modules,dist,build,out,target,vendor,coverage}/**` |
 
 The tree and Find References search the files of the workspace for IDs. A citation counts for the spec that its file sits beside. Markdown files outside the spec are not searched, and neither are `node_modules`, `dist`, files and folders whose name starts with a dot, and files over 1 MB. The command **Spec Spec: Refresh the tree** searches again.

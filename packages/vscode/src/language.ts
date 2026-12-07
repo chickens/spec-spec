@@ -149,6 +149,12 @@ export function declaration(spec: Spec, id: string): Place | null {
   return { file: found.module.file, line, start, end: start + id.length };
 }
 
+/** The ID of the row at a place in a file of the spec, or of the last row above it. The preview of the file is opened at the anchor of that row. Empty when the place is above every row. */
+export function anchorAt(spec: Spec, place: Place): string {
+  const rows = moduleAt(spec, place.file)?.rows.filter((row) => row.line - 1 <= place.line) ?? [];
+  return rows.reduce<Row | null>((last, row) => (!last || row.line >= last.line ? row : last), null)?.id ?? "";
+}
+
 /** Every place in the text of the spec that references an ID. The lists under References and the link definitions are left out: the formatter writes them. */
 export function referencesTo(spec: Spec, id: string): Place[] {
   const places: Place[] = [];

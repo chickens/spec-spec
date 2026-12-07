@@ -17,6 +17,7 @@ const AT_ROW = "spec-spec.atRow";
 /** How long after the last change the anchors, the References list and the link definitions of a file are brought up to date, in milliseconds. */
 const TIDY_DELAY = 700;
 const OPEN = "spec-spec.open";
+const OPEN_SOURCE = "spec-spec.openSource";
 const REFRESH = "spec-spec.refreshTree";
 const TREE = "spec-spec.tree";
 /** The icon of each kind of item in the tree. */
@@ -95,6 +96,22 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
 
   const rangeOf = (span: language.Span): vscode.Range => new vscode.Range(span.line, span.start, span.line, span.end);
   const locationOf = (place: language.Place): vscode.Location => new vscode.Location(vscode.Uri.file(place.file), rangeOf(place));
+
+  /**
+   * Goes to a place. A place in a file of a spec is shown in the Markdown preview, at the row it is in or below, unless the setting `spec-spec.open` or the caller asks for the Markdown itself.
+   * A place in code is shown in the editor.
+   */
+  const open = async (place: language.Place, source = false): Promise<void> => {
+    const root = rootOf(place.file);
+    const spec = root ? loaded.get(root)?.spec : null;
+    const preview = !source && vscode.workspace.getConfiguration("spec-spec").get("open", "preview") === "preview";
+    if (preview && spec && language.moduleAt(spec, place.file)) {
+      // The preview scrolls to the anchor that the link names, which is the anchor of the row.
+      await vscode.commands.executeCommand("markdown.showPreview", vscode.Uri.file(place.file).with({ fragment: language.anchorAt(spec, place) }));
+    } else {
+      await vscode.window.showTextDocument(vscode.Uri.file(place.file), { selection: rangeOf(place), preserveFocus: !source });
+    }
+  };
 
   /** The words with the shape of an ID in each file outside the specs, by the path of the file. The tree and Find References show the ones that name a row. */
   const mentions = new Map<string, language.Mention[]>();
@@ -351,7 +368,7 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
     }
     const items = language.entries(spec).map((entry) => ({ label: entry.id, description: entry.text, detail: entry.detail, place: entry.place }));
     const picked = await vscode.window.showQuickPick(items, { placeHolder: "Type an ID or some words of a row", matchOnDescription: true, matchOnDetail: true });
-    if (picked) await vscode.window.showTextDocument(vscode.Uri.file(picked.place.file), { selection: rangeOf(picked.place) });
+    if (picked) await open(picked.place);
   };
 
   const watcher = vscode.workspace.createFileSystemWatcher("**/*.md");
@@ -382,7 +399,9 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
     tree,
     treeChanged,
     { dispose: () => clearTimeout(drawing) },
-    vscode.commands.registerCommand(OPEN, (place: language.Place) => vscode.window.showTextDocument(vscode.Uri.file(place.file), { selection: rangeOf(place), preserveFocus: true })),
+    vscode.commands.registerCommand(OPEN, (place: language.Place) => open(place)),
+    // The button on an item of the tree goes to the Markdown itself.
+    vscode.commands.registerCommand(OPEN_SOURCE, (node?: language.Node) => (node?.place ? open(node.place, true) : undefined)),
     vscode.commands.registerCommand(REFRESH, () => {
       for (const root of loaded.keys()) schedule(root);
       return searchAll();
