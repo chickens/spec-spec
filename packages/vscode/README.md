@@ -37,6 +37,17 @@ To format on save, make the extension the formatter for Markdown in your setting
 
 A Markdown file that is not part of a spec is left as it is.
 
+## With markdownlint
+
+The markdownlint extension reports the anchor of every ID as inline HTML (`MD033`), and the `Covers` and `Leaves` headings of a second Scope as duplicates (`MD024`). To allow both, put a file named `.markdownlint.jsonc` in the spec folder, or copy the one in the [template](https://github.com/chickens/spec-spec/tree/main/template):
+
+```jsonc
+{
+  "MD033": { "allowed_elements": ["a"] },
+  "MD024": { "siblings_only": true }
+}
+```
+
 ## Without the extension
 
 VS Code can show the output of `spec-spec check` in the Problems panel through a task. Put this in `.vscode/tasks.json`, and run it with **Tasks: Run Test Task**:

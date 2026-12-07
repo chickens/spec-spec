@@ -134,7 +134,7 @@ gh release download --repo chickens/spec-spec --pattern install.sh --output - | 
 
 For Windows, or to install the npm package, see [Release files](#release-files).
 
-**2. Copy the template.** The folder [template/](template/SPEC.md) is a spec with an index and one module, which the CLI passes as it is. Copy it into your project as `spec/`, then replace its text and its example rows with your own. To start from nothing instead, skip this step: your agent can write the first files.
+**2. Copy the template.** The folder [template/](template/SPEC.md) is a spec with an index and one module, which the CLI passes as it is. It also has a `.markdownlint.jsonc`, so that markdownlint accepts the anchors that `spec-spec format` writes. Copy it into your project as `spec/`, then replace its text and its example rows with your own. To start from nothing instead, skip this step: your agent can write the first files.
 
 **3. Give your agent [AGENTS.md](AGENTS.md).** Copy it into your project, or add its text to the instruction file that your agent already reads. It tells the agent how to read, write and change a spec. Then ask for what you want, for example:
 
