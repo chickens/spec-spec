@@ -32,6 +32,7 @@ The file names and the `manage/` subdirectory are a choice. A module is any file
 | Terms beside the text that uses them | `rate-limit.md` defines its settings under Settings and the limiter under Counting and refusing. `redirect.md` defines the two pages under Pages |
 | Terms in a section of their own | `product.md` holds the words that every module uses under Terms |
 | An ordinary table and an image in the text | The table of states under States in `links.md`, and the wireframe under The first screen in `manage/dashboard.md`. They explain, and add no requirements |
+| A diagram written as text | The states of a link under States in `links.md`, and how a redirect request is answered under Responses in `redirect.md`. Each is a Mermaid code block, which GitHub draws and an agent reads as text |
 | IDs that are names | `REDIRECT-active-302` and `LIMIT-refuse-at-limit` say which module they belong to and what they are about |
 | Requirements for the whole product | `HOP-no-visitor-data` (privacy) and `HOP-container-image` (delivery) are in `product.md`, a module like any other. Modules that rely on its rows reference them |
 | A narrow Scope and a wide one | `manage/api.md` covers almost everything. `manage/dashboard.md` leaves the visual design and the wording to the builder |

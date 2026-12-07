@@ -119,6 +119,8 @@ spec/
 └── assets/          images, schemas and test data
 ```
 
+For a diagram, the preferred form is a [Mermaid](https://mermaid.js.org) code block. It is text, so an agent can read it and a pull request shows what changed in it, and GitHub draws it.
+
 A spec cannot link to the code that implements it. The CLI fails a link that leaves the spec folder, unless an `allow` setting names the directory.
 
 For a complete module, see [the sample in the standard](spec/format.md#a-sample-module). For a larger example, see [Hop](examples/README.md), a spec for a link shortener in eight modules.

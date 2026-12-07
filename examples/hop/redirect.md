@@ -22,6 +22,19 @@ Hop recognises a redirect request by its path alone. It then answers by the meth
 | Redirect request | A request for a path of exactly one segment that is not a reserved slug ([LINKS-reserved-slugs]) | <a id="REDIRECT-redirect-request"></a>REDIRECT-redirect-request |
 | The link | The link ([HOP-link]) whose slug ([HOP-slug]) equals the segment of a redirect request ([REDIRECT-redirect-request]), once [LINKS-slug-lower-case] has been applied | <a id="REDIRECT-the-link"></a>REDIRECT-the-link |
 
+The diagram shows how a redirect request is answered when neither [REDIRECT-database-down-503] nor [LIMIT-refuse-at-limit] applies:
+
+```mermaid
+flowchart TD
+    request(["Redirect request"]) --> method{"GET or HEAD?"}
+    method -- no --> other["405"]
+    method -- yes --> exists{"Is the segment the slug of a link?"}
+    exists -- no --> missing["404 and the not-found page"]
+    exists -- yes --> which{"State of the link"}
+    which -- active --> found["302 to the target"]
+    which -- expired or disabled --> gone["410 and the gone page"]
+```
+
 | ID | Requirement |
 | --- | --- |
 | <a id="REDIRECT-active-302"></a>REDIRECT-active-302 | When the method is `GET` or `HEAD`, and the link ([REDIRECT-the-link]) is active ([LINKS-active-state]), Hop answers `302` with `Location` set to the target exactly as stored ([LINKS-target-stored-as-given]), `Cache-Control: no-store`, and no body |

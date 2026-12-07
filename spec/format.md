@@ -87,6 +87,18 @@ A module is ordinary Markdown. The authors choose its headings, their levels and
 
 A module is easiest to read when it begins with a title and a few sentences that say what it is for, and when each section holds everything about one subject: the text that explains it, its terms, its requirements and its open questions. The standard does not require this.
 
+To draw a flow, a sequence of messages or a set of states, the preferred form is a [Mermaid](https://mermaid.js.org) diagram in a code block marked `mermaid`:
+
+````markdown
+```mermaid
+stateDiagram-v2
+    Unpaid --> Paid: the charge is accepted
+    Unpaid --> Unpaid: the charge is declined
+```
+````
+
+A Mermaid diagram is text. A person or an agent reads it as it is written, a change to it shows in a diff, and GitHub and most Markdown renderers draw it. An image suits what Mermaid cannot draw, such as a wireframe. A diagram is explanation, like all text outside the tables: what must be true of the software is written as rows.
+
 | ID | Requirement |
 | --- | --- |
 | <a id="FORM-free-markdown"></a>FORM-free-markdown | A module holds any Markdown, under headings that the authors choose, at any levels and in any order |

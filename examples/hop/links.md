@@ -35,6 +35,18 @@ A link is in exactly one of three states, which follow from two of its fields:
 | no | a time that is not in the future | Expired |
 | no | nothing, or a time in the future | Active |
 
+A member disables or enables a link, and sets or clears its expiry. A link also expires when its `expires_at` passes. No link leaves these three states, because a link is never deleted ([LINKS-never-deleted]).
+
+```mermaid
+stateDiagram-v2
+    Active --> Expired: expires_at passes
+    Expired --> Active: expiry set to a later time, or cleared
+    Active --> Disabled: disabled by a member
+    Expired --> Disabled: disabled by a member
+    Disabled --> Active: enabled, with no expires_at or one in the future
+    Disabled --> Expired: enabled, after expires_at has passed
+```
+
 | ID | Requirement |
 | --- | --- |
 | <a id="LINKS-disabled-state"></a>LINKS-disabled-state | When `disabled` is yes, the link is disabled |

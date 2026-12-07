@@ -96,6 +96,7 @@ You do not write the `<a id>` anchors, the list under `References` or the link d
 | Part | How to write it |
 | --- | --- |
 | Structure | The headings are yours to choose. A module reads best when it begins with a title and a paragraph that says what it is for, and has one section for each subject. Put everything about a subject in its section: explanation, examples, terms, requirements, reasons and open questions. A module has no front matter. |
+| Diagrams | To draw a flow, a sequence of messages or a set of states, write a Mermaid diagram in a code block marked `mermaid`, not an image. It is text, so you and other agents can read it, and a change to it shows in a diff. Use an image only for what Mermaid cannot draw, such as a wireframe. A diagram is explanation: write what must be true as rows. |
 | Requirements | Each row is one full sentence that says what is true of the software. If it applies only in some case, start the sentence with the case: "When the card is declined, the customer is told ...". Write something that must never happen with its negative: "A card number is never stored". |
 | Test cases | Cover an edge case with a requirement that gives a concrete case and its result: "When the customer pays for an unpaid order twice in one second, one charge is made ([PAY-charged-once])". Reference the requirements it is a case of, and put it in the same table. |
 | Terms | The ID is the last column, so that the term is read first. Put a term next to the text that uses it. |
