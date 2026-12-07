@@ -1,7 +1,7 @@
 {
   "name": "spec-spec-vscode",
   "displayName": "Spec Spec",
-  "description": "Checks a Spec Spec spec as you type, completes IDs, shows a row when you point at its ID in the editor or the preview, and formats the spec.",
+  "description": "Checks a Spec Spec spec as you type, shows the spec as a tree with the places that reference and cite each row, completes IDs, and formats the spec.",
   "version": "0.1.0",
   "publisher": "chickens",
   "private": true,
@@ -56,8 +56,48 @@
         "command": "spec-spec.addQuestion",
         "title": "Add an open question",
         "category": "Spec Spec"
+      },
+      {
+        "command": "spec-spec.refreshTree",
+        "title": "Refresh the tree",
+        "category": "Spec Spec",
+        "icon": "$(refresh)"
       }
     ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "spec-spec",
+          "title": "Spec Spec",
+          "icon": "media/spec-spec.svg"
+        }
+      ]
+    },
+    "views": {
+      "spec-spec": [
+        {
+          "id": "spec-spec.tree",
+          "name": "Spec",
+          "icon": "media/spec-spec.svg",
+          "contextualTitle": "Spec Spec"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "spec-spec.tree",
+        "contents": "No spec was found in this workspace. A spec is a folder with a file named SPEC.md, which lists the modules of the spec."
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "spec-spec.refreshTree",
+          "when": "view == spec-spec.tree",
+          "group": "navigation"
+        }
+      ]
+    },
     "problemMatchers": [
       {
         "name": "spec-spec",
@@ -104,6 +144,11 @@
           ],
           "default": "asYouType",
           "description": "When the extension writes the parts of a spec file that follow from the rest: the anchors of IDs, the list under References and the link definitions."
+        },
+        "spec-spec.citations.exclude": {
+          "type": "string",
+          "default": "**/{node_modules,dist,build,out,target,vendor,coverage}/**",
+          "description": "A glob pattern for the files and folders that are not searched for citations of IDs. Markdown files, and files and folders whose name starts with a dot, are never searched."
         }
       }
     }

@@ -228,3 +228,54 @@ test("formatting a file writes the anchor, the list under References and the lin
   writeFileSync(path, unsaved);
   assert.deepEqual(language.formatAll(language.load(root).spec!).map((change) => change.file), [path]);
 });
+
+test("the words with the shape of an ID are found in a text, and a file that is not text has none", () => {
+  const found = language.idsIn("// PAY-charged-once\r\ntest(\"PAY-double-payment: one charge\", () => {}); // not pay-x or PAY_x\n");
+  assert.deepEqual(found.map(({ id, line, start, end }) => ({ id, line, start, end })), [
+    { id: "PAY-charged-once", line: 0, start: 3, end: 19 },
+    { id: "PAY-double-payment", line: 1, start: 6, end: 24 },
+  ]);
+  assert.equal(found[0]!.text, "// PAY-charged-once");
+  assert.deepEqual(language.idsIn("PAY-charged-once\0\u0001"), []);
+});
+
+test("the outline of a spec has its modules, sections and rows, with the places that reference and cite each row", () => {
+  const code = join(HOP, "..", "src", "redirect.ts");
+  const cite = (id: string, line: number): language.Citation => ({ id, file: code, line, start: 3, end: 3 + id.length, text: `// ${id}` });
+  const tree = language.outline(language.load(HOP), [cite("REDIRECT-responses-apply", 4), cite("REDIRECT-no-such-row", 9), cite("HOP-member", 12)], join(HOP, ".."));
+  assert.equal(tree.label, "Hop");
+  assert.match(tree.description, /^hop · \d+ not cited in code$/);
+  assert.deepEqual(tree.children.map((node) => node.label), hop.modules.map((module) => module.title));
+
+  const all = (node: language.Node): language.Node[] => [node, ...node.children.flatMap(all)];
+  const nodes = all(tree);
+  assert.equal(new Set(nodes.map((node) => node.id)).size, nodes.length);
+  const rows = nodes.filter((node) => node.kind === "requirement" || node.kind === "term" || node.kind === "question");
+  assert.deepEqual(rows.map((node) => node.label), hop.modules.flatMap((module) => module.rows.map((row) => row.id)));
+
+  const cited = rows.find((node) => node.label === "REDIRECT-responses-apply")!;
+  assert.equal(cited.cited, true);
+  assert.deepEqual(cited.children.at(-1), { id: `${cited.id}@${code}:4`, kind: "citation", label: "src/redirect.ts:5", description: "// REDIRECT-responses-apply", tooltip: "Cited in src/redirect.ts:5", place: { file: code, line: 4, start: 3, end: 27 }, cited: null, children: [] });
+  // A term that code cites shows the place, and is not counted as cited or not cited.
+  const term = rows.find((node) => node.label === "HOP-member")!;
+  assert.equal(term.cited, null);
+  assert.equal(term.children.at(-1)!.kind, "citation");
+  assert.equal(term.children.some((node) => node.kind === "reference" && node.label.startsWith("links.md:")), true);
+  const uncited = rows.filter((node) => node.cited === false).length;
+  assert.equal(uncited, hop.modules.flatMap((module) => module.rows).filter((row) => row.kind === "requirement").length - 1);
+  assert.equal(tree.description, `hop · ${uncited} not cited in code`);
+
+  // A module with one section shows its rows directly, and one with several shows the sections.
+  const module = (title: string) => tree.children.find((node) => node.label === title)!;
+  assert.equal(module("Links").children.some((node) => node.kind === "section"), true);
+  for (const node of tree.children) assert.equal(node.children.filter((child) => child.kind === "section").length !== 1, true);
+});
+
+test("a spec that cannot be read is one item in the tree", () => {
+  const root = mkdtempSync(join(tmpdir(), "spec-spec-language-"));
+  writeFileSync(join(root, "SPEC.md"), "# Shop\n\n## Specification info\n\n- spec-spec: 99.0\n");
+  const tree = language.outline(language.load(root), [], join(root, ".."));
+  assert.equal(tree.description, "cannot be read");
+  assert.deepEqual(tree.children, []);
+  assert.equal(tree.place!.file, join(root, "SPEC.md"));
+});

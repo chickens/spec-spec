@@ -7,7 +7,7 @@
 - **Every requirement has a named ID.** Each requirement is one table row with an ID such as `PAY-charged-once`. The ID never changes. Code and tests cite it, and `spec-spec coverage` lists each requirement with the places that cite it, and marks the ones that nothing cites.
 - **Modular.** A spec is a folder of modules, one Markdown file per area of the product. A module names each row it uses from another module, like an import. `spec-spec show` prints what applies to one module, so an agent can be given that and nothing else.
 - **Checked in CI.** The CLI is a single executable with no dependencies. It exits with an error on a reference to a row that does not exist, an ID declared twice, or a link to a file that is missing.
-- **Editor support.** A VS Code extension checks the spec as you type, completes IDs, and shows the row behind an ID, in the spec and in the code and tests that cite it.
+- **Editor support.** A VS Code extension checks the spec as you type, completes IDs, and shows the row behind an ID, in the spec and in the code and tests that cite it. It shows the spec as a tree, with the places that reference and cite each row, and marks each requirement that no code cites.
 - **Separate from the code.** The CLI fails a spec that links to a file outside its own folder, unless the spec allows that directory. A spec cannot come to depend on its implementation.
 - **Defined handling of gaps.** A Scope lists what the spec covers and what it leaves to the builder. An open question says what to do until it is decided. When the spec does not answer something, the agent knows whether to ask, decide or wait.
 - **Works on existing software.** An agent can extract a spec from code or documents you already have. Existing documents can become modules as they are.
@@ -158,7 +158,7 @@ You write a row with its ID, and references in square brackets. `spec-spec forma
 
 Each error message includes the ID of the requirement in the standard that the spec breaks, such as `FORM-link-definitions`.
 
-**5. In VS Code, install the extension.** It shows the same errors as you type, completes IDs after `[`, shows a row when you point at its ID, and formats the spec. See [Spec Spec for VS Code](packages/vscode/README.md), which also has a task that shows the output of `spec-spec check` in the Problems panel without the extension.
+**5. In VS Code, install the extension.** It shows the same errors as you type, completes IDs after `[`, shows a row when you point at its ID, and formats the spec. Its tree in the activity bar lists every row with the places in the spec and the code that name it. See [Spec Spec for VS Code](packages/vscode/README.md), which also has a task that shows the output of `spec-spec check` in the Problems panel without the extension.
 
 ## In this repository
 

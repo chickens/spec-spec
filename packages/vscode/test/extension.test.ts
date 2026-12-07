@@ -1,9 +1,9 @@
 // Runs the built extension against a stand-in for the editor's API. This checks how the extension uses the API, not the editor itself.
 import assert from "node:assert/strict";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { test } from "node:test";
 import { loadSpec } from "../../spec-spec/src/index.ts";
@@ -50,6 +50,13 @@ const spec = join(root, "spec");
 mkdirSync(join(root, "src"), { recursive: true });
 cpSync(join(import.meta.dirname, "../../../examples/hop"), spec, { recursive: true });
 const read = (path: string): string => readFileSync(join(spec, path), "utf8");
+// Code beside the spec: a test that cites two rows, one of them twice, and files that are not searched.
+writeFileSync(join(root, "src", "links.test.ts"), '// LINKS-slug-unique\ntest("LINKS-slug-unique: a slug is given once", () => {});\n\ntest("LINKS-slug-length", () => {});\n// UTF-8 and LINKS-no-such-row are not rows\n');
+mkdirSync(join(root, "node_modules", "other"), { recursive: true });
+writeFileSync(join(root, "node_modules", "other", "index.js"), "// LINKS-never-deleted\n");
+writeFileSync(join(root, "NOTES.md"), "LINKS-never-deleted is described here.\n");
+/** Every file under a directory. */
+const filesUnder = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? filesUnder(join(dir, entry.name)) : [join(dir, entry.name)]));
 
 const providers: Record<string, Any> = {};
 const listeners: Record<string, ((value: Any) => void)[]> = {};
@@ -74,6 +81,9 @@ let pick = "";
 /** The value of the setting `spec-spec.update`. */
 let update = "onSave";
 const contexts: Record<string, unknown> = {};
+/** The tree that the extension made, and how many times it asked for it to be drawn again. */
+let tree: Any;
+let drawn = 0;
 const typed: string[] = [];
 
 /** A text with edits made to it, the last in the text first, so that the places of the others stay right. */
@@ -95,6 +105,15 @@ const vscode = {
   CompletionItemKind: { Reference: 17, Snippet: 14 },
   SnippetString: Holder,
   CodeActionKind: { QuickFix: "quickfix" },
+  TreeItemCollapsibleState: { None: 0, Collapsed: 1, Expanded: 2 },
+  TreeItem: Holder,
+  ThemeIcon: Holder,
+  ThemeColor: Holder,
+  EventEmitter: class {
+    event = () => ({ dispose() {} });
+    fire = () => void drawn++;
+    dispose() {}
+  },
   Diagnostic: class {
     range: Range;
     message: string;
@@ -147,6 +166,7 @@ const vscode = {
     showInformationMessage: say,
     showErrorMessage: say,
     createStatusBarItem: () => status,
+    createTreeView: (_id: string, options: Any) => ((tree = options.treeDataProvider), { dispose() {} }),
     createTextEditorDecorationType: (style: Any) => ({ style, dispose() {} }),
     onDidChangeVisibleTextEditors: on("editors"),
     onDidChangeActiveTextEditor: on("active"),
@@ -156,14 +176,20 @@ const vscode = {
   },
   workspace: {
     textDocuments: documents,
-    findFiles: async () => [uri(join(spec, "SPEC.md"))],
-    createFileSystemWatcher: () => ({ onDidCreate: on("created"), onDidChange: on("written"), onDidDelete: on("deleted"), dispose() {} }),
+    findFiles: async (pattern: string) => (pattern === "**/SPEC.md" ? [uri(join(spec, "SPEC.md"))] : filesUnder(root).map(uri)),
+    createFileSystemWatcher: (pattern: string) => {
+      const of = pattern === "**/*.md" ? "" : "Code";
+      return { onDidCreate: on(`created${of}`), onDidChange: on(`written${of}`), onDidDelete: on(`deleted${of}`), dispose() {} };
+    },
+    asRelativePath: (path: string) => relative(root, path),
+    getWorkspaceFolder: () => ({ uri: uri(root) }),
+    onDidChangeConfiguration: on("configuration"),
     onDidOpenTextDocument: on("opened"),
     onDidChangeTextDocument: on("changed"),
     onDidSaveTextDocument: on("saved"),
     onDidCloseTextDocument: on("closed"),
     onWillSaveTextDocument: on("saving"),
-    getConfiguration: () => ({ get: () => update }),
+    getConfiguration: () => ({ get: (name: string, otherwise: Any) => (name === "update" ? update : otherwise) }),
     // Makes each edit in the file on disk, as the editor does once the document is saved.
     applyEdit: async (edit: Any) => {
       for (const [path, edits] of edit.edits as Map<string, Any[]>) {
@@ -267,7 +293,7 @@ test("pointing at an ID in a code file shows its row, and leads to where it is d
   assert.equal(read("links.md").split("\n")[declared.range.start.line]!.slice(declared.range.start.character, declared.range.end.character), "LINKS-slug-unique");
 
   const places = providers.references.provideReferences(code, at, { includeDeclaration: true });
-  assert.deepEqual([...new Set(places.map((place: Any) => place.uri.fsPath))], [join(spec, "links.md"), join(spec, "manage/api.md")]);
+  assert.deepEqual([...new Set(places.map((place: Any) => place.uri.fsPath))], [join(spec, "links.md"), join(spec, "manage/api.md"), join(root, "src", "links.test.ts")]);
   assert.equal(providers.hover.provideHover(code, new Position(0, 2)), undefined);
 });
 
@@ -357,6 +383,67 @@ test("a row is found by its ID or its words, from a list and from the symbols of
   assert.deepEqual(symbols.map((symbol: Any) => symbol.values[0]), ["LINKS-slug-unique"]);
   assert.equal(providers.symbols.provideWorkspaceSymbols("links-slug-len").some((symbol: Any) => symbol.values[0] === "LINKS-slug-length"), true);
   assert.deepEqual(providers.symbols.provideWorkspaceSymbols("no row says this"), []);
+});
+
+test("the tree shows the modules, their sections and rows, and under each row the places that reference and cite it", async () => {
+  const labels = (nodes: Any[]) => nodes.map((node) => node.label);
+  const item = (node: Any) => tree.getTreeItem(node);
+  const modules = tree.getChildren();
+  assert.deepEqual(labels(modules), loadSpec(spec).modules.map((module) => module.title));
+  const links = modules.find((node: Any) => node.label === "Links");
+  assert.equal(item(links).values[1], 1);
+  assert.match(item(links).description, /^LINKS · \d+ not cited in code$/);
+  assert.deepEqual(item(links).command.arguments, [{ file: join(spec, "links.md"), line: 0, start: 0, end: 0 }]);
+
+  const slugs = links.children.find((node: Any) => node.label === "Slugs");
+  assert.equal(slugs.kind, "section");
+  const row = slugs.children.find((node: Any) => node.label === "LINKS-slug-unique");
+  assert.equal(item(row).iconPath.values[0], "pass");
+  assert.equal(item(row).description, "A slug, once given to a link, is never given to another");
+  assert.equal(read("links.md").split("\n")[row.place.line]!.slice(row.place.start, row.place.end), "LINKS-slug-unique");
+
+  // First the places in the spec, then the places in the code. A line that names the row twice is one place.
+  assert.deepEqual(row.children.map((node: Any) => node.kind), ["reference", "reference", "citation", "citation"]);
+  assert.match(row.children[0].label, /^links\.md:\d+$/);
+  assert.match(row.children[1].label, /^manage\/api\.md:\d+$/);
+  assert.deepEqual(labels(row.children.slice(2)), ["src/links.test.ts:1", "src/links.test.ts:2"]);
+  assert.equal(row.children[3].description, 'test("LINKS-slug-unique: a slug is given once", () => {});');
+  assert.equal(item(row.children[3]).values[1], 0);
+  await commands["spec-spec.open"]!(...(item(row.children[3]).command.arguments as []));
+  assert.equal(opened.at(-1).at.fsPath, join(root, "src", "links.test.ts"));
+  assert.deepEqual(opened.at(-1).options.selection, new Range(1, 6, 1, 23));
+
+  // A requirement that no code cites is marked. Markdown outside the spec and node_modules do not count, and terms and open questions are not marked.
+  const rows = links.children.flatMap((node: Any) => (node.kind === "section" ? node.children : [node]));
+  const never = rows.find((node: Any) => node.label === "LINKS-never-deleted");
+  assert.equal(never.cited, false);
+  assert.deepEqual(item(never).iconPath.values.map((value: Any) => value.values?.[0] ?? value), ["circle-outline", "list.warningForeground"]);
+  assert.match(item(never).description, /^not cited · A link is never deleted/);
+  assert.equal(rows.find((node: Any) => node.label === "LINKS-slug-length").cited, true);
+  assert.equal(rows.filter((node: Any) => node.kind !== "requirement").every((node: Any) => node.cited === null && !node.description.startsWith("not cited")), true);
+  assert.equal(Number(/\d+/.exec(item(links).description)![0]), rows.filter((node: Any) => node.cited === false).length);
+});
+
+test("the tree follows the code: a citation that is written appears, and one that is deleted goes", async () => {
+  const find = (id: string) =>
+    tree
+      .getChildren()
+      .flatMap((module: Any) => module.children)
+      .flatMap((node: Any) => (node.kind === "section" ? node.children : [node]))
+      .find((node: Any) => node.label === id);
+  const file = join(root, "src", "delete.ts");
+  writeFileSync(file, "// LINKS-never-deleted\nexport const keep = true;\n");
+  const before = drawn;
+  for (const listener of listeners.createdCode!) listener(uri(file));
+  await wait(300);
+  assert.equal(drawn > before, true);
+  assert.equal(find("LINKS-never-deleted").cited, true);
+  assert.deepEqual(find("LINKS-never-deleted").children.at(-1).label, "src/delete.ts:1");
+
+  rmSync(file);
+  for (const listener of listeners.deletedCode!) listener(uri(file));
+  await wait(300);
+  assert.equal(find("LINKS-never-deleted").cited, false);
 });
 
 test("in the preview, an ID in its row does not wrap, and a reference shows its row", () => {

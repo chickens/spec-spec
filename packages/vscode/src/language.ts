@@ -1,8 +1,8 @@
 /**
- * What the editor shows for a spec: problems, the row behind an ID, the places that reference it, completions and formatting.
+ * What the editor shows for a spec: problems, the row behind an ID, the places that reference it, completions, formatting and the tree of the spec.
  * Nothing here uses the editor's API, so that it can be tested without the editor.
  */
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, relative, sep } from "node:path";
 import { findRoot, formatModule, ID_SOURCE, loadSpec, statement, type Kind, type Module, type Row, type Spec } from "../../spec-spec/src/index.ts";
 
 /** A stretch of one line. Lines and characters are counted from 0, as the editor counts them. */
@@ -478,4 +478,117 @@ export function entries(spec: Spec): Entry[] {
     const place = declaration(spec, candidate.id);
     return place ? [{ ...candidate, place }] : [];
   });
+}
+
+/** A word with the shape of an ID in a file outside the spec, such as code or a test. `text` is the line that it is in. */
+export interface Mention extends Span {
+  id: string;
+  text: string;
+}
+
+export interface Citation extends Mention {
+  file: string;
+}
+
+/** Every word in a text that has the shape of an ID. A file that is not text has none. */
+export function idsIn(text: string): Mention[] {
+  if (text.includes("\0")) return [];
+  return text.split(/\r?\n/).flatMap((line, at) => [...line.matchAll(ID_IN_TEXT)].map((match) => ({ id: match[0], line: at, start: match.index, end: match.index + match[0].length, text: line })));
+}
+
+/** One item of the tree that the editor shows for a spec. */
+export interface Node {
+  /** A name that stays the same while the spec changes around the item, so that the editor keeps the item open. */
+  id: string;
+  kind: "spec" | "module" | "section" | Kind | "reference" | "citation";
+  label: string;
+  description: string;
+  tooltip: string;
+  /** Where selecting the item leads. */
+  place: Place | null;
+  /** For a requirement: whether a file outside the spec cites it. Null for every other item. */
+  cited: boolean | null;
+  children: Node[];
+}
+
+const path = (from: string, to: string): string => relative(from, to).split(sep).join("/");
+const short = (text: string): string => {
+  // A row of a table is shown without its bars: the ID, then the cells.
+  const words = text
+    .replace(/<a id="[^"]*"><\/a>/g, "")
+    .replace(/^\s*\|\s*|\s*\|\s*$/g, "")
+    .replace(/\s+\|\s+/g, " · ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return words.length > 200 ? `${words.slice(0, 199)}…` : words;
+};
+const uncitedIn = (nodes: readonly Node[]): number => nodes.reduce((sum, node) => sum + (node.cited === false ? 1 : 0) + uncitedIn(node.children), 0);
+const notCited = (n: number): string => (n === 0 ? "" : `${n} not cited in code`);
+
+/**
+ * The tree of a spec: its modules, their sections and their rows. Under each row are the places in the spec that reference it, then the places outside the spec that cite it.
+ * `citations` are the words with the shape of an ID in the files that belong with this spec, and paths of those files are shown from `base`.
+ */
+export function outline(loaded: Loaded, citations: readonly Citation[], base: string): Node {
+  const { root, spec } = loaded;
+  const index = { file: join(root, "SPEC.md"), line: 0, start: 0, end: 0 };
+  const folder = path(base, root) || basename(root);
+  if (!spec) return { id: root, kind: "spec", label: folder, description: "cannot be read", tooltip: loaded.problems[0]?.message ?? "", place: index, cited: null, children: [] };
+
+  const used = new Set<string>();
+  /** Two rows that declare the same ID, which is a failure, still get items with different names. */
+  const unique = (id: string): string => {
+    let name = id;
+    for (let n = 2; used.has(name); n++) name = `${id}~${n}`;
+    used.add(name);
+    return name;
+  };
+  const byId = new Map<string, Citation[]>();
+  for (const citation of citations) byId.set(citation.id, [...(byId.get(citation.id) ?? []), citation]);
+
+  const rowNode = (row: Row, module: Module, parent: string): Node => {
+    const id = unique(`${parent}/${row.id}`);
+    const seen = new Set<string>();
+    const once = (place: Place): boolean => !seen.has(`${place.file}:${place.line}`) && !!seen.add(`${place.file}:${place.line}`);
+    const references = referencesTo(spec, row.id)
+      .filter(once)
+      .map((place): Node => {
+        const from = filesOf(spec).find((file) => file.file === place.file)!;
+        const label = `${path(root, place.file)}:${place.line + 1}`;
+        return { id: `${id}@${label}`, kind: "reference", label, description: short(from.lines[place.line] ?? ""), tooltip: `Referenced in ${nameOf(from)}`, place, cited: null, children: [] };
+      });
+    const cites = (byId.get(row.id) ?? []).filter(once).map((citation): Node => {
+      const label = `${path(base, citation.file)}:${citation.line + 1}`;
+      const place = { file: citation.file, line: citation.line, start: citation.start, end: citation.end };
+      return { id: `${id}@${citation.file}:${citation.line}`, kind: "citation", label, description: short(citation.text), tooltip: `Cited in ${label}`, place, cited: null, children: [] };
+    });
+    const cited = row.kind === "requirement" ? cites.length > 0 : null;
+    const text = statement(row);
+    const where = `${KINDS[row.kind]} in ${sectionOf(row, module)}`;
+    const tooltip = `${row.id}\n\n${text}\n\n${where}${cited === null ? "" : cited ? `\nCited in code: ${count(cites.length, "place")}` : "\nNo code cites this requirement"}`;
+    return { id, kind: row.kind, label: row.id, description: cited === false ? `not cited · ${text}` : text, tooltip, place: declaration(spec, row.id), cited, children: [...references, ...cites] };
+  };
+
+  const moduleNode = (module: Module): Node => {
+    const id = unique(`${root}/${module.path}`);
+    const nameOfSection = (row: Row) => row.headings.filter((heading) => heading !== module.title).join(" › ");
+    const names = [...new Set(module.rows.map(nameOfSection))];
+    // A module whose rows are all in one section shows them directly.
+    const sections = names.filter((name) => name !== "").length > 1;
+    const children: Node[] = module.rows.filter((row) => !sections || nameOfSection(row) === "").map((row) => rowNode(row, module, id));
+    for (const name of sections ? names.filter((candidate) => candidate !== "") : []) {
+      const rows = module.rows.filter((row) => nameOfSection(row) === name);
+      const section = unique(`${id}/${name}`);
+      const nodes = rows.map((row) => rowNode(row, module, section));
+      const place = declaration(spec, rows[0]!.id);
+      children.push({ id: section, kind: "section", label: name, description: notCited(uncitedIn(nodes)), tooltip: `${name}: ${count(rows.length, "row")}`, place, cited: null, children: nodes });
+    }
+    const description = [module.key, notCited(uncitedIn(children))].filter(Boolean).join(" · ");
+    const tooltip = [`${nameOf(module)} (${module.path})`, module.description, count(module.rows.length, "row")].filter(Boolean).join("\n\n");
+    return { id, kind: "module", label: nameOf(module), description, tooltip, place: { file: module.file, line: 0, start: 0, end: 0 }, cited: null, children };
+  };
+
+  const children = spec.modules.map(moduleNode);
+  const description = [folder, notCited(uncitedIn(children))].filter(Boolean).join(" · ");
+  return { id: root, kind: "spec", label: spec.index.title || folder, description, tooltip: `${spec.index.title || folder}: ${summary(loaded)}`, place: index, cited: null, children };
 }

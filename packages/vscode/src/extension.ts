@@ -1,5 +1,6 @@
 /** The Spec Spec extension for VS Code. It connects the editor to `language.ts`, which does the work. */
-import { basename, dirname, join } from "node:path";
+import { readFile, stat } from "node:fs/promises";
+import { basename, dirname, join, sep } from "node:path";
 import * as vscode from "vscode";
 import * as language from "./language.ts";
 import * as preview from "./preview.ts";
@@ -15,6 +16,20 @@ const NEW_ROW = "spec-spec.newRow";
 const AT_ROW = "spec-spec.atRow";
 /** How long after the last change the anchors, the References list and the link definitions of a file are brought up to date, in milliseconds. */
 const TIDY_DELAY = 700;
+const OPEN = "spec-spec.open";
+const REFRESH = "spec-spec.refreshTree";
+const TREE = "spec-spec.tree";
+/** The icon of each kind of item in the tree. */
+const ICONS: Record<language.Node["kind"], string> = {
+  spec: "book",
+  module: "markdown",
+  section: "list-tree",
+  term: "symbol-key",
+  requirement: "pass",
+  question: "question",
+  reference: "references",
+  citation: "code",
+};
 const ADD: Record<string, "requirement" | "term" | "question"> = {
   "spec-spec.addRequirement": "requirement",
   "spec-spec.addTerm": "term",
@@ -81,6 +96,82 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
   const rangeOf = (span: language.Span): vscode.Range => new vscode.Range(span.line, span.start, span.line, span.end);
   const locationOf = (place: language.Place): vscode.Location => new vscode.Location(vscode.Uri.file(place.file), rangeOf(place));
 
+  /** The words with the shape of an ID in each file outside the specs, by the path of the file. The tree and Find References show the ones that name a row. */
+  const mentions = new Map<string, language.Mention[]>();
+  const treeChanged = new vscode.EventEmitter<void>();
+  let drawing: ReturnType<typeof setTimeout> | undefined;
+  /** Draws the tree again, once for changes that come together. */
+  const redraw = (): void => {
+    clearTimeout(drawing);
+    drawing = setTimeout(() => treeChanged.fire(), 100);
+  };
+
+  const within = (file: string, dir: string): boolean => file === dir || file.startsWith(dir + sep);
+  /** Whether a file is searched for citations: not Markdown, and not in a directory that the CLI's `coverage` skips too. */
+  const searched = (file: string): boolean => {
+    const names = vscode.workspace.asRelativePath(file, false).split(/[\\/]/);
+    return !file.endsWith(".md") && !names.some((name) => name.startsWith(".") || name === "node_modules" || name === "dist");
+  };
+  /** Reads one file for words with the shape of an ID. */
+  const search = async (file: string): Promise<void> => {
+    mentions.delete(file);
+    if (!searched(file)) return;
+    try {
+      const stats = await stat(file);
+      if (!stats.isFile() || stats.size > 1_000_000) return;
+      const found = language.idsIn(await readFile(file, "utf8"));
+      if (found.length > 0) mentions.set(file, found);
+    } catch {
+      // A file that is gone or cannot be read cites nothing.
+    }
+  };
+  let searches = 0;
+  /** Reads every file of the workspace for citations. */
+  const searchAll = async (): Promise<void> => {
+    const mine = ++searches;
+    const exclude = vscode.workspace.getConfiguration("spec-spec").get("citations.exclude", "");
+    const files = (await vscode.workspace.findFiles("**/*", exclude || null, 50_000)).filter((uri) => uri.scheme === "file").map((uri) => uri.fsPath);
+    if (mine !== searches) return;
+    mentions.clear();
+    for (let at = 0; at < files.length && mine === searches; at += 32) await Promise.all(files.slice(at, at + 32).map(search));
+    redraw();
+  };
+  /** The citations that belong with a spec: those in the files that sit beside it, outside every spec folder. */
+  const citationsOf = (root: string): language.Citation[] => {
+    const folders = [...loaded.keys()];
+    return [...mentions].flatMap(([file, found]) => (rootOf(file) === root && !folders.some((folder) => within(file, folder)) ? found.map((mention) => ({ ...mention, file })) : []));
+  };
+
+  /** The tree: each spec of the workspace, or the modules of the spec when there is one. */
+  const outlines = (): language.Node[] => {
+    const specs = [...loaded.values()]
+      .sort((a, b) => a.root.localeCompare(b.root))
+      .map((result) => language.outline(result, citationsOf(result.root), vscode.workspace.getWorkspaceFolder(vscode.Uri.file(result.root))?.uri.fsPath ?? dirname(result.root)));
+    return specs.length === 1 && specs[0]!.children.length > 0 ? specs[0]!.children : specs;
+  };
+  const tree = vscode.window.createTreeView<language.Node>(TREE, {
+    showCollapseAll: true,
+    treeDataProvider: {
+      onDidChangeTreeData: treeChanged.event,
+      getChildren: (node) => (node ? node.children : outlines()),
+      getTreeItem(node) {
+        const state = node.children.length === 0 ? vscode.TreeItemCollapsibleState.None : node.kind === "spec" ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed;
+        const item = new vscode.TreeItem(node.label, state);
+        item.id = node.id;
+        item.description = node.description;
+        item.tooltip = node.tooltip;
+        item.contextValue = node.kind;
+        // A requirement that no code cites has an empty circle in the colour of a warning.
+        item.iconPath =
+          node.cited === false
+            ? new vscode.ThemeIcon("circle-outline", new vscode.ThemeColor("list.warningForeground"))
+            : new vscode.ThemeIcon(ICONS[node.kind], node.cited ? new vscode.ThemeColor("testing.iconPassed") : undefined);
+        if (node.place) item.command = { command: OPEN, title: "Open", arguments: [node.place] };
+        return item;
+      },
+    },
+  });
+
   /** Reads a spec again and shows its problems. */
   const refresh = (root: string): language.Loaded => {
     clearTimeout(timers.get(root));
@@ -99,6 +190,7 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
     for (const [file, list] of byFile) diagnostics.set(vscode.Uri.file(file), list);
     shown.set(root, [...byFile.keys()]);
     showStatus();
+    redraw();
     return result;
   };
 
@@ -110,6 +202,7 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
     loaded.delete(root);
     for (const file of shown.get(root) ?? []) diagnostics.delete(vscode.Uri.file(file));
     shown.delete(root);
+    redraw();
   };
 
   const schedule = (root: string): void => {
@@ -262,6 +355,11 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
   };
 
   const watcher = vscode.workspace.createFileSystemWatcher("**/*.md");
+  /** The files that can cite a row change too. */
+  const code = vscode.workspace.createFileSystemWatcher("**/*");
+  const written = (uri: vscode.Uri): void => {
+    if (uri.scheme === "file" && searched(uri.fsPath)) void search(uri.fsPath).then(redraw);
+  };
   const onMarkdown = (document: vscode.TextDocument): void => {
     if (document.uri.scheme === "file" && document.languageId === "markdown") touched(document.uri.fsPath);
   };
@@ -273,6 +371,25 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
     watcher.onDidCreate((uri) => touched(uri.fsPath)),
     watcher.onDidChange((uri) => touched(uri.fsPath)),
     watcher.onDidDelete((uri) => touched(uri.fsPath)),
+    code,
+    code.onDidCreate(written),
+    code.onDidChange(written),
+    code.onDidDelete((uri) => {
+      // A directory that is deleted takes its files with it.
+      for (const file of [...mentions.keys()]) if (within(file, uri.fsPath)) mentions.delete(file);
+      redraw();
+    }),
+    tree,
+    treeChanged,
+    { dispose: () => clearTimeout(drawing) },
+    vscode.commands.registerCommand(OPEN, (place: language.Place) => vscode.window.showTextDocument(vscode.Uri.file(place.file), { selection: rangeOf(place), preserveFocus: true })),
+    vscode.commands.registerCommand(REFRESH, () => {
+      for (const root of loaded.keys()) schedule(root);
+      return searchAll();
+    }),
+    vscode.workspace.onDidChangeConfiguration((event) => {
+      if (event.affectsConfiguration("spec-spec.citations")) void searchAll();
+    }),
     vscode.workspace.onDidOpenTextDocument(onMarkdown),
     vscode.workspace.onDidChangeTextDocument((event) => {
       onMarkdown(event.document);
@@ -345,7 +462,8 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
         const spec = at && specFor(document);
         if (!at || !spec) return undefined;
         const declared = options.includeDeclaration ? language.declaration(spec, at.id) : null;
-        return [...(declared ? [declared] : []), ...language.referencesTo(spec, at.id)].map(locationOf);
+        const cited = citationsOf(rootOf(document.uri.fsPath) ?? "").filter((citation) => citation.id === at.id);
+        return [...(declared ? [declared] : []), ...language.referencesTo(spec, at.id), ...cited].map(locationOf);
       },
     }),
 
@@ -429,6 +547,7 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
     for (const index of indexes) touched(index.fsPath);
   });
   for (const document of vscode.workspace.textDocuments) onMarkdown(document);
+  void searchAll();
   vscode.window.visibleTextEditors.forEach(decorate);
 
   return {
