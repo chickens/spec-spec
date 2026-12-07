@@ -41,6 +41,21 @@
         "command": "spec-spec.goToRow",
         "title": "Go to a row",
         "category": "Spec Spec"
+      },
+      {
+        "command": "spec-spec.addRequirement",
+        "title": "Add a requirement",
+        "category": "Spec Spec"
+      },
+      {
+        "command": "spec-spec.addTerm",
+        "title": "Add a term",
+        "category": "Spec Spec"
+      },
+      {
+        "command": "spec-spec.addQuestion",
+        "title": "Add an open question",
+        "category": "Spec Spec"
       }
     ],
     "problemMatchers": [
@@ -64,7 +79,34 @@
     "markdown.markdownItPlugins": true,
     "markdown.previewStyles": [
       "./media/preview.css"
-    ]
+    ],
+    "keybindings": [
+      {
+        "command": "spec-spec.newRow",
+        "key": "enter",
+        "when": "editorTextFocus && !editorReadonly && editorLangId == markdown && spec-spec.atRow && !suggestWidgetVisible && !editorHasMultipleSelections"
+      }
+    ],
+    "configuration": {
+      "title": "Spec Spec",
+      "properties": {
+        "spec-spec.update": {
+          "type": "string",
+          "enum": [
+            "asYouType",
+            "onSave",
+            "never"
+          ],
+          "enumDescriptions": [
+            "Shortly after you stop typing, and when the file is saved.",
+            "When the file is saved.",
+            "Only when you format the file or the spec."
+          ],
+          "default": "asYouType",
+          "description": "When the extension writes the parts of a spec file that follow from the rest: the anchors of IDs, the list under References and the link definitions."
+        }
+      }
+    }
   },
   "scripts": {
     "build": "node scripts/build.mjs",

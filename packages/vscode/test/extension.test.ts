@@ -71,6 +71,18 @@ const editors: Any[] = [];
 const opened: Any[] = [];
 /** The label of the item that the next list picks. */
 let pick = "";
+/** The value of the setting `spec-spec.update`. */
+let update = "onSave";
+const contexts: Record<string, unknown> = {};
+const typed: string[] = [];
+
+/** A text with edits made to it, the last in the text first, so that the places of the others stay right. */
+function applyTo(before: string, edits: { range: Range; newText: string }[]): string {
+  const lines = before.split("\n");
+  const offset = (at: Position) => lines.slice(0, at.line).reduce((sum, line) => sum + line.length + 1, 0) + at.character;
+  const ordered = [...edits].sort((a, b) => offset(b.range.start) - offset(a.range.start));
+  return ordered.reduce((text, edit) => text.slice(0, offset(edit.range.start)) + edit.newText + text.slice(offset(edit.range.end)), before);
+}
 
 const vscode = {
   Position,
@@ -80,7 +92,8 @@ const vscode = {
   StatusBarAlignment: { Right: 2 },
   SymbolKind: { Key: 19 },
   SymbolInformation: Holder,
-  CompletionItemKind: { Reference: 17 },
+  CompletionItemKind: { Reference: 17, Snippet: 14 },
+  SnippetString: Holder,
   CodeActionKind: { QuickFix: "quickfix" },
   Diagnostic: class {
     range: Range;
@@ -121,7 +134,13 @@ const vscode = {
     registerCodeActionsProvider: provider("actions"),
     registerWorkspaceSymbolProvider: (value: Any) => provider("symbols")(null, value),
   },
-  commands: { registerCommand: (name: string, run: () => Promise<void>) => ((commands[name] = run), { dispose() {} }) },
+  commands: {
+    registerCommand: (name: string, run: () => Promise<void>) => ((commands[name] = run), { dispose() {} }),
+    executeCommand: async (name: string, ...rest: Any[]) => {
+      if (name === "setContext") contexts[rest[0]] = rest[1];
+      if (name === "type") typed.push(rest[0].text);
+    },
+  },
   window: {
     activeTextEditor: undefined as Any,
     visibleTextEditors: editors,
@@ -131,6 +150,7 @@ const vscode = {
     createTextEditorDecorationType: (style: Any) => ({ style, dispose() {} }),
     onDidChangeVisibleTextEditors: on("editors"),
     onDidChangeActiveTextEditor: on("active"),
+    onDidChangeTextEditorSelection: on("selection"),
     showQuickPick: async (items: Any[]) => items.find((item) => item.label === pick),
     showTextDocument: async (at: Any, options: Any) => void opened.push({ at, options }),
   },
@@ -142,14 +162,12 @@ const vscode = {
     onDidChangeTextDocument: on("changed"),
     onDidSaveTextDocument: on("saved"),
     onDidCloseTextDocument: on("closed"),
+    onWillSaveTextDocument: on("saving"),
+    getConfiguration: () => ({ get: () => update }),
     // Makes each edit in the file on disk, as the editor does once the document is saved.
     applyEdit: async (edit: Any) => {
       for (const [path, edits] of edit.edits as Map<string, Any[]>) {
-        const before = readFileSync(path, "utf8");
-        const lines = before.split("\n");
-        const offset = (at: Position) => lines.slice(0, at.line).reduce((sum, line) => sum + line.length + 1, 0) + at.character;
-        assert.equal(edits.length, 1);
-        writeFileSync(path, before.slice(0, offset(edits[0].range.start)) + edits[0].newText + before.slice(offset(edits[0].range.end)));
+        writeFileSync(path, applyTo(readFileSync(path, "utf8"), edits));
       }
       return true;
     },
@@ -172,6 +190,49 @@ async function edit(path: string, text: string): Promise<Any> {
   for (const listener of listeners.changed!) listener({ document });
   await wait(400);
   return document;
+}
+
+/**
+ * An editor on a file of the spec with changes that are not saved, with the cursor at a place in a line, or at the end of the line.
+ * Edits that the extension makes are made in its text.
+ */
+function editorOf(path: string, text: string, line: number, character = Infinity): Any {
+  const show = (now: string, reason?: number) => {
+    editor.document = documentOf(join(spec, path), now);
+    const at = documents.findIndex((open) => open.uri.fsPath === editor.document.uri.fsPath);
+    if (at >= 0) documents.splice(at, 1);
+    documents.push(editor.document);
+    for (const listener of listeners.changed!) listener({ document: editor.document, contentChanges: [{}], reason });
+  };
+  const start = { active: new Position(0, 0), isEmpty: true };
+  const editor: Any = {
+    selection: start,
+    selections: [start],
+    snippets: [] as Any[],
+    options: [] as Any[],
+    setDecorations() {},
+    text: () => editor.document.getText(),
+    lineOf: (words: string) => editor.text().split("\n").findIndex((candidate: string) => candidate.includes(words)),
+    place(at: number, column = Infinity) {
+      const active = new Position(at, Math.min(column, editor.text().split("\n")[at].length));
+      editor.selection = { active, isEmpty: true };
+      editor.selections = [editor.selection];
+      for (const listener of listeners.selection!) listener({ textEditor: editor });
+    },
+    type: (now: string, reason?: number) => show(now, reason),
+    edit: async (build: Any, options: Any) => {
+      const edits: Any[] = [];
+      build({ replace: (range: Range, newText: string) => edits.push({ range, newText }) });
+      editor.options.push(options);
+      show(applyTo(editor.text(), edits));
+      return true;
+    },
+    insertSnippet: async (snippet: Any, at: Position) => void editor.snippets.push({ text: snippet.values[0], at }),
+  };
+  vscode.window.activeTextEditor = editor;
+  show(text);
+  editor.place(line, character);
+  return editor;
 }
 
 const subscriptions: { dispose(): void }[] = [];
@@ -219,7 +280,7 @@ test("IDs are completed in a file of the spec, with the rows of that file first"
   assert.deepEqual(item("LINKS-slug-unique").range, new Range(line, 5, line, 8));
   assert.equal(item("LINKS-slug-unique").detail, "Requirement in Links › Slugs");
   assert.equal(item("LINKS-slug-unique").sortText < item("HOP-member").sortText, true);
-  assert.equal(providers.completion.provideCompletionItems(document, new Position(0, 3)), undefined);
+  assert.equal(providers.completion.provideCompletionItems(document, new Position(2, 5)), undefined);
   await edit("links.md", read("links.md"));
 
   const outside = documentOf(join(root, "README.md"), "See [LIN", true);
@@ -308,6 +369,129 @@ test("in the preview, an ID in its row does not wrap, and a reference shows its 
   assert.match(html, /<a href="assets\/reserved-slugs\.txt">reserved-slugs\.txt<\/a>/);
   const other: string = api.extendMarkdownIt(new MarkdownIt({ html: true })).render("See [ABC-not-here].\n\n[ABC-not-here]: other.md#ABC-not-here\n");
   assert.match(other, /<a href="other\.md#ABC-not-here" class="spec-spec-reference">ABC-not-here<\/a>/);
+});
+
+test("an ID is completed after a key and a hyphen, and picking it updates the file", async () => {
+  const document = await edit("links.md", `${read("links.md")}\nAs LIMIT-fa\n`);
+  const line = document.getText().split("\n").length - 2;
+  const items = providers.completion.provideCompletionItems(document, new Position(line, 11));
+  const item = items.find((candidate: Any) => candidate.values[0] === "LIMIT-fail-open");
+  assert.equal(item.insertText, "[LIMIT-fail-open]");
+  assert.deepEqual(item.range, new Range(line, 3, line, 11));
+  assert.equal(item.command.command, "spec-spec.updateFile");
+
+  // In the cell where a row names its own ID, nothing is offered.
+  const naming = await edit("links.md", read("links.md").replace("A link is never deleted |\n", "A link is never deleted |\n| LINKS-ne\n"));
+  const row = naming.getText().split("\n").indexOf("| LINKS-ne");
+  assert.equal(providers.completion.provideCompletionItems(naming, new Position(row, 10)), undefined);
+  await edit("links.md", read("links.md"));
+  documents.length = 0;
+});
+
+test("a reference that is written gets its link definition and its place in the References list, and the line of the cursor waits", async () => {
+  const row = "| LINKS-never-reused | The slug of a disabled link is never given to another link ([LIMIT-fail-open]) |";
+  const editor = editorOf("links.md", read("links.md").replace("A link is never deleted |\n", `A link is never deleted |\n${row}\n`), 0);
+  editor.place(editor.lineOf("LINKS-never-reused"));
+  await commands["spec-spec.updateFile"]!();
+  assert.match(editor.text(), /\n- \[Rate limiting\]\(rate-limit\.md\): \[LIMIT-fail-open\]\n/);
+  assert.match(editor.text(), /\n\[LIMIT-fail-open\]: rate-limit\.md#LIMIT-fail-open\n/);
+  assert.deepEqual(editor.options.at(-1), { undoStopBefore: false, undoStopAfter: false });
+  // The row that the cursor is on has no anchor yet. It gets one when the cursor leaves it.
+  assert.equal(editor.text().includes(row), true);
+  editor.place(0);
+  await commands["spec-spec.updateFile"]!();
+  assert.match(editor.text(), /\| <a id="LINKS-never-reused"><\/a>LINKS-never-reused \|/);
+  await wait(400);
+  assert.equal(shown.has(join(spec, "links.md")), false);
+});
+
+test("a file is brought up to date shortly after typing stops, but not after an undo", async () => {
+  update = "asYouType";
+  const text = `${read("rate-limit.md")}\nSee [HOP-member].\n`;
+  const editor = editorOf("rate-limit.md", read("rate-limit.md"), 0);
+  editor.type(text, 1);
+  await wait(900);
+  assert.equal(editor.text(), text);
+  editor.type(`${text}\n`);
+  await wait(900);
+  assert.match(editor.text(), /\n\[HOP-member\]: product\.md#HOP-member\n/);
+  update = "onSave";
+  editor.type(read("rate-limit.md"));
+  documents.length = 0;
+});
+
+test("a file is brought up to date when it is saved, unless the setting says never", async () => {
+  const document = documentOf(join(spec, "rate-limit.md"), `${read("rate-limit.md")}\nSee [HOP-member].\n`);
+  documents.push(document);
+  for (const listener of listeners.changed!) listener({ document });
+  let edits: Any;
+  const saving = { document, waitUntil: (promise: Promise<Any>) => void (edits = promise) };
+  for (const listener of listeners.saving!) listener(saving);
+  assert.equal((await edits).some((edit: Any) => edit.newText.includes("[HOP-member]: product.md#HOP-member")), true);
+  update = "never";
+  edits = undefined;
+  for (const listener of listeners.saving!) listener(saving);
+  assert.equal(edits, undefined);
+  update = "onSave";
+  documents.length = 0;
+});
+
+test("typing a bar or a heading offers the components, written out", async () => {
+  const document = await edit("rate-limit.md", `${read("rate-limit.md")}\n|\n\n##\n`);
+  const lines = document.getText().split("\n");
+  const tables = providers.completion.provideCompletionItems(document, new Position(lines.length - 4, 1));
+  assert.deepEqual(tables.map((item: Any) => item.values[0]), ["Requirements table", "Terms table", "Open questions table"]);
+  assert.equal(tables[0].insertText.values[0], "| ID | Requirement |\n| --- | --- |\n| LIMIT-${1:name} | ${2:One sentence that is true of the software} |");
+  assert.equal(tables[0].filterText, "| ID | Requirement |");
+  const headings = providers.completion.provideCompletionItems(document, new Position(lines.length - 2, 2));
+  assert.deepEqual(headings.map((item: Any) => item.values[0]), ["## Scope", "## References"]);
+  assert.equal(headings[1].command.command, "spec-spec.updateFile");
+  await edit("rate-limit.md", read("rate-limit.md"));
+  documents.length = 0;
+});
+
+test("the Enter key at the end of a row starts the next row, and on a row with nothing filled in ends the table", async () => {
+  const editor = editorOf("links.md", read("links.md"), 0);
+  assert.equal(contexts["spec-spec.atRow"], false);
+  const last = editor.lineOf("LINKS-never-deleted |");
+  editor.place(last, 5);
+  assert.equal(contexts["spec-spec.atRow"], false);
+  editor.place(last);
+  assert.equal(contexts["spec-spec.atRow"], true);
+  await commands["spec-spec.newRow"]!();
+  assert.deepEqual(editor.snippets.at(-1), { text: "\n| LINKS-${1:name} | ${2:One sentence that is true of the software} |", at: editor.selection.active });
+
+  // The row as the snippet leaves it, with the cursor in its name.
+  editor.type(editor.text().replace("A link is never deleted |\n", "A link is never deleted |\n| LINKS-name | One sentence that is true of the software |\n"));
+  editor.place(last + 1, 9);
+  assert.equal(contexts["spec-spec.atRow"], true);
+  await commands["spec-spec.newRow"]!();
+  assert.equal(editor.text().includes("LINKS-name"), false);
+  assert.equal(editor.text().includes("A link is never deleted |\n\n"), true);
+
+  // Anywhere else the key types a new line.
+  editor.place(2);
+  await commands["spec-spec.newRow"]!();
+  assert.deepEqual(typed, ["\n"]);
+  editor.type(read("links.md"));
+  documents.length = 0;
+});
+
+test("a command adds a row to the table of its kind in the section, or starts the table", async () => {
+  const editor = editorOf("links.md", read("links.md"), 0);
+  editor.place(editor.lineOf("A short URL ([HOP-short-url]) that is already in print"));
+  await commands["spec-spec.addRequirement"]!();
+  const row = editor.lineOf("LINKS-mixed-case-slug |");
+  assert.deepEqual(editor.snippets.at(-1), { text: "\n| LINKS-${1:name} | ${2:One sentence that is true of the software} |", at: new Position(row, editor.text().split("\n")[row].length) });
+  await commands["spec-spec.addQuestion"]!();
+  assert.match(editor.snippets.at(-1).text, /^\n\n\| ID \| Question \| Until decided \|\n\| --- \| --- \| --- \|\n\| LINKS-/);
+  await commands["spec-spec.addTerm"]!();
+  assert.match(editor.snippets.at(-1).text, /\| Term \| Meaning \| ID \|/);
+
+  editorOf("SPEC.md", read("SPEC.md"), 0);
+  await commands["spec-spec.addRequirement"]!();
+  assert.match(messages.at(-1)!, /has no rows/);
+  documents.length = 0;
 });
 
 test("the extension stops cleanly", () => {

@@ -9,6 +9,17 @@ const DELAY = 250;
 const SOURCE = "spec-spec";
 const FORMAT = "spec-spec.format";
 const GO = "spec-spec.goToRow";
+const TIDY = "spec-spec.updateFile";
+const NEW_ROW = "spec-spec.newRow";
+/** The context that the Enter key is bound on: the cursor is at the end of a row of a table with IDs, or on a row with nothing filled in. */
+const AT_ROW = "spec-spec.atRow";
+/** How long after the last change the anchors, the References list and the link definitions of a file are brought up to date, in milliseconds. */
+const TIDY_DELAY = 700;
+const ADD: Record<string, "requirement" | "term" | "question"> = {
+  "spec-spec.addRequirement": "requirement",
+  "spec-spec.addTerm": "term",
+  "spec-spec.addQuestion": "question",
+};
 
 const MARKDOWN: vscode.DocumentSelector = { language: "markdown", scheme: "file" };
 /** IDs are cited in code and tests too, so pointing at one works in every file. */
@@ -147,13 +158,13 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
       void vscode.window.showErrorMessage(`Spec Spec: ${problems[0]?.message ?? "the spec cannot be read"}`);
       return;
     }
-    const changes = language.formatChanges(spec);
+    const changes = language.formatAll(spec);
     if (changes.length === 0) {
       void vscode.window.showInformationMessage("Spec Spec: the spec is already formatted.");
       return;
     }
     const edit = new vscode.WorkspaceEdit();
-    for (const { file, change } of changes) edit.set(vscode.Uri.file(file), [editOf(change)]);
+    for (const file of changes) edit.set(vscode.Uri.file(file.file), file.changes.map(editOf));
     if (!(await vscode.workspace.applyEdit(edit))) {
       void vscode.window.showErrorMessage("Spec Spec: the spec could not be formatted.");
       return;
@@ -161,6 +172,80 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
     for (const { file } of changes) await (await vscode.workspace.openTextDocument(vscode.Uri.file(file))).save();
     refresh(root);
     void vscode.window.showInformationMessage(`Spec Spec: formatted ${changes.length} ${changes.length === 1 ? "file" : "files"}.`);
+  };
+
+  const linesOf = (document: vscode.TextDocument): string[] => document.getText().split(/\r?\n/);
+  const isSpecFile = (document: vscode.TextDocument): boolean => document.uri.scheme === "file" && document.languageId === "markdown";
+  /** When the parts that can be derived are written: as the author types, when the file is saved, or never. */
+  const updating = (): string => vscode.workspace.getConfiguration("spec-spec").get("update", "asYouType");
+
+  /**
+   * Brings the anchors, the list under References and the link definitions of the file in an editor up to date, without waiting for it to be saved.
+   * The line that the cursor is on is left alone until the cursor leaves it, so that what is being typed does not move.
+   */
+  const tidy = async (editor: vscode.TextEditor | undefined): Promise<void> => {
+    if (!editor || !isSpecFile(editor.document)) return;
+    const spec = specFor(editor.document);
+    if (!spec) return;
+    const busy = new Set(editor.selections.map((selection) => selection.active.line));
+    const changes = language.formatChanges(spec, editor.document.uri.fsPath).filter((change) => {
+      for (const line of busy) if ((change.from.line <= line && line < change.to.line) || (change.from.line === line && change.to.line === line)) return false;
+      return true;
+    });
+    if (changes.length === 0) return;
+    // The change joins the author's last change, so that one undo takes back both.
+    await editor.edit((builder) => changes.forEach((change) => builder.replace(editOf(change).range, change.text)), { undoStopBefore: false, undoStopAfter: false });
+  };
+
+  /** The files that the author has changed in this session. Only these are brought up to date as the cursor moves. */
+  const edited = new Set<string>();
+  let tidying: ReturnType<typeof setTimeout> | undefined;
+  const tidySoon = (): void => {
+    clearTimeout(tidying);
+    if (updating() !== "asYouType") return;
+    tidying = setTimeout(() => void tidy(vscode.window.activeTextEditor), TIDY_DELAY);
+  };
+
+  /** Says whether the Enter key adds a row where the cursor is. */
+  const setAtRow = (editor: vscode.TextEditor | undefined): void => {
+    let atRow = false;
+    if (editor && isSpecFile(editor.document) && editor.selections.length === 1 && rootOf(editor.document.uri.fsPath)) {
+      const { active } = editor.selection;
+      const lines = linesOf(editor.document);
+      // The spec as last read is enough here: only the key of the module is used.
+      const spec = language.tableAt(lines, active.line) ? (loaded.get(rootOf(editor.document.uri.fsPath)!)?.spec ?? specFor(editor.document)) : null;
+      const row = spec ? language.nextRow(spec, editor.document.uri.fsPath, lines, active.line) : null;
+      atRow = row !== null && (row.untouched || (editor.selection.isEmpty && lines[active.line]!.slice(active.character).trim() === ""));
+    }
+    void vscode.commands.executeCommand("setContext", AT_ROW, atRow);
+  };
+
+  /** The Enter key in a table with IDs: starts the next row, or ends the table when the row has nothing filled in. */
+  const newRow = async (): Promise<void> => {
+    const editor = vscode.window.activeTextEditor;
+    const spec = editor && specFor(editor.document);
+    const line = editor?.selection.active.line ?? 0;
+    const lines = editor ? linesOf(editor.document) : [];
+    const row = editor && spec ? language.nextRow(spec, editor.document.uri.fsPath, lines, line) : null;
+    if (!editor || !row) {
+      await vscode.commands.executeCommand("type", { text: "\n" });
+      return;
+    }
+    const whole = new vscode.Range(line, 0, line, lines[line]!.length);
+    if (row.untouched) await editor.edit((builder) => builder.replace(whole, ""));
+    else await editor.insertSnippet(new vscode.SnippetString(`\n${row.snippet}`), whole.end);
+  };
+
+  /** Adds a row of one kind to the table of that kind in the section of the cursor, or starts such a table at the cursor. */
+  const add = async (kind: "requirement" | "term" | "question"): Promise<void> => {
+    const editor = vscode.window.activeTextEditor;
+    const spec = editor && isSpecFile(editor.document) ? specFor(editor.document) : null;
+    const place = editor && spec ? language.addition(spec, editor.document.uri.fsPath, linesOf(editor.document), editor.selection.active.line, kind) : null;
+    if (!editor || !place) {
+      void vscode.window.showInformationMessage("Spec Spec: open a module of a spec to add a row to it. The index, SPEC.md, has no rows.");
+      return;
+    }
+    await editor.insertSnippet(new vscode.SnippetString(place.snippet), new vscode.Position(place.line, place.character));
   };
 
   /** Shows a list of every row of the spec, and goes to the one that is picked. */
@@ -192,7 +277,26 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
     vscode.workspace.onDidChangeTextDocument((event) => {
       onMarkdown(event.document);
       for (const editor of vscode.window.visibleTextEditors) if (editor.document === event.document) decorate(editor);
+      if (event.document !== vscode.window.activeTextEditor?.document || !isSpecFile(event.document) || event.contentChanges.length === 0) return;
+      setAtRow(vscode.window.activeTextEditor);
+      // After an undo or a redo the file is left as the author put it.
+      if (event.reason !== undefined) return clearTimeout(tidying);
+      edited.add(event.document.uri.fsPath);
+      tidySoon();
     }),
+    vscode.window.onDidChangeTextEditorSelection((event) => {
+      setAtRow(event.textEditor);
+      if (event.textEditor === vscode.window.activeTextEditor && edited.has(event.textEditor.document.uri.fsPath)) tidySoon();
+    }),
+    vscode.workspace.onWillSaveTextDocument((event) => {
+      if (updating() === "never" || !isSpecFile(event.document)) return;
+      const spec = specFor(event.document);
+      if (spec) event.waitUntil(Promise.resolve(language.formatChanges(spec, event.document.uri.fsPath).map(editOf)));
+    }),
+    { dispose: () => clearTimeout(tidying) },
+    vscode.commands.registerCommand(TIDY, () => tidy(vscode.window.activeTextEditor)),
+    vscode.commands.registerCommand(NEW_ROW, newRow),
+    ...Object.entries(ADD).map(([command, kind]) => vscode.commands.registerCommand(command, () => add(kind))),
     vscode.window.onDidChangeVisibleTextEditors((editors) => editors.forEach(decorate)),
     vscode.window.onDidChangeActiveTextEditor(showStatus),
     status,
@@ -251,28 +355,55 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
         provideCompletionItems(document, position) {
           const spec = specFor(document);
           const file = document.uri.fsPath;
-          const at = language.completionAt(document.lineAt(position.line).text, position.character);
-          if (!spec || !at || !language.moduleAt(spec, file)) return undefined;
+          if (!spec || !language.moduleAt(spec, file)) return undefined;
+          const lines = linesOf(document);
+          const update = { command: TIDY, title: "Update the References list and the link definitions" };
+
+          // A component: a table, its next row, a Scope, or a section that the standard names.
+          const scaffolds = language.scaffoldsAt(spec, file, lines, position.line, position.character);
+          if (scaffolds.length > 0) {
+            const range = new vscode.Range(position.line, 0, position.line, position.character);
+            return scaffolds.map((scaffold, order) => {
+              const item = new vscode.CompletionItem(scaffold.label, vscode.CompletionItemKind.Snippet);
+              item.detail = scaffold.detail;
+              item.insertText = new vscode.SnippetString(scaffold.snippet);
+              item.filterText = scaffold.filter;
+              item.range = range;
+              item.sortText = String(order);
+              if (scaffold.format) item.command = update;
+              return item;
+            });
+          }
+
+          // A reference: after `[`, or after a key of the spec and a hyphen. Not where a row names its own ID.
+          const at = language.completionAt(lines[position.line] ?? "", position.character, language.keysOf(spec));
+          if (!at || (!at.bracketed && language.inIdCell(lines, position.line, position.character))) return undefined;
           const range = new vscode.Range(position.line, at.start, position.line, at.end);
           return language.candidates(spec, file).map((candidate) => {
             const item = new vscode.CompletionItem(candidate.id, vscode.CompletionItemKind.Reference);
             item.detail = candidate.detail;
             item.documentation = new vscode.MarkdownString(candidate.text);
+            item.insertText = language.referenceText(candidate.id, at);
+            item.filterText = candidate.id;
             item.range = range;
             // The rows of the module that is being edited come first.
             item.sortText = `${candidate.local ? 0 : 1}${candidate.id}`;
+            // Once the reference is written, its link definition and its place in the References list are written too.
+            item.command = update;
             return item;
           });
         },
       },
       "[",
+      "-",
+      "|",
+      "#",
     ),
 
     vscode.languages.registerDocumentFormattingEditProvider(MARKDOWN, {
       provideDocumentFormattingEdits(document) {
         const spec = specFor(document);
-        const change = spec ? language.formatChange(spec, document.uri.fsPath) : null;
-        return change ? [editOf(change)] : [];
+        return spec ? language.formatChanges(spec, document.uri.fsPath).map(editOf) : [];
       },
     }),
 

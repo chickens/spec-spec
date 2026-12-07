@@ -2,7 +2,7 @@
  * What the editor shows for a spec: problems, the row behind an ID, the places that reference it, completions and formatting.
  * Nothing here uses the editor's API, so that it can be tested without the editor.
  */
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { findRoot, formatModule, ID_SOURCE, loadSpec, statement, type Kind, type Module, type Row, type Spec } from "../../spec-spec/src/index.ts";
 
 /** A stretch of one line. Lines and characters are counted from 0, as the editor counts them. */
@@ -182,14 +182,188 @@ export function candidates(spec: Spec, file: string): Candidate[] {
   );
 }
 
+/** Where an ID is being typed, and what a completion replaces. */
+export interface Typing {
+  start: number;
+  end: number;
+  /** True when the ID follows a `[`, so that the completion adds only the ID. */
+  bracketed: boolean;
+  /** True when a `]` already follows. */
+  closed: boolean;
+}
+
 /**
- * Where an ID is being typed: after a `[` that is not yet closed, with only the characters of an ID since. `start` and `end` bound what a completion replaces.
+ * Where an ID is being typed: after a `[` that is not yet closed, or bare, as a key of the spec, a hyphen and the start of a name.
+ * Nothing is completed inside code, or in a link target or an anchor.
  */
-export function completionAt(text: string, character: number): { start: number; end: number } | null {
-  const typed = /\[([A-Za-z0-9-]*)$/.exec(text.slice(0, character));
-  if (!typed) return null;
+export function completionAt(text: string, character: number, keys: ReadonlySet<string> = new Set()): Typing | null {
+  const before = text.slice(0, character);
+  if ((before.match(/`/g) ?? []).length % 2 === 1) return null;
   const rest = /^[A-Za-z0-9-]*/.exec(text.slice(character))![0];
-  return { start: character - typed[1]!.length, end: character + rest.length };
+  const end = character + rest.length;
+  const closed = text[end] === "]";
+  const bracketed = /\[([A-Za-z0-9-]*)$/.exec(before);
+  if (bracketed) return { start: character - bracketed[1]!.length, end, bracketed: true, closed };
+  const bare = /(?<![\w[#"/(-])([A-Z][A-Z0-9]{1,11})-[a-z0-9-]*$/.exec(before);
+  if (bare && keys.has(bare[1]!)) return { start: bare.index, end, bracketed: false, closed: false };
+  return null;
+}
+
+/** What a completion of an ID writes in place of what was typed. */
+export const referenceText = (id: string, typing: Typing): string => (typing.bracketed ? `${id}${typing.closed ? "" : "]"}` : `[${id}]`);
+
+/** The keys of the modules of a spec. */
+export const keysOf = (spec: Spec): Set<string> => new Set(spec.modules.map((module) => module.key).filter((key) => key !== ""));
+
+const TABLES: { kind: Kind; headings: string[]; idAt: number }[] = [
+  { kind: "requirement", headings: ["ID", "Requirement"], idAt: 0 },
+  { kind: "term", headings: ["Term", "Meaning", "ID"], idAt: 2 },
+  { kind: "question", headings: ["ID", "Question", "Until decided"], idAt: 0 },
+];
+
+const cellsOf = (text: string): string[] =>
+  text
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/\|$/, "")
+    .split("|")
+    .map((cell) => cell.trim());
+
+/** The kind of table with IDs that a line is in, from the headings of the table. */
+export function tableAt(lines: readonly string[], line: number): (typeof TABLES)[number] | null {
+  let first = line;
+  if (!(lines[first] ?? "").trimStart().startsWith("|")) return null;
+  while (first > 0 && (lines[first - 1] ?? "").trimStart().startsWith("|")) first--;
+  const headings = cellsOf(lines[first]!);
+  return TABLES.find((table) => table.headings.length === headings.length && table.headings.every((heading, at) => heading === headings[at])) ?? null;
+}
+
+/** True when a position is in the cell of a row that declares its ID, where the author names a new ID and nothing is completed. */
+export function inIdCell(lines: readonly string[], line: number, character: number): boolean {
+  const table = tableAt(lines, line);
+  if (!table) return false;
+  const before = (lines[line] ?? "").slice(0, character).trimStart();
+  return before.split("|").length - 2 === table.idAt;
+}
+
+/** A component that the editor offers to write, as a snippet with places to fill in. */
+export interface Scaffold {
+  label: string;
+  detail: string;
+  /** The text that what has been typed is matched against. */
+  filter: string;
+  snippet: string;
+  /** True when the file is formatted after the component is written, because the formatter writes part of it. */
+  format: boolean;
+}
+
+/** A key for the IDs of a file with no rows yet, made from its name: `payments.md` gives `PAYMENTS`. */
+function keyFor(module: Module): string {
+  if (module.key !== "") return module.key;
+  const key = basename(module.path)
+    .replace(/\.[^.]*$/, "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "")
+    .replace(/^[0-9]+/, "")
+    .slice(0, 12);
+  return key.length >= 2 ? key : "KEY";
+}
+
+/** The first row of a table of one kind, as a snippet. An ID starts with the key of the module, which is a place to fill in while the module has no rows. */
+function rowSnippet(kind: Kind, module: Module): string {
+  let place = 0;
+  const fill = (text: string) => `\${${++place}:${text}}`;
+  const id = () => `${module.key !== "" ? module.key : fill(keyFor(module))}-${fill("name")}`;
+  if (kind === "term") return `| ${fill("Term")} | ${fill("What the term means")} | ${id()} |`;
+  if (kind === "question") return `| ${id()} | ${fill("The decision that is not made yet?")} | ${fill("What a builder does in the meantime")} |`;
+  return `| ${id()} | ${fill("One sentence that is true of the software")} |`;
+}
+
+/** A snippet as the text it writes when nothing is filled in. */
+const plain = (snippet: string): string => snippet.replace(/\$\{\d+:([^}]*)\}/g, "$1");
+
+/** The module that rows can be added to at a file: a module of the spec, and not the index, which declares no IDs. */
+function moduleForRows(spec: Spec, file: string): Module | null {
+  const module = moduleAt(spec, file);
+  return module && !module.isIndex ? module : null;
+}
+
+/**
+ * What follows a line of a table with IDs, as a snippet: the next row, and before it the line of dashes when the line is the headings of a new table. `untouched` is true when the line is such a row with nothing filled in: the author asked for a row and wants none, so the table ends there.
+ */
+export function nextRow(spec: Spec, file: string, lines: readonly string[], line: number): { snippet: string; untouched: boolean } | null {
+  const module = moduleForRows(spec, file);
+  const table = module && tableAt(lines, line);
+  if (!module || !table) return null;
+  const row = rowSnippet(table.kind, module);
+  const isTableLine = (at: number) => (lines[at] ?? "").trimStart().startsWith("|");
+  if (line > 0 && isTableLine(line - 1)) return { snippet: row, untouched: (lines[line] ?? "").trim() === plain(row) };
+  // The line is the headings of the table. With no line of dashes under it yet, the table is new, and that line is written too.
+  if (isTableLine(line + 1)) return null;
+  return { snippet: `|${" --- |".repeat(table.headings.length)}\n${row}`, untouched: false };
+}
+
+/**
+ * Where a new row of one kind goes, and what is written there: after the last row of a table of that kind in the section of the cursor, or else as a new table at the cursor.
+ */
+export function addition(spec: Spec, file: string, lines: readonly string[], line: number, kind: Kind): { line: number; character: number; snippet: string } | null {
+  const module = moduleForRows(spec, file);
+  if (!module) return null;
+  const row = rowSnippet(kind, module);
+  const isHeading = (at: number) => /^#{1,6} /.test(lines[at] ?? "");
+  let first = line;
+  while (first > 0 && !isHeading(first)) first--;
+  let last = line;
+  while (last + 1 < lines.length && !isHeading(last + 1)) last++;
+  // The table that the cursor is in comes first, then the first table of that kind in the section.
+  const inSection = Array.from({ length: last - first + 1 }, (_, at) => first + at);
+  const found = [line, ...inSection].find((at) => tableAt(lines, at)?.kind === kind);
+  if (found !== undefined) {
+    let end = found;
+    while ((lines[end + 1] ?? "").trimStart().startsWith("|")) end++;
+    return { line: end, character: lines[end]!.length, snippet: `\n${row}` };
+  }
+  const table = TABLES.find((candidate) => candidate.kind === kind)!;
+  const text = `| ${table.headings.join(" | ")} |\n|${" --- |".repeat(table.headings.length)}\n${row}`;
+  const blank = (at: number) => (lines[at] ?? "").trim() === "";
+  const after = blank(line + 1) ? "" : "\n";
+  if (blank(line)) return { line, character: 0, snippet: `${line > 0 && !blank(line - 1) ? "\n" : ""}${text}${after === "" ? "" : "\n"}` };
+  return { line, character: lines[line]!.length, snippet: `\n\n${text}${after}` };
+}
+
+/**
+ * The components that can be written at a position: after a `|` at the start of a line, a table or its next row; after the `#` of a heading, a Scope, a References section, and in the index the Contents and the Specification info.
+ */
+export function scaffoldsAt(spec: Spec, file: string, lines: readonly string[], line: number, character: number): Scaffold[] {
+  const module = moduleAt(spec, file);
+  const text = lines[line] ?? "";
+  const before = text.slice(0, character);
+  if (!module || text.slice(character).trim() !== "") return [];
+
+  if (/^\|[^|]*(\|[^|]*){0,3}$/.test(before) && !module.isIndex) {
+    const table = line > 0 ? tableAt(lines, line - 1) : null;
+    if (table) return before.trim() === "|" ? [{ label: "New row", detail: `A row of this table, with an ID that starts ${keyFor(module)}-`, filter: "|", snippet: rowSnippet(table.kind, module), format: false }] : [];
+    if (line > 0 && lines[line - 1]!.trimStart().startsWith("|")) return [];
+    const names: Record<Kind, string> = { requirement: "Requirements table", term: "Terms table", question: "Open questions table" };
+    return TABLES.map((kind) => {
+      const heading = `| ${kind.headings.join(" | ")} |`;
+      return { label: names[kind.kind], detail: heading, filter: heading, snippet: `${heading}\n|${" --- |".repeat(kind.headings.length)}\n${rowSnippet(kind.kind, module)}`, format: false };
+    });
+  }
+
+  const heading = /^(#{1,6})( [A-Za-z ]*)?$/.exec(before);
+  if (!heading) return [];
+  const marks = heading[1]!;
+  const has = (name: string) => module.lines.some((other, at) => at !== line && new RegExp(`^#{1,6} ${name}\\s*$`).test(other));
+  const scaffolds: Scaffold[] = [];
+  const add = (name: string, detail: string, body: string, format = false) => scaffolds.push({ label: `${marks} ${name}`, detail, filter: `${marks} ${name}`, snippet: `${marks} ${name}\n${body}`, format });
+  if (marks.length < 6) add("Scope", "What the spec covers here, and what it leaves to the builder", `\n${marks}# Covers\n\n- \${1:A matter that is decided here}\n\n${marks}# Leaves\n\n- \${2:A matter that a builder decides}\n`);
+  if (!has("References")) add("References", "The rows that this file uses from other modules. The list is written for you", "", true);
+  if (module.isIndex) {
+    if (!has("Contents")) add("Contents", "The list of the modules of the spec", "\n- [\${1:Module}](\${2:module}.md)\n");
+    if (!has("Specification info")) add("Specification info", "The version of the standard that the spec follows", `\n- spec-spec: ${spec.version}\n`);
+  }
+  return scaffolds;
 }
 
 /** The smallest replacement that turns one text into another, found by leaving out what they share at the start and at the end. */
@@ -207,18 +381,73 @@ export function changeBetween(before: string, after: string): Change | null {
   return { from: position(start), to: position(before.length - end), text: after.slice(start, after.length - end) };
 }
 
-/** The change that formats one file of the spec, or null when the file is as the formatter would leave it or is not a file of the spec. */
-export function formatChange(spec: Spec, file: string): Change | null {
-  const module = moduleAt(spec, file);
-  if (!module || module.outside) return null;
-  return changeBetween(module.lines.join("\n"), formatModule(spec, module));
+/**
+ * The changes that turn one text into another, each as small as it can be, so that the cursor stays where it is when a change is made elsewhere in the file.
+ * Lines that both texts have are kept. A changed line is replaced only where it differs.
+ */
+export function changesBetween(before: string, after: string): Change[] {
+  if (before === after) return [];
+  const whole = () => [changeBetween(before, after)!];
+  if (!before.endsWith("\n") || !after.endsWith("\n")) return whole();
+  const a = before.split("\n");
+  const b = after.split("\n");
+  let head = 0;
+  while (head < a.length && head < b.length && a[head] === b[head]) head++;
+  let tail = 0;
+  while (tail < a.length - head && tail < b.length - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail++;
+  const rows = a.length - head - tail;
+  const columns = b.length - head - tail;
+  if (rows * columns > 4_000_000) return whole();
+
+  // The longest run of lines that both texts have, between what they share at the start and at the end.
+  const longest: Uint32Array[] = Array.from({ length: rows + 1 }, () => new Uint32Array(columns + 1));
+  for (let i = rows - 1; i >= 0; i--) {
+    for (let j = columns - 1; j >= 0; j--) {
+      longest[i]![j] = a[head + i] === b[head + j] ? longest[i + 1]![j + 1]! + 1 : Math.max(longest[i + 1]![j]!, longest[i]![j + 1]!);
+    }
+  }
+  const changes: Change[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < rows || j < columns) {
+    if (i < rows && j < columns && a[head + i] === b[head + j]) {
+      i++;
+      j++;
+      continue;
+    }
+    const fromA = i;
+    const fromB = j;
+    while ((i < rows || j < columns) && !(i < rows && j < columns && a[head + i] === b[head + j])) {
+      if (j < columns && (i === rows || longest[i]![j + 1]! >= longest[i + 1]![j]!)) j++;
+      else i++;
+    }
+    if (i - fromA === j - fromB) {
+      // The same number of lines: each is replaced only where it differs, as when an anchor is written into a row.
+      for (let at = 0; at < i - fromA; at++) {
+        const line = head + fromA + at;
+        const change = changeBetween(a[line]!, b[head + fromB + at]!);
+        if (change) changes.push({ from: { line, character: change.from.character }, to: { line, character: change.to.character }, text: change.text });
+      }
+    } else {
+      const text = b.slice(head + fromB, head + j).map((line) => `${line}\n`).join("");
+      changes.push({ from: { line: head + fromA, character: 0 }, to: { line: head + i, character: 0 }, text });
+    }
+  }
+  return changes;
 }
 
-/** The files of the spec that formatting would change, each with its change. */
-export function formatChanges(spec: Spec): { file: string; change: Change }[] {
+/** The changes that format one file of the spec. There are none when the file is as the formatter would leave it, or is not a file of the spec. */
+export function formatChanges(spec: Spec, file: string): Change[] {
+  const module = moduleAt(spec, file);
+  if (!module || module.outside) return [];
+  return changesBetween(module.lines.join("\n"), formatModule(spec, module));
+}
+
+/** The files of the spec that formatting would change, each with its changes. */
+export function formatAll(spec: Spec): { file: string; changes: Change[] }[] {
   return filesOf(spec).flatMap((module) => {
-    const change = formatChange(spec, module.file);
-    return change ? [{ file: module.file, change }] : [];
+    const changes = formatChanges(spec, module.file);
+    return changes.length > 0 ? [{ file: module.file, changes }] : [];
   });
 }
 

@@ -10,11 +10,12 @@ const file = (path: string): string => join(HOP, path);
 const text = (path: string): string => readFileSync(file(path), "utf8");
 const hop = language.load(HOP).spec!;
 
-/** A text with a change made to it. */
-function apply(before: string, change: language.Change): string {
+/** A text with changes made to it. */
+function apply(before: string, ...changes: language.Change[]): string {
   const lines = before.split("\n");
   const offset = (at: { line: number; character: number }) => lines.slice(0, at.line).reduce((sum, line) => sum + line.length + 1, 0) + at.character;
-  return before.slice(0, offset(change.from)) + change.text + before.slice(offset(change.to));
+  // The last change is made first, so that the places of the others stay right.
+  return [...changes].reverse().reduce((text, change) => text.slice(0, offset(change.from)) + change.text + text.slice(offset(change.to)), before);
 }
 
 test("a spec that conforms has no problems", () => {
@@ -90,11 +91,94 @@ test("every row is a candidate, and the rows of the file being edited are marked
 });
 
 test("an ID is completed after an open bracket", () => {
-  assert.deepEqual(language.completionAt("see [LIN", 8), { start: 5, end: 8 });
-  assert.deepEqual(language.completionAt("see [LINKS-slug] here", 8), { start: 5, end: 15 });
-  assert.deepEqual(language.completionAt("see [", 5), { start: 5, end: 5 });
+  assert.deepEqual(language.completionAt("see [LIN", 8), { start: 5, end: 8, bracketed: true, closed: false });
+  assert.deepEqual(language.completionAt("see [LINKS-slug] here", 8), { start: 5, end: 15, bracketed: true, closed: true });
+  assert.deepEqual(language.completionAt("see [", 5), { start: 5, end: 5, bracketed: true, closed: false });
   assert.equal(language.completionAt("see LIN", 7), null);
   assert.equal(language.completionAt("see [a link](x", 14), null);
+  assert.equal(language.referenceText("LINKS-slug-unique", language.completionAt("see [LIN", 8)!), "LINKS-slug-unique]");
+  assert.equal(language.referenceText("LINKS-slug-unique", language.completionAt("see [LIN]", 8)!), "LINKS-slug-unique");
+});
+
+test("an ID is completed after a key of the spec and a hyphen, and is written in brackets", () => {
+  const keys = language.keysOf(hop);
+  assert.deepEqual(language.completionAt("as LINKS-sl says", 11, keys), { start: 3, end: 11, bracketed: false, closed: false });
+  assert.equal(language.referenceText("LINKS-slug-unique", language.completionAt("as LINKS-sl says", 11, keys)!), "[LINKS-slug-unique]");
+  assert.equal(language.completionAt("as OTHER-sl says", 11, keys), null);
+  assert.equal(language.completionAt("a well-known", 7, keys), null);
+  // Not in code, in a link target or in an anchor.
+  assert.equal(language.completionAt("as `LINKS-sl", 12, keys), null);
+  assert.equal(language.completionAt("[x]: links.md#LINKS-sl", 22, keys), null);
+  assert.equal(language.completionAt('| <a id="LINKS-sl', 17, keys), null);
+});
+
+test("nothing is completed where a row names its own ID", () => {
+  const lines = ["| ID | Requirement |", "| --- | --- |", "| LINKS-new | See LINKS-sl |", "", "| Term | Meaning | ID |", "| --- | --- | --- |", "| Slug | See LINKS-sl | LINKS-sl |"];
+  assert.equal(language.inIdCell(lines, 2, 11), true);
+  assert.equal(language.inIdCell(lines, 2, 27), false);
+  assert.equal(language.inIdCell(lines, 6, 22), false);
+  assert.equal(language.inIdCell(lines, 6, 32), true);
+  assert.equal(language.inIdCell(["A LINKS-sl"], 0, 10), false);
+});
+
+test("a table, its next row, a Scope and the sections of the index are offered where they can be written", () => {
+  const at = (path: string, lines: string[], line: number) => language.scaffoldsAt(hop, file(path), lines, line, lines[line]!.length);
+  const tables = at("links.md", ["Text.", "", "|"], 2);
+  assert.deepEqual(tables.map((scaffold) => scaffold.label), ["Requirements table", "Terms table", "Open questions table"]);
+  assert.equal(tables[0]!.snippet, "| ID | Requirement |\n| --- | --- |\n| LINKS-${1:name} | ${2:One sentence that is true of the software} |");
+  assert.equal(tables[1]!.snippet, "| Term | Meaning | ID |\n| --- | --- | --- |\n| ${1:Term} | ${2:What the term means} | LINKS-${3:name} |");
+  assert.equal(at("links.md", ["| ID | Req"], 0).length, 3);
+
+  const row = at("links.md", ["| ID | Question | Until decided |", "| --- | --- | --- |", "| LINKS-a | A? | B |", "|"], 3);
+  assert.deepEqual(row.map((scaffold) => scaffold.label), ["New row"]);
+  assert.equal(row[0]!.snippet, "| LINKS-${1:name} | ${2:The decision that is not made yet?} | ${3:What a builder does in the meantime} |");
+  assert.deepEqual(at("links.md", ["| A | B |", "| --- | --- |", "|"], 2), []);
+
+  const headings = at("rate-limit.md", ["### Sc"], 0);
+  assert.deepEqual(headings.map((scaffold) => scaffold.label), ["### Scope", "### References"]);
+  assert.equal(headings[0]!.snippet, "### Scope\n\n#### Covers\n\n- ${1:A matter that is decided here}\n\n#### Leaves\n\n- ${2:A matter that a builder decides}\n");
+  assert.equal(headings[1]!.format, true);
+  // Links has a References section already, and the index has its two sections.
+  assert.deepEqual(at("links.md", ["##"], 0).map((scaffold) => scaffold.label), ["## Scope"]);
+  assert.deepEqual(at("SPEC.md", ["##"], 0).map((scaffold) => scaffold.label), ["## Scope", "## References"]);
+  assert.deepEqual(at("SPEC.md", ["|"], 0), []);
+  assert.deepEqual(language.scaffoldsAt(hop, file("links.md"), ["| text"], 0, 1), []);
+});
+
+test("a module with no rows yet gets a key from its name, as a place to fill in", () => {
+  const root = mkdtempSync(join(tmpdir(), "spec-spec-vscode-"));
+  writeFileSync(join(root, "SPEC.md"), "# Shop\n\n## Contents\n\n- [Payments](payments.md)\n");
+  writeFileSync(join(root, "payments.md"), "# Payments\n\n|\n");
+  const spec = language.load(root).spec!;
+  const [table] = language.scaffoldsAt(spec, join(root, "payments.md"), ["# Payments", "", "|"], 2, 1);
+  assert.equal(table!.snippet.split("\n")[2], "| ${1:PAYMENTS}-${2:name} | ${3:One sentence that is true of the software} |");
+});
+
+test("the Enter key in a table gives the next row, and ends the table on a row with nothing filled in", () => {
+  const lines = ["| ID | Requirement |", "| --- | --- |", "| LINKS-a | A |", "| LINKS-name | One sentence that is true of the software |", "", "| ID | Requirement |", "Text"];
+  const next = (line: number) => language.nextRow(hop, file("links.md"), lines, line);
+  assert.deepEqual(next(2), { snippet: "| LINKS-${1:name} | ${2:One sentence that is true of the software} |", untouched: false });
+  assert.equal(next(1)!.untouched, false);
+  assert.equal(next(3)!.untouched, true);
+  // The headings of a table that exists give nothing. The headings of a new table give the line of dashes and the first row.
+  assert.equal(next(0), null);
+  assert.equal(next(5)!.snippet, "| --- | --- |\n| LINKS-${1:name} | ${2:One sentence that is true of the software} |");
+  assert.equal(next(4), null);
+  assert.equal(language.nextRow(hop, file("SPEC.md"), lines, 2), null);
+});
+
+test("a row is added to the table of its kind in the section, or starts a table at the cursor", () => {
+  const lines = ["# Links", "", "## Slugs", "", "Text.", "", "| ID | Requirement |", "| --- | --- |", "| LINKS-a | A |", "", "After.", "", "## Targets", "", "Text."];
+  const add = (line: number, kind: "requirement" | "term" | "question") => language.addition(hop, file("links.md"), lines, line, kind)!;
+  assert.deepEqual(add(4, "requirement"), { line: 8, character: 15, snippet: "\n| LINKS-${1:name} | ${2:One sentence that is true of the software} |" });
+  assert.deepEqual(add(10, "requirement").line, 8);
+  const term = add(10, "term");
+  assert.deepEqual([term.line, term.character], [10, 6]);
+  assert.match(term.snippet, /^\n\n\| Term \| Meaning \| ID \|\n\| --- \| --- \| --- \|\n\| \$\{1:Term\}.*\|$/);
+  const inNext = add(13, "requirement");
+  assert.deepEqual([inNext.line, inNext.character], [13, 0]);
+  assert.match(inNext.snippet, /^\n\| ID \| Requirement \|\n\| --- \| --- \|\n\| LINKS-.*\|\n$/);
+  assert.equal(language.addition(hop, file("SPEC.md"), lines, 4, "requirement"), null);
 });
 
 test("the smallest change between two texts gives the second when applied to the first", () => {
@@ -106,8 +190,20 @@ test("the smallest change between two texts gives the second when applied to the
     ["aaa", "aa"],
   ] as const) {
     assert.equal(apply(before, language.changeBetween(before, after)!), after);
+    assert.equal(apply(before, ...language.changesBetween(before, after)), after);
   }
   assert.equal(language.changeBetween("a\n", "a\n"), null);
+  assert.deepEqual(language.changesBetween("a\n", "a\n"), []);
+});
+
+test("changes are kept apart, and a changed line is replaced only where it differs", () => {
+  const before = "| PAY-a | A |\ntext\n\n## References\n\n[X-a]: #X-a\n";
+  const after = '| <a id="PAY-a"></a>PAY-a | A |\ntext\n\n## References\n\n- [Cart](cart.md): [CART-a]\n\n[CART-a]: cart.md#CART-a\n[X-a]: #X-a\n';
+  const changes = language.changesBetween(before, after);
+  assert.deepEqual(changes[0], { from: { line: 0, character: 2 }, to: { line: 0, character: 2 }, text: '<a id="PAY-a"></a>' });
+  assert.equal(changes.length, 2);
+  assert.equal(changes[1]!.from.line, 5);
+  assert.equal(apply(before, ...changes), after);
 });
 
 test("formatting a file writes the anchor, the list under References and the link definition", () => {
@@ -122,13 +218,13 @@ test("formatting a file writes the anchor, the list under References and the lin
   assert.deepEqual([...new Set(before.problems.map((problem) => problem.rule))].sort(), ["FORM-id-anchor", "FORM-link-definitions", "FORM-references-list"]);
   for (const problem of before.problems) assert.equal(language.FORMAT_FIXES.has(problem.rule), true);
 
-  const formatted = apply(unsaved, language.formatChange(before.spec!, path)!);
+  const formatted = apply(unsaved, ...language.formatChanges(before.spec!, path));
   assert.match(formatted, /\| <a id="LIMIT-health-exempt"><\/a>LIMIT-health-exempt \|/);
   assert.match(formatted, /## References\n\n- \[Product\]\(product\.md\): \[HOP-health-not-limited\]\n/);
   assert.match(formatted, /\n\[HOP-health-not-limited\]: product\.md#HOP-health-not-limited\n/);
   assert.deepEqual(language.load(root, new Map([[path, formatted]])).problems, []);
-  assert.equal(language.formatChange(language.load(root, new Map([[path, formatted]])).spec!, path), null);
+  assert.deepEqual(language.formatChanges(language.load(root, new Map([[path, formatted]])).spec!, path), []);
 
   writeFileSync(path, unsaved);
-  assert.deepEqual(language.formatChanges(language.load(root).spec!).map((change) => change.file), [path]);
+  assert.deepEqual(language.formatAll(language.load(root).spec!).map((change) => change.file), [path]);
 });
