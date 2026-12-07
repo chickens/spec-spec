@@ -75,6 +75,28 @@
         "title": "Add a row",
         "category": "Spec Spec",
         "icon": "$(add)"
+      },
+      {
+        "command": "spec-spec.newModule",
+        "title": "New module…",
+        "category": "Spec Spec",
+        "icon": "$(new-file)"
+      },
+      {
+        "command": "spec-spec.newFolder",
+        "title": "New folder…",
+        "category": "Spec Spec",
+        "icon": "$(new-folder)"
+      },
+      {
+        "command": "spec-spec.renameKey",
+        "title": "Rename the key…",
+        "category": "Spec Spec"
+      },
+      {
+        "command": "spec-spec.renameId",
+        "title": "Rename the ID…",
+        "category": "Spec Spec"
       }
     ],
     "viewsContainers": {
@@ -105,9 +127,19 @@
     "menus": {
       "view/title": [
         {
+          "command": "spec-spec.newModule",
+          "when": "view == spec-spec.tree",
+          "group": "navigation@1"
+        },
+        {
+          "command": "spec-spec.newFolder",
+          "when": "view == spec-spec.tree",
+          "group": "navigation@2"
+        },
+        {
           "command": "spec-spec.refreshTree",
           "when": "view == spec-spec.tree",
-          "group": "navigation"
+          "group": "navigation@3"
         }
       ],
       "view/item/context": [
@@ -120,6 +152,36 @@
           "command": "spec-spec.openSource",
           "when": "view == spec-spec.tree && viewItem != citation",
           "group": "inline@2"
+        },
+        {
+          "command": "spec-spec.addRow",
+          "when": "view == spec-spec.tree && viewItem =~ /^(module|section|term|requirement|question)$/",
+          "group": "1_new@1"
+        },
+        {
+          "command": "spec-spec.newModule",
+          "when": "view == spec-spec.tree && viewItem =~ /^(spec|module)$/",
+          "group": "1_new@2"
+        },
+        {
+          "command": "spec-spec.newFolder",
+          "when": "view == spec-spec.tree && viewItem =~ /^(spec|module)$/",
+          "group": "1_new@3"
+        },
+        {
+          "command": "spec-spec.renameKey",
+          "when": "view == spec-spec.tree && viewItem == module",
+          "group": "2_change@1"
+        },
+        {
+          "command": "spec-spec.renameId",
+          "when": "view == spec-spec.tree && viewItem =~ /^(term|requirement|question)$/",
+          "group": "2_change@1"
+        },
+        {
+          "command": "spec-spec.openSource",
+          "when": "view == spec-spec.tree && viewItem != citation",
+          "group": "3_open@1"
         }
       ],
       "commandPalette": [
@@ -129,6 +191,14 @@
         },
         {
           "command": "spec-spec.addRow",
+          "when": "false"
+        },
+        {
+          "command": "spec-spec.renameKey",
+          "when": "false"
+        },
+        {
+          "command": "spec-spec.renameId",
           "when": "false"
         }
       ]

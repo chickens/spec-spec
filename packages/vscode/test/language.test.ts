@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -317,4 +317,130 @@ test("a spec that cannot be read is one item in the tree", () => {
   assert.equal(tree.description, "cannot be read");
   assert.deepEqual(tree.children, []);
   assert.equal(tree.place!.file, join(root, "SPEC.md"));
+});
+
+/** The rows of the first table of requirements in a module that has at least three rows, in their order. */
+function tableOf(path: string): string[] {
+  const module = hop.modules.find((candidate) => candidate.path === path)!;
+  const rows = module.rows.filter((row) => row.kind === "requirement").map((row) => ({ id: row.id, line: language.declaration(hop, row.id)!.line }));
+  const start = rows.findIndex((row, at) => rows[at + 1]?.line === row.line + 1 && rows[at + 2]?.line === row.line + 2);
+  let end = start;
+  while (rows[end + 1]?.line === rows[end]!.line + 1) end++;
+  return rows.slice(start, end + 1).map((row) => row.id);
+}
+
+test("rows that are moved take the place of the row they are dropped on, or go to the end of a section", () => {
+  const table = tableOf("links.md");
+  const [first, second, third] = table as [string, string, string];
+  const order = (moved: language.FileChanges | string | null): string[] => {
+    assert.equal(typeof moved === "object" && moved !== null, true, String(moved));
+    const { file: path, changes } = moved as language.FileChanges;
+    assert.equal(path, file("links.md"));
+    const after = apply(text("links.md"), ...changes);
+    const { spec, problems } = language.load(HOP, new Map([[path, after]]));
+    assert.deepEqual(problems, []);
+    // Nothing but the order of the lines changes.
+    assert.deepEqual(after.split("\n").sort(), text("links.md").split("\n").sort());
+    return spec!.modules.find((module) => module.file === path)!.rows.map((row) => row.id).filter((id) => table.includes(id));
+  };
+  // Moved down, a row goes after the row it is dropped on. Moved up, it goes before.
+  assert.deepEqual(order(language.moveRows(hop, [first], { row: third })).slice(0, 3), [second, third, first]);
+  assert.deepEqual(order(language.moveRows(hop, [third], { row: first })).slice(0, 3), [third, first, second]);
+  // Several rows keep their order.
+  assert.deepEqual(order(language.moveRows(hop, [third, first], { row: table.at(-1)! })), [second, ...table.slice(3), first, third]);
+  // On a section or a module, a row goes after the last row of its kind there.
+  assert.deepEqual(order(language.moveRows(hop, [first], { rows: table })), [...table.slice(1), first]);
+  // Nothing moves when a row is dropped on itself or is in its place already.
+  assert.equal(language.moveRows(hop, [first], { row: first }), null);
+  assert.equal(language.moveRows(hop, [table.at(-1)!], { rows: table }), null);
+  assert.equal(language.moveRows(hop, ["LINKS-no-such-row"], { row: first }), null);
+
+  // A row stays among the rows of its kind in its module.
+  const term = hop.modules.find((module) => module.path === "product.md")!.rows.find((row) => row.kind === "term")!.id;
+  assert.match(language.moveRows(hop, [first], { row: term }) as string, /^A requirement can be moved among the requirements of its own module/);
+  assert.match(language.moveRows(hop, [first], { row: tableOf("redirect.md")[0]! }) as string, /so it stays in Links\.$/);
+  assert.match(language.moveRows(hop, [first, term], { row: third }) as string, /^Rows that are moved together/);
+  assert.match(language.moveRows(hop, [first], { rows: [term] }) as string, /^There is no table of requirements of Links here/);
+});
+
+test("a key or an ID is renamed where it is declared, referenced and cited, and the spec still conforms", () => {
+  const code = join(HOP, "..", "src", "links.ts");
+  const cite = (id: string, line: number, start: number): language.Citation => ({ id, file: code, line, start, end: start + id.length, text: "" });
+  const citations = [cite("LINKS-slug-unique", 3, 3), cite("REDIRECT-gone-410", 5, 3), cite("LINKS-slug-length", 3, 22)];
+  const after = (files: language.FileChanges[]): Map<string, string> => new Map(files.filter((changed) => changed.file !== code).map((changed) => [changed.file, apply(text(changed.file.slice(HOP.length + 1)), ...changed.changes)]));
+
+  // A key: every ID of the module, in every file of the spec.
+  const renamed = language.withKey(hop, "LINKS", "HREFS");
+  assert.equal(renamed.get("LINKS-slug-unique"), "HREFS-slug-unique");
+  assert.equal(renamed.size, hop.modules.find((module) => module.key === "LINKS")!.rows.length);
+  const files = language.renameChanges(HOP, new Map(), citations, renamed);
+  const texts = after(files);
+  const { spec, problems } = language.load(HOP, texts);
+  assert.deepEqual(problems, []);
+  assert.deepEqual(spec!.modules.map((module) => module.key), hop.modules.map((module) => (module.key === "LINKS" ? "HREFS" : module.key)));
+  assert.equal(texts.has(file("links.md")) && texts.has(file("manage/api.md")), true);
+  for (const [, written] of texts) assert.doesNotMatch(written, /LINKS-[a-z]/);
+  assert.match(texts.get(file("manage/api.md"))!, /\n\[HREFS-slug-unique\]: \.\.\/links\.md#HREFS-slug-unique\n/);
+  // The citations in code change too, and only those of the rows that are renamed.
+  assert.deepEqual(files.find((changed) => changed.file === code)!.changes, [
+    { from: { line: 3, character: 3 }, to: { line: 3, character: 20 }, text: "HREFS-slug-unique" },
+    { from: { line: 3, character: 22 }, to: { line: 3, character: 39 }, text: "HREFS-slug-length" },
+  ]);
+
+  // One ID. The link definitions of the files that use the row are put in their order again.
+  const one = language.renameChanges(HOP, new Map(), citations, new Map([["LINKS-slug-unique", "LINKS-a-slug-once"]]));
+  const single = language.load(HOP, after(one));
+  assert.deepEqual(single.problems, []);
+  assert.equal(language.rowOf(single.spec!, "LINKS-a-slug-once") !== null && language.rowOf(single.spec!, "LINKS-slug-unique") === null, true);
+  assert.equal(one.find((changed) => changed.file === code)!.changes.length, 1);
+
+  // What a key and an ID can be.
+  assert.equal(language.keyProblem(hop, "HREFS", "LINKS"), null);
+  assert.equal(language.keyProblem(hop, "LINKS", "LINKS"), null);
+  assert.match(language.keyProblem(hop, "hrefs", "LINKS")!, /^A key is 2 to 12 capitals and digits/);
+  assert.match(language.keyProblem(hop, "TOOLONGFORAKEY", "LINKS")!, /^A key is/);
+  assert.equal(language.keyProblem(hop, "REDIRECT", "LINKS"), "REDIRECT is the key of Redirect");
+  assert.equal(language.idProblem(hop, "LINKS-slug-given-once", "LINKS-slug-unique"), null);
+  assert.match(language.idProblem(hop, "LINKS-Slug", "LINKS-slug-unique")!, /^An ID is a key, a hyphen/);
+  assert.match(language.idProblem(hop, "HREFS-slug-unique", "LINKS-slug-unique")!, /^The key of an ID is the key of its module, LINKS/);
+  assert.equal(language.idProblem(hop, "LINKS-slug-length", "LINKS-slug-unique"), "LINKS-slug-length is a row already");
+});
+
+test("a new module is a file named after its title, listed in the contents of the index", () => {
+  // A copy of Hop for each module that is made, so that the file can be written.
+  const make = (title: string, dir: string, beside: string | null) => {
+    const root = join(mkdtempSync(join(tmpdir(), "spec-spec-module-")), "spec");
+    cpSync(HOP, root, { recursive: true });
+    const spec = language.load(root).spec!;
+    const made = language.newModule(spec, title, join(root, dir), beside === null ? null : join(root, beside));
+    if (typeof made === "string") return made;
+    assert.equal(made.index.file, join(root, "SPEC.md"));
+    const contents = apply(text("SPEC.md"), ...made.index.changes);
+    writeFileSync(made.index.file, contents);
+    mkdirSync(join(made.file, ".."), { recursive: true });
+    writeFileSync(made.file, made.text);
+    const after = language.load(root);
+    assert.deepEqual(after.problems, []);
+    assert.equal(made.text.split("\n")[made.select.line]!.slice(made.select.start, made.select.end), "Replace this paragraph with what this module is for.");
+    return { file: made.file.slice(root.length + 1), text: made.text, contents, paths: after.spec!.modules.map((candidate) => candidate.path) };
+  };
+  type Made = Exclude<ReturnType<typeof make>, string>;
+  // At the top of the spec folder: after the last item of the contents and the items nested under it.
+  const top = make("Refunds and returns", "", null) as Made;
+  assert.equal(top.file, "refunds-and-returns.md");
+  assert.equal(top.paths.at(-1), "refunds-and-returns.md");
+  assert.match(top.contents, /\n {2}- \[Dashboard\]\(manage\/dashboard\.md\)\n- \[Refunds and returns\]\(refunds-and-returns\.md\)\n/);
+  assert.match(top.text, /^# Refunds and returns\n\n/);
+  // Beside a module: in its directory, and after its item, written as that item is.
+  const beside = make("Webhooks", "manage", "manage/api.md") as Made;
+  assert.equal(beside.file, "manage/webhooks.md");
+  assert.match(beside.contents, /\n {2}- \[API\]\(manage\/api\.md\)\n {2}- \[Webhooks\]\(manage\/webhooks\.md\)\n/);
+  // In a new folder beside a module that has items nested under it.
+  const folder = make("Audit log", "audit", "manage.md") as Made;
+  assert.equal(folder.file, "audit/audit-log.md");
+  assert.match(folder.contents, /\n {2}- \[Dashboard\]\(manage\/dashboard\.md\)\n- \[Audit log\]\(audit\/audit-log\.md\)\n/);
+
+  assert.equal(make("Links", "", null), "links.md is in the spec already.");
+  assert.match(make("?!", "", null) as string, /^A module needs a title/);
+  assert.match(make("Notes", "..", null) as string, /^A module is a file in the spec folder/);
 });

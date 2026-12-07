@@ -687,3 +687,142 @@ export function dropText(spec: Spec | null, items: readonly Dragged[], target: {
   const comment = Object.entries(COMMENTS).find(([, languages]) => languages.includes(target.languageId))?.[0];
   return target.line.trim() === "" && comment ? `${comment} ${ids.join(", ")}` : ids.join(", ");
 }
+
+/** The changes to one file. */
+export interface FileChanges {
+  file: string;
+  changes: Change[];
+}
+
+const isRow = (kind: Node["kind"]): kind is Kind => kind === "term" || kind === "requirement" || kind === "question";
+
+/** The IDs of the rows at and under an item of the tree, in the order of the tree. */
+export const rowsUnder = (node: Node): string[] => (isRow(node.kind) ? [node.row!] : node.kind === "module" || node.kind === "section" ? node.children.flatMap(rowsUnder) : []);
+
+/**
+ * The changes that move rows of a table to another place among the rows of their kind in their module, as when they are dragged in the tree.
+ * Dropped on a row, they take its place: they go after it when they come from above it, and before it when they come from below.
+ * Dropped on a section or a module, which is given as the IDs of its rows, they go after its last row of their kind.
+ * The result is null when nothing moves, and a sentence for the author when the rows cannot go there.
+ */
+export function moveRows(spec: Spec, ids: readonly string[], target: { row: string } | { rows: readonly string[] }): FileChanges | string | null {
+  const found = [...new Set(ids)].flatMap((id) => rowOf(spec, id) ?? []);
+  const first = found[0];
+  if (!first) return null;
+  const { module } = first;
+  const { kind } = first.row;
+  if (found.some((other) => other.module !== module || other.row.kind !== kind)) return "Rows that are moved together are of one kind, and in one module.";
+  const lineOf = (id: string): number => declaration(spec, id)!.line;
+  const fits = (id: string): boolean => {
+    const other = rowOf(spec, id);
+    return !!other && other.module === module && other.row.kind === kind;
+  };
+  const moving = found.map((other) => lineOf(other.row.id)).sort((a, b) => a - b);
+  const rest = module.lines.map((_, line) => line).filter((line) => !moving.includes(line));
+  const what = KINDS[kind].toLowerCase();
+  let at: number;
+  if ("row" in target) {
+    if (!fits(target.row)) return `A ${what} can be moved among the ${what}s of its own module. Its ID has the key of the module, so it stays in ${nameOf(module)}.`;
+    const line = lineOf(target.row);
+    if (moving.includes(line)) return null;
+    at = rest.indexOf(line) + (moving[0]! < line ? 1 : 0);
+  } else {
+    const lines = target.rows.filter(fits).map(lineOf);
+    const others = lines.filter((line) => !moving.includes(line));
+    if (others.length === 0) return lines.length > 0 ? null : `There is no table of ${what}s of ${nameOf(module)} here to move the row to.`;
+    at = rest.indexOf(Math.max(...others)) + 1;
+  }
+  const order = [...rest.slice(0, at), ...moving, ...rest.slice(at)];
+  const changes = changesBetween(module.lines.join("\n"), order.map((line) => module.lines[line]!).join("\n"));
+  return changes.length > 0 ? { file: module.file, changes } : null;
+}
+
+const KEY = /^[A-Z][A-Z0-9]{1,11}$/;
+const WHOLE_ID = new RegExp(`^${ID_SOURCE}$`);
+const keyOf = (id: string): string => id.slice(0, id.indexOf("-"));
+
+/** Why a module cannot have a key, as a sentence for the author, or null when it can. */
+export function keyProblem(spec: Spec, key: string, current: string): string | null {
+  if (!KEY.test(key)) return "A key is 2 to 12 capitals and digits, and starts with a capital";
+  if (key === current) return null;
+  if (spec.modules.some((module) => module.key === key)) return `${key} is the key of ${nameOf(spec.modules.find((module) => module.key === key)!)}`;
+  const taken = spec.modules.flatMap((module) => module.rows).find((row) => row.id.startsWith(`${current}-`) && rowOf(spec, `${key}${row.id.slice(current.length)}`));
+  return taken ? `${key}${taken.id.slice(current.length)} is a row already` : null;
+}
+
+/** Why a row cannot have an ID, as a sentence for the author, or null when it can. */
+export function idProblem(spec: Spec, id: string, current: string): string | null {
+  if (!WHOLE_ID.test(id)) return "An ID is a key, a hyphen, then a name of one to five lower-case words joined by hyphens";
+  if (keyOf(id) !== keyOf(current)) return `The key of an ID is the key of its module, ${keyOf(current)}. To change it, rename the key of the module`;
+  return id !== current && rowOf(spec, id) ? `${id} is a row already` : null;
+}
+
+/** The new ID of each row of a module whose key changes. */
+export const withKey = (spec: Spec, current: string, key: string): Map<string, string> =>
+  new Map(spec.modules.filter((module) => module.key === current).flatMap((module) => module.rows.map((row): [string, string] => [row.id, `${key}${row.id.slice(current.length)}`])));
+
+/**
+ * The changes that give rows new IDs everywhere: where each row is declared, each reference to it, each link definition and list under References, and each citation outside the spec.
+ * `renamed` has the new ID of each row by its ID now, and `citations` are the words with the shape of an ID in the files that belong with the spec.
+ * The files of the spec are left as the formatter leaves them, so that the link definitions stay in their order.
+ */
+export function renameChanges(root: string, unsaved: ReadonlyMap<string, string>, citations: readonly Citation[], renamed: ReadonlyMap<string, string>): FileChanges[] {
+  const { spec } = load(root, unsaved);
+  if (!spec) return [];
+  const files = filesOf(spec).filter((module) => !module.outside);
+  const before = new Map(files.map((module) => [module.file, module.lines.join("\n")]));
+  const after = new Map([...before].map(([file, text]) => [file, text.replace(ID_IN_TEXT, (id) => renamed.get(id) ?? id)]));
+  const next = load(root, new Map([...unsaved, ...after])).spec;
+  const inSpec = files.flatMap((module): FileChanges[] => {
+    const written = next && moduleAt(next, module.file);
+    const changes = changesBetween(before.get(module.file)!, written ? formatModule(next, written) : after.get(module.file)!);
+    return changes.length > 0 ? [{ file: module.file, changes }] : [];
+  });
+  const outside = new Map<string, Change[]>();
+  for (const citation of citations) {
+    const id = renamed.get(citation.id);
+    if (id === undefined || before.has(citation.file)) continue;
+    const change = { from: { line: citation.line, character: citation.start }, to: { line: citation.line, character: citation.end }, text: id };
+    outside.set(citation.file, [...(outside.get(citation.file) ?? []), change]);
+  }
+  return [...inSpec, ...[...outside].map(([file, changes]) => ({ file, changes }))];
+}
+
+/** A name for a file from a title: `Refunds and returns` gives `refunds-and-returns`. */
+export const fileName = (title: string): string =>
+  title
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+/**
+ * A new module: its file, the text it starts with, and the change that lists it in the index.
+ * The file goes in `dir`, a directory in the spec folder, and the item in the contents goes after the item of the module `beside`, or at the end.
+ * The result is a sentence for the author when the module cannot be made.
+ */
+export function newModule(spec: Spec, title: string, dir: string, beside: string | null): { file: string; text: string; select: Span; index: FileChanges } | string {
+  const name = fileName(title);
+  if (name === "") return "A module needs a title with a letter or a digit in it.";
+  const file = join(dir, `${name}.md`);
+  const from = path(spec.root, file);
+  if (from.startsWith("..")) return "A module is a file in the spec folder.";
+  if (filesOf(spec).some((module) => module.file === file)) return `${from} is in the spec already.`;
+  const lines = spec.index.lines;
+  const item = (target: string): number => lines.findIndex((line) => /^\s*[-*+]\s+\[/.test(line) && line.includes(`](${target})`));
+  const indent = (line: number): number => /^\s*/.exec(lines[line]!)![0].length;
+  const listed = spec.index.listed.map((entry) => item(entry.target)).filter((line) => line >= 0);
+  let at = beside === null ? -1 : item(path(spec.root, beside));
+  if (at < 0) at = Math.max(-1, ...listed.filter((line) => indent(line) === Math.min(...listed.map(indent))));
+  if (at < 0) return "The index has no list under Contents to add the module to. Write the list in SPEC.md first.";
+  // The new item goes after the item beside it and the items nested under that one.
+  let end = at + 1;
+  while (end < lines.length && lines[end]!.trim() !== "" && indent(end) > indent(at)) end++;
+  const marker = /^\s*[-*+]\s+/.exec(lines[at]!)![0];
+  const purpose = "Replace this paragraph with what this module is for.";
+  const text = `# ${title}\n\n${purpose}\n\n## Scope\n\n### Covers\n\n- A matter that this module decides\n\n### Leaves\n\n- A matter that a builder is free to decide\n`;
+  // A list that ends the file without a line break is added to at its end.
+  const last = end >= lines.length ? { line: lines.length - 1, character: lines[lines.length - 1]!.length } : null;
+  const change = last ? { from: last, to: last, text: `\n${marker}[${title}](${from})` } : { from: { line: end, character: 0 }, to: { line: end, character: 0 }, text: `${marker}[${title}](${from})\n` };
+  return { file, text, select: { line: 2, start: 0, end: purpose.length }, index: { file: spec.index.file, changes: [change] } };
+}

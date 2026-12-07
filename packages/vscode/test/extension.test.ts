@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { test } from "node:test";
 import { loadSpec } from "../../spec-spec/src/index.ts";
@@ -92,6 +92,9 @@ const editors: Any[] = [];
 const opened: Any[] = [];
 /** The snippets that the extension wrote into a file that it opened. */
 const inserted: { file: string; text: string; at: Position }[] = [];
+/** What is typed into the next boxes that ask for a value, and the boxes that were shown. */
+const answers: string[] = [];
+const asked: Any[] = [];
 /** The label of the item that the next list picks. */
 let pick = "";
 /** The value of the setting `spec-spec.update`. */
@@ -171,8 +174,12 @@ const vscode = {
   CodeAction: Holder,
   WorkspaceEdit: class {
     edits = new Map<string, Any[]>();
+    created: { path: string; contents: Uint8Array }[] = [];
     set(at: Any, edits: Any[]) {
       this.edits.set(at.fsPath, edits);
+    }
+    createFile(at: Any, options: Any) {
+      this.created.push({ path: at.fsPath, contents: options.contents });
     }
   },
   languages: {
@@ -184,6 +191,7 @@ const vscode = {
     registerDocumentFormattingEditProvider: provider("formatting"),
     registerDocumentDropEditProvider: provider("drop"),
     registerCodeActionsProvider: provider("actions"),
+    registerRenameProvider: provider("rename"),
     registerWorkspaceSymbolProvider: (value: Any) => provider("symbols")(null, value),
   },
   commands: {
@@ -206,6 +214,14 @@ const vscode = {
     onDidChangeActiveTextEditor: on("active"),
     onDidChangeTextEditorSelection: on("selection"),
     showQuickPick: async (items: Any[]) => items.find((item) => item.label === pick),
+    // Gives the next answer, unless the box says that it cannot be accepted.
+    showInputBox: async (options: Any) => {
+      asked.push(options);
+      const value = answers.shift();
+      const problem = value === undefined ? null : options.validateInput?.(value);
+      if (problem) messages.push(problem);
+      return problem ? undefined : value;
+    },
     // Gives an editor on the file, which records the snippets that the extension writes with it.
     showTextDocument: async (at: Any, options: Any) => {
       opened.push({ at, options });
@@ -231,6 +247,10 @@ const vscode = {
     getConfiguration: () => ({ get: (name: string, otherwise: Any) => (name === "update" ? update : (settings[name] ?? otherwise)) }),
     // Makes each edit in the file on disk, as the editor does once the document is saved.
     applyEdit: async (edit: Any) => {
+      for (const { path, contents } of edit.created) {
+        mkdirSync(dirname(path), { recursive: true });
+        writeFileSync(path, contents);
+      }
       for (const [path, edits] of edit.edits as Map<string, Any[]>) {
         writeFileSync(path, applyTo(readFileSync(path, "utf8"), edits));
       }
@@ -763,6 +783,126 @@ test("a command adds a row to the table of its kind in the section, or starts th
   await commands["spec-spec.addRequirement"]!();
   assert.match(messages.at(-1)!, /has no rows/);
   documents.length = 0;
+});
+
+const HOP_SPEC = join(import.meta.dirname, "../../../examples/hop/spec");
+const findNode = (label: string, nodes: Any[] = tree.getChildren()): Any => nodes.map((node) => (node.label === label ? node : findNode(label, node.children))).find(Boolean);
+/** Puts the spec and the code back as they were before a test that changed files, and has the extension read them again. */
+async function restore(code: string): Promise<void> {
+  rmSync(spec, { recursive: true });
+  cpSync(HOP_SPEC, spec, { recursive: true });
+  writeFileSync(join(root, "src", "links.test.ts"), code);
+  for (const listener of listeners.written!) listener(uri(join(spec, "SPEC.md")));
+  for (const listener of listeners.writtenCode!) listener(uri(join(root, "src", "links.test.ts")));
+  await wait(400);
+  assert.deepEqual(loadSpec(spec).reports, []);
+}
+
+test("a row that is dragged onto another row of the tree takes its place in the table", async () => {
+  const code = readFileSync(join(root, "src", "links.test.ts"), "utf8");
+  const rows = findNode("Slugs").children.filter((node: Any) => node.kind === "requirement");
+  const [first, second, third] = rows;
+  const lineOf = (id: string) => read("links.md").split("\n").findIndex((line) => line.includes(`</a>${id} |`));
+  const drop = async (nodes: Any[], target: Any) => {
+    const data = new Map<string, Any>();
+    drag.handleDrag(nodes, data);
+    await drag.handleDrop(target, data);
+    await wait(400);
+  };
+  const before = read("links.md");
+  assert.equal(lineOf(first.label) < lineOf(second.label) && lineOf(second.label) < lineOf(third.label), true);
+  await drop([first], third);
+  assert.equal(lineOf(second.label) < lineOf(third.label) && lineOf(third.label) < lineOf(first.label), true);
+  assert.deepEqual(read("links.md").split("\n").sort(), before.split("\n").sort());
+  assert.deepEqual(loadSpec(spec).reports, []);
+  // The tree shows the rows in their new order.
+  assert.deepEqual(findNode("Slugs").children.filter((node: Any) => node.kind === "requirement").slice(0, 3).map((node: Any) => node.label), [second.label, third.label, first.label]);
+
+  // A row cannot go to another module, and a module or a citation that is dropped moves nothing.
+  const moved = read("links.md");
+  messages.length = 0;
+  await drop([findNode(second.label)], findNode("REDIRECT-gone-410"));
+  assert.match(messages.at(-1)!, /^Spec Spec: A requirement can be moved among the requirements of its own module/);
+  await drop([findNode("Redirect")], findNode(third.label));
+  assert.equal(read("links.md"), moved);
+  await restore(code);
+});
+
+test("the key of a module and the ID of a row are renamed in the spec and in the code", async () => {
+  const code = readFileSync(join(root, "src", "links.test.ts"), "utf8");
+  const run = (name: string, ...rest: Any[]) => (commands[name] as Any)(...rest);
+
+  // A key that another module has is not accepted.
+  messages.length = 0;
+  answers.push("REDIRECT");
+  await run("spec-spec.renameKey", findNode("Links"));
+  assert.equal(asked.at(-1).value, "LINKS");
+  assert.deepEqual(messages, ["REDIRECT is the key of Redirect"]);
+  assert.match(read("links.md"), /LINKS-slug-unique/);
+
+  answers.push("HREFS");
+  await run("spec-spec.renameKey", findNode("Links"));
+  await wait(400);
+  assert.match(messages.at(-1)!, /^Spec Spec: renamed LINKS to HREFS in \d+ files\.$/);
+  for (const path of filesUnder(spec).filter((path) => path.endsWith(".md"))) assert.doesNotMatch(readFileSync(path, "utf8"), /LINKS-[a-z]/, path);
+  assert.match(read("links.md"), /<a id="HREFS-slug-unique"><\/a>HREFS-slug-unique \|/);
+  assert.match(read("manage/api.md"), /\n\[HREFS-slug-unique\]: \.\.\/links\.md#HREFS-slug-unique\n/);
+  assert.deepEqual(loadSpec(spec).reports, []);
+  // The citations in the test are renamed, and a word that names no row is left.
+  assert.equal(readFileSync(join(root, "src", "links.test.ts"), "utf8"), code.replaceAll("LINKS-slug-", "HREFS-slug-"));
+  assert.match(code, /LINKS-no-such-row/);
+  assert.equal(findNode("Links").description.startsWith("HREFS"), true);
+  await restore(code);
+
+  // The ID of a row, from the tree. The name is selected, so that typing replaces it and keeps the key.
+  answers.push("LINKS-slug-given-once");
+  await run("spec-spec.renameId", findNode("LINKS-slug-unique"));
+  await wait(400);
+  assert.deepEqual(asked.at(-1).valueSelection, [6, 17]);
+  assert.match(read("links.md"), /<a id="LINKS-slug-given-once"><\/a>LINKS-slug-given-once \|/);
+  assert.doesNotMatch(read("manage/api.md"), /LINKS-slug-unique/);
+  assert.equal(readFileSync(join(root, "src", "links.test.ts"), "utf8"), code.replaceAll("LINKS-slug-unique", "LINKS-slug-given-once"));
+  assert.deepEqual(loadSpec(spec).reports, []);
+  await restore(code);
+
+  // Rename Symbol on a citation in code gives the changes for every file, and refuses an ID with another key.
+  const document = documentOf(join(root, "src", "links.test.ts"), code, false, "typescript");
+  assert.deepEqual(providers.rename.prepareRename(document, new Position(0, 5)), new Range(0, 3, 0, 20));
+  assert.throws(() => providers.rename.prepareRename(document, new Position(4, 15)), /renames the ID of a row/);
+  assert.throws(() => providers.rename.provideRenameEdits(document, new Position(0, 5), "HREFS-slug-unique"), /The key of an ID is the key of its module/);
+  const edits = providers.rename.provideRenameEdits(document, new Position(0, 5), "LINKS-slug-once").edits as Map<string, Any[]>;
+  assert.deepEqual([...edits.keys()].map((path) => relative(root, path)).sort(), ["spec/links.md", "spec/manage/api.md", "src/links.test.ts"]);
+  assert.equal(applyTo(code, edits.get(join(root, "src", "links.test.ts"))!), code.replaceAll("LINKS-slug-unique", "LINKS-slug-once"));
+});
+
+test("a new module is written, listed in the index and opened, at the top of the spec or in a new folder", async () => {
+  const code = readFileSync(join(root, "src", "links.test.ts"), "utf8");
+  const run = (name: string, ...rest: Any[]) => (commands[name] as Any)(...rest);
+  answers.push("Billing");
+  await run("spec-spec.newModule", findNode("Links"));
+  await wait(400);
+  assert.match(read("billing.md"), /^# Billing\n\nReplace this paragraph with what this module is for\.\n\n## Scope\n/);
+  assert.match(read("SPEC.md"), /\n- \[Links\]\(links\.md\)\n- \[Billing\]\(billing\.md\)\n/);
+  assert.equal(opened.at(-1).at.fsPath, join(spec, "billing.md"));
+  assert.deepEqual(opened.at(-1).options.selection, new Range(2, 0, 2, 52));
+  assert.deepEqual(loadSpec(spec).reports, []);
+  assert.equal(findNode("Billing").kind, "module");
+
+  // A title that gives the name of a file of the spec is not accepted.
+  messages.length = 0;
+  answers.push("Links");
+  await run("spec-spec.newModule");
+  assert.deepEqual(messages, ["links.md is in the spec already."]);
+
+  // A folder holds modules, so it is made with its first module. From the title of the view, it goes at the top of the spec folder.
+  answers.push("ops", "Audit log");
+  await run("spec-spec.newFolder");
+  await wait(400);
+  assert.match(read("ops/audit-log.md"), /^# Audit log\n/);
+  assert.match(read("SPEC.md"), /\n {2}- \[Dashboard\]\(manage\/dashboard\.md\)\n- \[Audit log\]\(ops\/audit-log\.md\)\n/);
+  assert.deepEqual(loadSpec(spec).reports, []);
+  await restore(code);
+  assert.equal(findNode("Billing"), undefined);
 });
 
 test("the extension stops cleanly", () => {

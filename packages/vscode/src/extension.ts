@@ -20,6 +20,10 @@ const OPEN = "spec-spec.open";
 const OPEN_SOURCE = "spec-spec.openSource";
 const ADD_ROW = "spec-spec.addRow";
 const REFRESH = "spec-spec.refreshTree";
+const NEW_MODULE = "spec-spec.newModule";
+const NEW_FOLDER = "spec-spec.newFolder";
+const RENAME_KEY = "spec-spec.renameKey";
+const RENAME_ID = "spec-spec.renameId";
 const TREE = "spec-spec.tree";
 /** The kind of data that an item dragged from the tree carries. */
 const DRAGGED = "application/vnd.spec-spec.items";
@@ -44,6 +48,8 @@ const ADD: Record<string, "requirement" | "term" | "question"> = {
 const MARKDOWN: vscode.DocumentSelector = { language: "markdown", scheme: "file" };
 /** IDs are cited in code and tests too, so pointing at one works in every file. */
 const EVERY_FILE: vscode.DocumentSelector = { scheme: "file" };
+/** Every file, and ahead of the editor's own Markdown features in a Markdown file. */
+const EVERY_FILE_FIRST: vscode.DocumentSelector = [{ language: "markdown", scheme: "file" }, { scheme: "file" }];
 
 export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T extends preview.Renderer>(renderer: T): T } {
   const diagnostics = vscode.languages.createDiagnosticCollection(SOURCE);
@@ -181,10 +187,22 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
   const tree = vscode.window.createTreeView<language.Node>(TREE, {
     showCollapseAll: true,
     canSelectMany: true,
-    // An item can be dragged into a file, where `provideDocumentDropEdits` below writes it.
+    // An item can be dragged into a file, where `provideDocumentDropEdits` below writes it, and a row can be dragged to another place in the tree.
     dragAndDropController: {
       dragMimeTypes: [DRAGGED, "text/uri-list"],
-      dropMimeTypes: [],
+      dropMimeTypes: [DRAGGED],
+      // A row that is dropped on another row of its kind takes its place in the table, and one dropped on a section goes to the end of the table there.
+      async handleDrop(target, data) {
+        const text = await data.get(DRAGGED)?.asString();
+        const root = target?.place ? rootOf(target.place.file) : null;
+        if (!text || !target || !root) return;
+        const ids = (JSON.parse(text) as language.Dragged[]).flatMap((item) => (item.row !== null && ["term", "requirement", "question"].includes(item.kind) ? [item.row] : []));
+        const spec = ids.length > 0 ? refresh(root).spec : null;
+        if (!spec) return;
+        const moved = language.moveRows(spec, ids, target.row !== undefined ? { row: target.row } : { rows: language.rowsUnder(target) });
+        if (typeof moved === "string") void vscode.window.showInformationMessage(`Spec Spec: ${moved}`);
+        else if (moved && (await apply([moved]))) refresh(root);
+      },
       handleDrag(nodes, data) {
         data.set(DRAGGED, new vscode.DataTransferItem(JSON.stringify(nodes.map(language.dragged))));
         // Dropped on the editor area, an item opens its file at its line.
@@ -290,6 +308,115 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
 
   const editOf = (change: language.Change): vscode.TextEdit =>
     vscode.TextEdit.replace(new vscode.Range(change.from.line, change.from.character, change.to.line, change.to.character), change.text);
+
+  /**
+   * Makes changes to files, and with them a new file. Each changed file that had no unsaved changes is saved,
+   * so that a file that is not open in an editor does not stay changed where the author cannot see it.
+   */
+  const apply = async (files: readonly language.FileChanges[], created?: { file: string; text: string }): Promise<boolean> => {
+    const edit = new vscode.WorkspaceEdit();
+    if (created) edit.createFile(vscode.Uri.file(created.file), { contents: new TextEncoder().encode(created.text) });
+    const saved: vscode.TextDocument[] = [];
+    for (const { file, changes } of files) {
+      const document = await vscode.workspace.openTextDocument(vscode.Uri.file(file));
+      if (!document.isDirty) saved.push(document);
+      edit.set(document.uri, changes.map(editOf));
+    }
+    if (!(await vscode.workspace.applyEdit(edit))) {
+      void vscode.window.showErrorMessage("Spec Spec: the change could not be made.");
+      return false;
+    }
+    for (const document of saved) await document.save();
+    return true;
+  };
+
+  /** The spec that an item of the tree is in, read again, with the module of the item when it is in one. */
+  const specOf = (node: language.Node | undefined) => {
+    const file = node?.place?.file;
+    const root = (file ? rootOf(file) : null) ?? activeRoot();
+    const spec = root ? refresh(root).spec : null;
+    const module = spec && file ? language.moduleAt(spec, file) : null;
+    return root && spec ? { root, spec, module: module && !module.isIndex ? module : null } : null;
+  };
+
+  /** Gives rows new IDs in the spec and in the code and tests that cite them. */
+  const rename = async (root: string, renamed: Map<string, string>, from: string, to: string): Promise<void> => {
+    const files = language.renameChanges(root, unsaved(), citationsOf(root), renamed);
+    if (!(await apply(files))) return;
+    refresh(root);
+    void vscode.window.showInformationMessage(`Spec Spec: renamed ${from} to ${to} in ${files.length} ${files.length === 1 ? "file" : "files"}.`);
+  };
+
+  /** Changes the key of a module, and with it every ID of the module, wherever it is written. */
+  const renameKey = async (node?: language.Node): Promise<void> => {
+    const found = specOf(node);
+    if (!found?.module || found.module.key === "") {
+      void vscode.window.showInformationMessage("Spec Spec: pick a module with rows to rename its key. A module has a key once it has a row.");
+      return;
+    }
+    const { root, spec, module } = found;
+    const key = await vscode.window.showInputBox({
+      title: `Rename the key ${module.key}`,
+      prompt: "The new key of the module. Each ID of the module is changed where it is declared, referenced and cited.",
+      value: module.key,
+      validateInput: (value) => language.keyProblem(spec, value, module.key),
+    });
+    if (key && key !== module.key && !language.keyProblem(spec, key, module.key)) await rename(root, language.withKey(spec, module.key, key), module.key, key);
+  };
+
+  /** Changes the ID of a row wherever it is written. */
+  const renameId = async (node?: language.Node): Promise<void> => {
+    const found = specOf(node);
+    const id = node?.row;
+    if (!found || !id || !language.rowOf(found.spec, id)) return;
+    const { root, spec } = found;
+    const name = await vscode.window.showInputBox({
+      title: `Rename ${id}`,
+      prompt: "The new ID of the row. It is changed where it is declared, referenced and cited.",
+      value: id,
+      valueSelection: [id.indexOf("-") + 1, id.length],
+      validateInput: (value) => language.idProblem(spec, value, id),
+    });
+    if (name && name !== id && !language.idProblem(spec, name, id)) await rename(root, new Map([[id, name]]), id, name);
+  };
+
+  /** Makes a module beside the module of an item of the tree, or at the top of the spec folder, lists it in the index and opens it. With `folder`, the module goes in a new folder. */
+  const create = async (node: language.Node | undefined, folder: boolean): Promise<void> => {
+    const found = specOf(node);
+    if (!found) {
+      void vscode.window.showInformationMessage("Spec Spec: there is no spec here to add a module to. Open a file of the spec first.");
+      return;
+    }
+    const { root, spec, module } = found;
+    let dir = module ? dirname(module.file) : root;
+    if (folder) {
+      const name = await vscode.window.showInputBox({
+        title: "New folder in the spec",
+        prompt: "The name of the folder. A folder of a spec holds modules, so the next step asks for its first module.",
+        validateInput: (value) => (value === "" || /^[A-Za-z0-9][\w.-]*$/.test(value) ? null : "A name of letters, digits, hyphens, underscores and dots"),
+      });
+      if (!name) return;
+      dir = join(dir, name);
+    }
+    const problem = (title: string) => {
+      const made = language.newModule(spec, title.trim(), dir, module?.file ?? null);
+      return typeof made === "string" ? made : null;
+    };
+    const title = await vscode.window.showInputBox({
+      title: folder ? `New module in ${basename(dir)}` : "New module",
+      prompt: "The title of the module, such as Payments. Its file is named after it, and it is added to the contents of SPEC.md.",
+      validateInput: (value) => (value.trim() === "" ? null : problem(value)),
+    });
+    const made = title?.trim() ? language.newModule(spec, title.trim(), dir, module?.file ?? null) : null;
+    if (!made) return;
+    if (typeof made === "string") {
+      void vscode.window.showInformationMessage(`Spec Spec: ${made}`);
+      return;
+    }
+    if (!(await apply([made.index], made))) return;
+    refresh(root);
+    await vscode.window.showTextDocument(vscode.Uri.file(made.file), { selection: rangeOf(made.select) });
+  };
 
   /** Formats every file of the spec that the active editor belongs to, and saves the files it changed. */
   const format = async (): Promise<void> => {
@@ -454,6 +581,10 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
     // The button on an item of the tree goes to the Markdown itself.
     vscode.commands.registerCommand(ADD_ROW, addRow),
     vscode.commands.registerCommand(OPEN_SOURCE, (node?: language.Node) => (node?.place ? open(node.place, true) : undefined)),
+    vscode.commands.registerCommand(NEW_MODULE, (node?: language.Node) => create(node, false)),
+    vscode.commands.registerCommand(NEW_FOLDER, (node?: language.Node) => create(node, true)),
+    vscode.commands.registerCommand(RENAME_KEY, renameKey),
+    vscode.commands.registerCommand(RENAME_ID, renameId),
     vscode.commands.registerCommand(REFRESH, () => {
       for (const root of loaded.keys()) schedule(root);
       return searchAll();
@@ -535,6 +666,27 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
         const declared = options.includeDeclaration ? language.declaration(spec, at.id) : null;
         const cited = citationsOf(rootOf(document.uri.fsPath) ?? "").filter((citation) => citation.id === at.id);
         return [...(declared ? [declared] : []), ...language.referencesTo(spec, at.id), ...cited].map(locationOf);
+      },
+    }),
+
+    // Rename Symbol on an ID, in the spec or in code, gives the row a new ID wherever it is written.
+    vscode.languages.registerRenameProvider(EVERY_FILE_FIRST, {
+      prepareRename(document, position) {
+        const at = idAt(document, position);
+        const spec = at && specFor(document);
+        if (!at || !spec || !language.rowOf(spec, at.id)) throw new Error("Spec Spec renames the ID of a row of the spec.");
+        return at.range;
+      },
+      provideRenameEdits(document, position, name) {
+        const at = idAt(document, position);
+        const root = rootOf(document.uri.fsPath);
+        const spec = at && specFor(document);
+        if (!at || !root || !spec || !language.rowOf(spec, at.id)) return undefined;
+        const problem = language.idProblem(spec, name, at.id);
+        if (problem) throw new Error(problem);
+        const edit = new vscode.WorkspaceEdit();
+        for (const { file, changes } of language.renameChanges(root, unsaved(), citationsOf(root), new Map([[at.id, name]]))) edit.set(vscode.Uri.file(file), changes.map(editOf));
+        return edit;
       },
     }),
 
