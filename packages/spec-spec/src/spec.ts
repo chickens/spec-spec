@@ -725,8 +725,19 @@ export interface Citation {
   problem: string | null;
 }
 
+/** What `coverage` finds. */
+export interface Coverage {
+  citations: Citation[];
+  /** The requirements that nothing cites. */
+  uncited: Row[];
+  /** The requirements that are cited, but by no test. */
+  untested: Row[];
+  /** How many requirements the spec has. */
+  rows: number;
+}
+
 /** Where the files under `paths` cite the IDs of the spec, which requirements nothing cites, and which are cited but by no test. */
-export function coverage(spec: Spec, paths: string[]): { citations: Citation[]; uncited: Row[]; untested: Row[]; rows: number } {
+export function coverage(spec: Spec, paths: string[]): Coverage {
   const cited = new RegExp(`(?<![\\w-])${ID_SOURCE}(?![\\w-])`, "g");
   const citations: Citation[] = [];
   const visit = (path: string) => {

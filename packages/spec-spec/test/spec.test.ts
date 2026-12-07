@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
-import { buildSpec, coverage, DEFAULT_TESTS, exportSpec, findRoot, formatSpec, isTest, loadSpec, show, SpecError, statement } from "../src/index.ts";
+import { buildSpec, cobertura, coverage, DEFAULT_TESTS, exportSpec, findRoot, formatSpec, isTest, junit, lcov, loadSpec, show, SpecError, statement } from "../src/index.ts";
 
 const REPOSITORY = resolve(import.meta.dirname, "../../..");
 const CLI = resolve(import.meta.dirname, "../src/cli.ts");
@@ -506,6 +506,57 @@ test("coverage tells a citation in a test from one in the code, and lists the ro
   assert.ok(!result.uncited.some((row) => row.id === "PAY-no-card-numbers"));
 });
 
+test("coverage is written as JUnit XML, LCOV and Cobertura XML, with a requirement as a test and as a line", () => {
+  const root = write(FILES);
+  const code = write({ "pay.ts": "// PAY-charged-once\n// PAY-no-card-numbers <&> SHIP-missing-row\n", "pay.test.ts": "// PAY-charged-once\n" });
+  const spec = loadSpec(root);
+  const result = coverage(spec, [code]);
+  const lineOf = (id: string) => spec.modules.flatMap((module) => module.rows).find((row) => row.id === id)!.line;
+  const pay = spec.modules.find((module) => module.key === "PAY")!;
+  assert.match(readFileSync(pay.file, "utf8").split("\n")[lineOf("PAY-charged-once") - 1]!, /PAY-charged-once \|/);
+  const options = { from: join(root, ".."), requireTests: false };
+  const folder = root.split("/").pop()!;
+
+  // JUnit: a suite for each module with requirements, and a case for each requirement. One that nothing cites fails.
+  const tests = junit(spec, result, options);
+  assert.match(tests, /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<testsuites name="Shop" tests="7" failures="5" errors="0" skipped="0" time="0">\n/);
+  assert.match(tests, new RegExp(`<testsuite name="Payments" file="${folder}/pay\\.md" tests="4" failures="2" `));
+  assert.match(tests, new RegExp(`<testcase classname="PAY" name="PAY-charged-once: An order is charged once[^"]*" file="${folder}/pay\\.md" line="${lineOf("PAY-charged-once")}" time="0">\n {6}<system-out>.*pay\\.test\\.ts:1 \\(test\\)\n.*pay\\.ts:1</system-out>`));
+  assert.match(tests, new RegExp(`name="PAY-paid-order-sent: [^"]*" [^>]*>\n {6}<failure type="not cited" message="Nothing cites PAY-paid-order-sent">${folder}/pay\\.md:${lineOf("PAY-paid-order-sent")}</failure>`));
+  // A citation of a row that is not in the spec is a failed case of its own.
+  assert.match(tests, /<testsuite name="Citations" tests="1" failures="1" .*\n {4}<testcase classname="citations" name="[^"]*pay\.ts:2 cites SHIP-missing-row"[^>]*>\n {6}<failure type="wrong citation" message="SHIP-missing-row is not in the spec">/);
+  assert.equal((tests.match(/<testcase /g) ?? []).length, 7);
+  assert.equal((tests.match(/<failure /g) ?? []).length, 5);
+  // Text is written so that it is XML.
+  const marked = junit(loadSpec(write({ ...FILES, "pay.md": FILES["pay.md"]!.replace("An order is charged once", 'An order of "books" & <pens> is charged once') })), result, options);
+  assert.match(marked, /name="PAY-charged-once: An order of &quot;books&quot; &amp; &lt;pens&gt; is charged once/);
+
+  // With tests required, a requirement that only code cites fails too.
+  const strict = junit(spec, result, { ...options, requireTests: true });
+  assert.match(strict, /<testsuites name="Shop" tests="7" failures="6" /);
+  assert.match(strict, new RegExp(`<failure type="no test" message="No test cites PAY-no-card-numbers">${folder}/pay\\.md:${lineOf("PAY-no-card-numbers")}\n.*pay\\.ts:2</failure>`));
+
+  // LCOV: a record for each file, with the line of each requirement and the number of places that cite it.
+  const lines = lcov(spec, result, options);
+  const record = lines.split("end_of_record\n").find((part) => part.includes(`SF:${folder}/pay.md`))!;
+  assert.equal(record.startsWith(`TN:\nSF:${folder}/pay.md\nFN:${lineOf("PAY-charged-once")},PAY-charged-once\n`), true);
+  assert.match(record, /\nFNDA:2,PAY-charged-once\n/);
+  assert.match(record, new RegExp(`\nDA:${lineOf("PAY-charged-once")},2\n`));
+  assert.match(record, new RegExp(`\nDA:${lineOf("PAY-paid-order-sent")},0\n`));
+  assert.match(record, /\nFNF:4\nFNH:2\n/);
+  assert.match(record, /\nLF:4\nLH:2\n$/);
+  assert.equal(lines.split("end_of_record\n").length - 1, 3);
+  assert.match(lcov(spec, result, { ...options, requireTests: true }), new RegExp(`\nDA:${lineOf("PAY-charged-once")},1\n[^]*\nDA:${lineOf("PAY-no-card-numbers")},0\n[^]*\nLH:1\n`));
+
+  // Cobertura: a class for each module, in a package for its directory.
+  const report = cobertura(spec, result, options);
+  assert.match(report, /<coverage line-rate="0\.3333" branch-rate="0" lines-covered="2" lines-valid="6" /);
+  assert.match(report, new RegExp(`<package name="${folder}/orders" line-rate="0" `));
+  assert.match(report, new RegExp(`<class name="Payments" filename="${folder}/pay\\.md" line-rate="0\\.5" `));
+  assert.match(report, new RegExp(`<method name="PAY-charged-once" signature="" line-rate="1" branch-rate="0">\n\\s*<lines><line number="${lineOf("PAY-charged-once")}" hits="2"/></lines>`));
+  assert.equal((report.match(/^ {12}<line /gm) ?? []).length, 6);
+});
+
 test("a spec without the setting `tests` uses the patterns of the standard", () => {
   const spec = loadSpec(write(FILES));
   assert.deepEqual(spec.tests, DEFAULT_TESTS);
@@ -623,6 +674,30 @@ test("coverage runs from the command line", () => {
   assert.match(hop.stdout, /\nLINKS-slug-field {2}.*\n {2}src\/links\.ts:\d+\n {2}\(no test\)\n/);
   assert.match(hop.stdout, /\nREDIRECT-gone-410 {2}.*\n {2}src\/redirect\.test\.ts:\d+ {2}\(test\)\n {2}src\/redirect\.ts:\d+\n(?! {2}\(no test\))/);
   assert.match(cited.stdout, /\nSPEC-version-number {2}.*\n {2}\(not cited\)\n/);
+});
+
+test("coverage writes its result into the files that the options name", () => {
+  const out = mkdtempSync(join(tmpdir(), "spec-spec-reports-"));
+  const hop = (...args: string[]) => spawnSync(process.execPath, [CLI, "coverage", "src", ...args], { cwd: join(REPOSITORY, "examples/hop"), encoding: "utf8" });
+  const plain = hop("--junit", join(out, "deep/junit.xml"), `--lcov=${join(out, "lcov.info")}`, "--cobertura", join(out, "cobertura.xml"));
+  assert.equal(plain.status, 0);
+  assert.match(plain.stdout, /\d+ of \d+ rows are cited, \d+ by a test; 0 wrong citations\n$/);
+  const [, cited, rows, tested] = /(\d+) of (\d+) rows are cited, (\d+) by a test/.exec(plain.stdout)!;
+  const tests = readFileSync(join(out, "deep/junit.xml"), "utf8");
+  assert.match(tests, new RegExp(`<testsuites name="Hop" tests="${rows}" failures="${Number(rows) - Number(cited)}" `));
+  assert.match(tests, /<testcase classname="REDIRECT" name="REDIRECT-gone-410: [^"]*" file="spec\/redirect\.md" line="\d+" time="0">\n {6}<system-out>src\/redirect\.test\.ts:\d+ \(test\)\nsrc\/redirect\.ts:\d+<\/system-out>/);
+  assert.match(readFileSync(join(out, "lcov.info"), "utf8"), /^TN:\nSF:spec\/product\.md\nFN:\d+,HOP-/);
+  assert.match(readFileSync(join(out, "cobertura.xml"), "utf8"), new RegExp(`lines-covered="${cited}" lines-valid="${rows}" `));
+
+  // With tests required, only the rows that a test cites pass.
+  assert.equal(hop("--require-tests", "--junit", join(out, "strict.xml")).status, 0);
+  assert.match(readFileSync(join(out, "strict.xml"), "utf8"), new RegExp(`<testsuites name="Hop" tests="${rows}" failures="${Number(rows) - Number(tested)}" `));
+
+  assert.equal(hop("--junit").status, 2);
+  assert.equal(hop("--junit", "--lcov", "x").status, 2);
+  assert.equal(hop("--require-tests").status, 2);
+  assert.equal(hop("--html", "x").status, 2);
+  assert.equal(run("check", "spec", "--junit", "x").status, 2);
 });
 
 test("the command exits 2 when it cannot act", () => {

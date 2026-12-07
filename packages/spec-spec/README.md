@@ -11,6 +11,7 @@ spec-spec check [dir]          # validate the spec
 spec-spec format [dir]         # write anchors, References lists and link definitions into the spec files, then validate
 spec-spec show <KEY> [dir]     # print every requirement that applies to one module, named by its key or its path
 spec-spec coverage <path>...   # list each row with the places in the code and tests that cite it
+    --junit <file>             #   also write the result as JUnit XML, LCOV (--lcov) or Cobertura XML (--cobertura)
 spec-spec build <out> [dir]    # write the whole spec into <out> as one Markdown file, plus the files it links to
 ```
 
@@ -87,6 +88,24 @@ A file holds tests when its path matches one of the patterns of the setting `tes
 ```
 
 A spec that sets `tests` uses its own patterns and none of these.
+
+To show the result in another tool, `coverage` also writes it in the formats that tools for test results and code coverage read:
+
+```sh
+spec-spec coverage src tests --junit reports/spec.xml --lcov reports/spec.info
+```
+
+| Option | Format | What a requirement is in it |
+| --- | --- | --- |
+| `--junit <file>` | JUnit XML, which the test reports of CI systems such as GitLab, Jenkins and Azure DevOps read | A test case, in a test suite for its module. It passes when something cites it, and fails when nothing does. Its name is the ID and the text of the row |
+| `--lcov <file>` | LCOV, which Codecov, Coveralls, `genhtml` and coverage extensions for editors read | A line of the Markdown file of its module, run once for each place that cites it. It is also a function, named by its ID |
+| `--cobertura <file>` | Cobertura XML, which GitLab, Jenkins and Azure DevOps read | The same line, in a class for its module and a package for the directory |
+
+Paths in these files are written from the directory that the command is run in. A citation of a row that is not in the spec is a failed test case in the JUnit file, in a suite named `Citations`.
+
+Tests are not required. A requirement passes, or is covered, when anything cites it. With `--require-tests`, only a citation in a file that holds tests counts, so a requirement that code cites and no test does fails.
+
+The files do not change the exit status of the command, which is 1 only for a citation of a row that is not in the spec. The tool that reads a file decides what a failed requirement means for a build.
 
 This is the link from the implementation back to the spec. The convention is that the ID is written in a comment above the code that implements a row, and in the name of each test that checks it. A citation is a claim: the CLI shows that the claim exists and names a real row, and a person or an agent judges whether it is true.
 

@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /** The `spec-spec` command. */
 
-import { readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
+import { cobertura, junit, lcov } from "./reports.ts";
 import { buildSpec, coverage, findRoot, formatSpec, loadSpec, show as showModule, SpecError, statement, SUPPORTED_VERSIONS } from "./spec.ts";
 
 const USAGE = `spec-spec: read and check specs written to the Spec Spec
@@ -17,6 +18,13 @@ Usage:
   spec-spec coverage <path>...   List each row with the places in the code and
                                  tests that cite it, and mark the rows that
                                  nothing cites or that no test cites
+      --junit <file>             Also write the result as JUnit XML, with a
+                                 test case for each requirement
+      --lcov <file>              Also write it as LCOV, with the line of each
+                                 requirement covered when it is cited
+      --cobertura <file>         Also write it as Cobertura XML
+      --require-tests            In those files, count a requirement only
+                                 when a test cites it
   spec-spec build <out> [dir]    Write the whole spec into the directory <out> as
                                  one Markdown file, with the files it links to
 
@@ -36,6 +44,28 @@ declare const SPEC_SPEC_VERSION: string | undefined;
 
 /** Raised for a command line that cannot be acted on. */
 class UsageError extends Error {}
+
+/** The formats that `coverage` can write its result in, by the option that asks for each. */
+const REPORTS = { "--junit": junit, "--lcov": lcov, "--cobertura": cobertura };
+type Format = keyof typeof REPORTS;
+
+/** Takes the options of `coverage` out of its arguments: the file to write for each format, and whether tests are required. */
+function coverageOptions(argv: string[]): { rest: string[]; files: Map<Format, string>; requireTests: boolean } {
+  const rest: string[] = [];
+  const files = new Map<Format, string>();
+  let requireTests = false;
+  for (let at = 0; at < argv.length; at++) {
+    const [name, given] = argv[at]!.split(/=(.*)/s) as [string, string | undefined];
+    if (name === "--require-tests" && given === undefined) requireTests = true;
+    else if (name in REPORTS) {
+      const file = given ?? argv[++at];
+      if (!file || file.startsWith("-")) throw new UsageError(`${name} needs the file to write`);
+      files.set(name as Format, file);
+    } else rest.push(argv[at]!);
+  }
+  if (requireTests && files.size === 0) throw new UsageError("--require-tests applies to a file that is written: give --junit, --lcov or --cobertura with it");
+  return { rest, files, requireTests };
+}
 
 const show = (file: string): string => relative(process.cwd(), file) || ".";
 const write = (text: string): void => void process.stdout.write(text + "\n");
@@ -61,6 +91,8 @@ function main(argv: string[]): number {
     write(`spec-spec ${version} (Spec Spec ${SUPPORTED_VERSIONS.join(", ")})`);
     return 0;
   }
+  const reports = argv[0] === "coverage" ? coverageOptions(argv) : null;
+  if (reports) argv = reports.rest;
   const option = argv.find((arg) => arg.startsWith("-"));
   if (option) throw new UsageError(`unknown option ${option}`);
 
@@ -102,6 +134,10 @@ function main(argv: string[]): number {
       const wrong = result.citations.filter((citation) => citation.problem);
       for (const citation of wrong) write(`${show(citation.file)}:${citation.line}: cites ${citation.id}, which ${citation.problem}`);
       const cited = result.rows - result.uncited.length;
+      for (const [name, file] of reports?.files ?? []) {
+        mkdirSync(dirname(resolve(file)), { recursive: true });
+        writeFileSync(file, REPORTS[name](spec, result, { from: process.cwd(), requireTests: reports!.requireTests }));
+      }
       write(`${cited} of ${result.rows} rows are cited${tests ? `, ${cited - result.untested.length} by a test` : ""}; ${wrong.length} wrong ${wrong.length === 1 ? "citation" : "citations"}`);
       return wrong.length > 0 ? 1 : 0;
     }
