@@ -98,6 +98,7 @@ const previews: Uri[] = [];
 const contexts: Record<string, unknown> = {};
 /** The tree that the extension made, and how many times it asked for it to be drawn again. */
 let tree: Any;
+let drag: Any;
 let drawn = 0;
 const typed: string[] = [];
 
@@ -122,6 +123,14 @@ const vscode = {
   CodeActionKind: { QuickFix: "quickfix" },
   TreeItemCollapsibleState: { None: 0, Collapsed: 1, Expanded: 2 },
   TreeItem: Holder,
+  DataTransferItem: class {
+    value: string;
+    constructor(value: string) {
+      this.value = value;
+    }
+    asString = async () => this.value;
+  },
+  DocumentDropEdit: Holder,
   ThemeIcon: Holder,
   ThemeColor: Holder,
   EventEmitter: class {
@@ -165,6 +174,7 @@ const vscode = {
     registerReferenceProvider: provider("references"),
     registerCompletionItemProvider: provider("completion"),
     registerDocumentFormattingEditProvider: provider("formatting"),
+    registerDocumentDropEditProvider: provider("drop"),
     registerCodeActionsProvider: provider("actions"),
     registerWorkspaceSymbolProvider: (value: Any) => provider("symbols")(null, value),
   },
@@ -182,7 +192,7 @@ const vscode = {
     showInformationMessage: say,
     showErrorMessage: say,
     createStatusBarItem: () => status,
-    createTreeView: (_id: string, options: Any) => ((tree = options.treeDataProvider), { dispose() {} }),
+    createTreeView: (_id: string, options: Any) => ((tree = options.treeDataProvider), (drag = options.dragAndDropController), { dispose() {} }),
     createTextEditorDecorationType: (style: Any) => ({ style, dispose() {} }),
     onDidChangeVisibleTextEditors: on("editors"),
     onDidChangeActiveTextEditor: on("active"),
@@ -462,6 +472,34 @@ test("the tree shows the modules, their sections and rows, and under each row th
   assert.equal(rows.find((node: Any) => node.label === "LINKS-slug-length").cited, true);
   assert.equal(rows.filter((node: Any) => node.kind !== "requirement").every((node: Any) => node.cited === null && !node.description.startsWith("not cited")), true);
   assert.equal(Number(/\d+/.exec(item(links).description)![0]), rows.filter((node: Any) => node.cited === false).length);
+  // The mark is on the section and the module above a requirement that is not cited.
+  for (const above of [links, slugs]) assert.deepEqual(item(above).iconPath.values.map((value: Any) => value.values?.[0] ?? value), ["circle-outline", "list.warningForeground"]);
+});
+
+test("an item dragged from the tree is written as a reference in a file of the spec, and as a citation in code", async () => {
+  const find = (label: string, nodes: Any[] = tree.getChildren()): Any => nodes.map((node) => (node.label === label ? node : find(label, node.children))).find(Boolean);
+  const drop = async (nodes: Any[], document: Any, line: number) => {
+    const data = new Map<string, Any>();
+    drag.handleDrag(nodes, data);
+    return (await providers.drop.provideDocumentDropEdits(document, new Position(line, 0), data))?.values[0];
+  };
+  const row = find("LINKS-slug-unique");
+  const module = documentOf(join(spec, "manage/api.md"), read("manage/api.md"), false);
+  // In a module: a reference to the row, and a link to a module by its path from the file.
+  assert.equal(await drop([row], module, 3), "[LINKS-slug-unique]");
+  assert.equal(await drop([row, row.children[0], find("LINKS-slug-length")], module, 3), "[LINKS-slug-unique], [LINKS-slug-length]");
+  assert.equal(await drop([find("Links")], module, 3), "[Links](../links.md)");
+  assert.equal(await drop([find("Slugs")], module, 3), undefined);
+
+  // In code: the ID as a comment on an empty line, and the ID alone inside a line or where the language is not known.
+  const code = (text: string, languageId: string) => documentOf(join(root, "src", "links.test.ts"), text, false, languageId);
+  assert.equal(await drop([row], code("\ntest(\"\", () => {});\n", "typescript"), 0), "// LINKS-slug-unique");
+  assert.equal(await drop([row.children.at(-1)], code("\ntest(\"\", () => {});\n", "typescript"), 1), "LINKS-slug-unique");
+  assert.equal(await drop([row], code("\n", "python"), 0), "# LINKS-slug-unique");
+  assert.equal(await drop([row], code("\n", "plaintext"), 0), "LINKS-slug-unique");
+  assert.equal(await drop([find("Links")], code("\n", "typescript"), 0), undefined);
+  // Anything else that is dropped is left to the editor.
+  assert.equal(await providers.drop.provideDocumentDropEdits(module, new Position(3, 0), new Map()), undefined);
 });
 
 test("the tree follows the code: a citation that is written appears, and one that is deleted goes", async () => {

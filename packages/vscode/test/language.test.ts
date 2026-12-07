@@ -255,7 +255,7 @@ test("the outline of a spec has its modules, sections and rows, with the places 
 
   const cited = rows.find((node) => node.label === "REDIRECT-responses-apply")!;
   assert.equal(cited.cited, true);
-  assert.deepEqual(cited.children.at(-1), { id: `${cited.id}@${code}:4`, kind: "citation", label: "src/redirect.ts:5", description: "// REDIRECT-responses-apply", tooltip: "Cited in src/redirect.ts:5", place: { file: code, line: 4, start: 3, end: 27 }, cited: null, children: [] });
+  assert.deepEqual(cited.children.at(-1), { id: `${cited.id}@${code}:4`, kind: "citation", row: "REDIRECT-responses-apply", label: "src/redirect.ts:5", description: "// REDIRECT-responses-apply", tooltip: "Cited in src/redirect.ts:5", place: { file: code, line: 4, start: 3, end: 27 }, cited: null, children: [] });
   // A term that code cites shows the place, and is not counted as cited or not cited.
   const term = rows.find((node) => node.label === "HOP-member")!;
   assert.equal(term.cited, null);
@@ -264,6 +264,20 @@ test("the outline of a spec has its modules, sections and rows, with the places 
   const uncited = rows.filter((node) => node.cited === false).length;
   assert.equal(uncited, hop.modules.flatMap((module) => module.rows).filter((row) => row.kind === "requirement").length - 1);
   assert.equal(tree.description, `spec · ${uncited} not cited in code`);
+
+  // The mark of a requirement that no code cites is on each item above it, up to the spec. A section with no requirement has no mark.
+  assert.equal(tree.cited, false);
+  const redirect = tree.children.find((node) => node.label === "Redirect")!;
+  assert.equal(redirect.cited, false);
+  assert.equal(redirect.children.find((node) => node.children.includes(cited))!.cited, false);
+  const terms = tree.children.find((node) => node.label === "Product")!.children.find((node) => node.label === "Terms")!;
+  assert.equal(terms.cited, null);
+  // When every requirement is cited, every item above them says so.
+  const every = hop.modules.flatMap((module) => module.rows.filter((row) => row.kind === "requirement").map((row) => cite(row.id, 1)));
+  const complete = language.outline(language.load(HOP), every, join(HOP, ".."));
+  assert.equal(complete.cited, true);
+  assert.equal(complete.description, "spec");
+  assert.deepEqual([...new Set(all(complete).filter((node) => ["spec", "module", "section"].includes(node.kind)).map((node) => node.cited))].sort(), [null, true]);
 
   // A module with one section shows its rows directly, and one with several shows the sections.
   const module = (title: string) => tree.children.find((node) => node.label === title)!;

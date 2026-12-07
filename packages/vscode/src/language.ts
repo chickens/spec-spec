@@ -512,7 +512,12 @@ export interface Node {
   tooltip: string;
   /** Where selecting the item leads. */
   place: Place | null;
-  /** For a requirement: whether a file outside the spec cites it. Null for every other item. */
+  /** The ID of the row that the item is, or that the item is a reference to or a citation of. */
+  row?: string;
+  /**
+   * For a requirement: whether a file outside the spec cites it. For a section, a module or a spec: whether every requirement in it is cited, or null when it has none.
+   * Null for every other item.
+   */
   cited: boolean | null;
   children: Node[];
 }
@@ -528,7 +533,9 @@ const short = (text: string): string => {
     .trim();
   return words.length > 200 ? `${words.slice(0, 199)}…` : words;
 };
-const uncitedIn = (nodes: readonly Node[]): number => nodes.reduce((sum, node) => sum + (node.cited === false ? 1 : 0) + uncitedIn(node.children), 0);
+const uncitedIn = (nodes: readonly Node[]): number => nodes.reduce((sum, node) => sum + (node.kind === "requirement" && node.cited === false ? 1 : 0) + uncitedIn(node.children), 0);
+/** Whether every requirement under some items is cited: false as soon as one is not, and null when there is no requirement. */
+const allCited = (nodes: readonly Node[]): boolean | null => (nodes.some((node) => node.cited === false) ? false : nodes.some((node) => node.cited === true) ? true : null);
 const notCited = (n: number): string => (n === 0 ? "" : `${n} not cited in code`);
 
 /**
@@ -561,18 +568,18 @@ export function outline(loaded: Loaded, citations: readonly Citation[], base: st
       .map((place): Node => {
         const from = filesOf(spec).find((file) => file.file === place.file)!;
         const label = `${path(root, place.file)}:${place.line + 1}`;
-        return { id: `${id}@${label}`, kind: "reference", label, description: short(from.lines[place.line] ?? ""), tooltip: `Referenced in ${nameOf(from)}`, place, cited: null, children: [] };
+        return { id: `${id}@${label}`, kind: "reference", row: row.id, label, description: short(from.lines[place.line] ?? ""), tooltip: `Referenced in ${nameOf(from)}`, place, cited: null, children: [] };
       });
     const cites = (byId.get(row.id) ?? []).filter(once).map((citation): Node => {
       const label = `${path(base, citation.file)}:${citation.line + 1}`;
       const place = { file: citation.file, line: citation.line, start: citation.start, end: citation.end };
-      return { id: `${id}@${citation.file}:${citation.line}`, kind: "citation", label, description: short(citation.text), tooltip: `Cited in ${label}`, place, cited: null, children: [] };
+      return { id: `${id}@${citation.file}:${citation.line}`, kind: "citation", row: row.id, label, description: short(citation.text), tooltip: `Cited in ${label}`, place, cited: null, children: [] };
     });
     const cited = row.kind === "requirement" ? cites.length > 0 : null;
     const text = statement(row);
     const where = `${KINDS[row.kind]} in ${sectionOf(row, module)}`;
     const tooltip = `${row.id}\n\n${text}\n\n${where}${cited === null ? "" : cited ? `\nCited in code: ${count(cites.length, "place")}` : "\nNo code cites this requirement"}`;
-    return { id, kind: row.kind, label: row.id, description: cited === false ? `not cited · ${text}` : text, tooltip, place: declaration(spec, row.id), cited, children: [...references, ...cites] };
+    return { id, kind: row.kind, row: row.id, label: row.id, description: cited === false ? `not cited · ${text}` : text, tooltip, place: declaration(spec, row.id), cited, children: [...references, ...cites] };
   };
 
   const moduleNode = (module: Module): Node => {
@@ -587,14 +594,53 @@ export function outline(loaded: Loaded, citations: readonly Citation[], base: st
       const section = unique(`${id}/${name}`);
       const nodes = rows.map((row) => rowNode(row, module, section));
       const place = declaration(spec, rows[0]!.id);
-      children.push({ id: section, kind: "section", label: name, description: notCited(uncitedIn(nodes)), tooltip: `${name}: ${count(rows.length, "row")}`, place, cited: null, children: nodes });
+      children.push({ id: section, kind: "section", label: name, description: notCited(uncitedIn(nodes)), tooltip: `${name}: ${count(rows.length, "row")}`, place, cited: allCited(nodes), children: nodes });
     }
     const description = [module.key, notCited(uncitedIn(children))].filter(Boolean).join(" · ");
     const tooltip = [`${nameOf(module)} (${module.path})`, module.description, count(module.rows.length, "row")].filter(Boolean).join("\n\n");
-    return { id, kind: "module", label: nameOf(module), description, tooltip, place: { file: module.file, line: 0, start: 0, end: 0 }, cited: null, children };
+    return { id, kind: "module", label: nameOf(module), description, tooltip, place: { file: module.file, line: 0, start: 0, end: 0 }, cited: allCited(children), children };
   };
 
   const children = spec.modules.map(moduleNode);
   const description = [folder, notCited(uncitedIn(children))].filter(Boolean).join(" · ");
-  return { id: root, kind: "spec", label: spec.index.title || folder, description, tooltip: `${spec.index.title || folder}: ${summary(loaded)}`, place: index, cited: null, children };
+  return { id: root, kind: "spec", label: spec.index.title || folder, description, tooltip: `${spec.index.title || folder}: ${summary(loaded)}`, place: index, cited: allCited(children), children };
+}
+
+/** What is carried when an item of the tree is dragged into a file. */
+export interface Dragged {
+  kind: Node["kind"];
+  /** The ID of the row, for a row, a reference or a citation. */
+  row: string | null;
+  /** The file of the module, for a module. */
+  file: string | null;
+  label: string;
+}
+
+export const dragged = (node: Node): Dragged => ({ kind: node.kind, row: node.row ?? null, file: node.kind === "module" ? (node.place?.file ?? null) : null, label: node.label });
+
+/** The words that start a comment that runs to the end of the line, by the name that the editor gives each language. */
+const COMMENTS: Record<string, string[]> = {
+  "//": ["c", "cpp", "csharp", "dart", "fsharp", "go", "groovy", "java", "javascript", "javascriptreact", "jsonc", "kotlin", "objective-c", "php", "rust", "scala", "swift", "typescript", "typescriptreact", "zig"],
+  "#": ["dockerfile", "elixir", "makefile", "perl", "powershell", "python", "r", "ruby", "shellscript", "toml", "yaml"],
+  "--": ["haskell", "lua", "sql"],
+};
+
+/**
+ * The text that dropping items of the tree writes into a file, or null when they write nothing there.
+ * In a file of a spec, a row becomes a reference and a module becomes a link to it: `spec` is the spec that the file is in, and is null for any other file.
+ * In any other file a row becomes a citation: its ID, as a comment when the line it is dropped on is empty and the language is known.
+ */
+export function dropText(spec: Spec | null, items: readonly Dragged[], target: { file: string; languageId: string; line: string }): string | null {
+  const ids = [...new Set(items.flatMap((item) => (item.row === null ? [] : [item.row])))];
+  if (spec) {
+    const references = ids.filter((id) => rowOf(spec, id)).map((id) => `[${id}]`);
+    const links = items.flatMap((item) => {
+      const module = item.file === null ? null : spec.modules.find((candidate) => candidate.file === item.file);
+      return module && module.file !== target.file ? [`[${nameOf(module)}](${path(dirname(target.file), module.file)})`] : [];
+    });
+    return [...references, ...links].join(", ") || null;
+  }
+  if (ids.length === 0) return null;
+  const comment = Object.entries(COMMENTS).find(([, languages]) => languages.includes(target.languageId))?.[0];
+  return target.line.trim() === "" && comment ? `${comment} ${ids.join(", ")}` : ids.join(", ");
 }

@@ -20,6 +20,8 @@ const OPEN = "spec-spec.open";
 const OPEN_SOURCE = "spec-spec.openSource";
 const REFRESH = "spec-spec.refreshTree";
 const TREE = "spec-spec.tree";
+/** The kind of data that an item dragged from the tree carries. */
+const DRAGGED = "application/vnd.spec-spec.items";
 /** The icon of each kind of item in the tree. */
 const ICONS: Record<language.Node["kind"], string> = {
   spec: "book",
@@ -168,6 +170,15 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
   };
   const tree = vscode.window.createTreeView<language.Node>(TREE, {
     showCollapseAll: true,
+    canSelectMany: true,
+    // An item can be dragged into a file, where `provideDocumentDropEdits` below writes it.
+    dragAndDropController: {
+      dragMimeTypes: [DRAGGED],
+      dropMimeTypes: [],
+      handleDrag(nodes, data) {
+        data.set(DRAGGED, new vscode.DataTransferItem(JSON.stringify(nodes.map(language.dragged))));
+      },
+    },
     treeDataProvider: {
       onDidChangeTreeData: treeChanged.event,
       getChildren: (node) => (node ? node.children : outlines()),
@@ -178,11 +189,14 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
         item.description = node.description;
         item.tooltip = node.tooltip;
         item.contextValue = node.kind;
-        // A requirement that no code cites has an empty circle in the colour of a warning.
+        // A requirement that no code cites has an empty circle in the colour of a warning, and so does each item above it, up to the spec.
+        // An item whose requirements are all cited has a green tick.
         item.iconPath =
           node.cited === false
             ? new vscode.ThemeIcon("circle-outline", new vscode.ThemeColor("list.warningForeground"))
-            : new vscode.ThemeIcon(ICONS[node.kind], node.cited ? new vscode.ThemeColor("testing.iconPassed") : undefined);
+            : node.cited
+              ? new vscode.ThemeIcon("pass", new vscode.ThemeColor("testing.iconPassed"))
+              : new vscode.ThemeIcon(ICONS[node.kind]);
         if (node.place) item.command = { command: OPEN, title: "Open", arguments: [node.place] };
         return item;
       },
@@ -536,6 +550,18 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
       "|",
       "#",
     ),
+
+    // An item of the tree that is dropped into a file of a spec is written as a reference, and into any other file as a citation.
+    vscode.languages.registerDocumentDropEditProvider(EVERY_FILE, {
+      async provideDocumentDropEdits(document, position, data) {
+        const text = await data.get(DRAGGED)?.asString();
+        if (!text) return undefined;
+        const spec = specFor(document);
+        const inSpec = spec && language.moduleAt(spec, document.uri.fsPath) ? spec : null;
+        const written = language.dropText(inSpec, JSON.parse(text) as language.Dragged[], { file: document.uri.fsPath, languageId: document.languageId, line: document.lineAt(position.line).text });
+        return written === null ? undefined : new vscode.DocumentDropEdit(written);
+      },
+    }),
 
     vscode.languages.registerDocumentFormattingEditProvider(MARKDOWN, {
       provideDocumentFormattingEdits(document) {
