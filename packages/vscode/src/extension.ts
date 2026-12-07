@@ -567,6 +567,15 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
         if (written === null) return undefined;
         // An item of the tree carries its file too, which the editor would write as a path or as a link. Those give way to an edit of the kind text.
         const edit = new vscode.DocumentDropEdit(written, inSpec ? "Insert a reference" : "Insert the ID", DROP_KIND);
+        const root = rootOf(document.uri.fsPath);
+        if (inSpec && root) {
+          // The link definition of the row and its place in the list under References are written with the reference, as one change.
+          const changes = language.changesAfterInsert(root, unsaved(), document.uri.fsPath, document.getText(), { line: position.line, character: position.character }, written);
+          if (changes.length > 0) {
+            edit.additionalEdit = new vscode.WorkspaceEdit();
+            edit.additionalEdit.set(document.uri, changes.map(editOf));
+          }
+        }
         return edit;
       },
     }, { dropMimeTypes: [DRAGGED], providedDropEditKinds: [DROP_KIND] }),

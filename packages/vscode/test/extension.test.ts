@@ -500,6 +500,25 @@ test("an item dragged from the tree is written as a reference in a file of the s
   assert.equal(await drop([find("Links")], module, 3), "[Links](../links.md)");
   assert.equal(await drop([find("Slugs")], module, 3), undefined);
 
+  // A row of another module that the file does not use yet: its link definition and its place in the list under References come with the reference.
+  const text = read("links.md");
+  const at = text.split("\n").findIndex((candidate) => candidate.startsWith("A short URL"));
+  const links = documentOf(join(spec, "links.md"), text, false);
+  const transfer = new Map<string, Any>();
+  drag.handleDrag([find("LIMIT-fail-open")], transfer);
+  const dropped = await providers.drop.provideDocumentDropEdits(links, new Position(at, 0), transfer);
+  assert.equal(dropped.values[0], "[LIMIT-fail-open]");
+  const more = dropped.additionalEdit.edits.get(join(spec, "links.md"));
+  const after = applyTo(text, [{ range: new Range(at, 0, at, 0), newText: "[LIMIT-fail-open] " }, ...more]);
+  assert.match(after, /\n- \[Rate limiting\]\(rate-limit\.md\): \[LIMIT-fail-open\]\n/);
+  assert.match(after, /\n\[LIMIT-fail-open\]: rate-limit\.md#LIMIT-fail-open\n/);
+  await edit("links.md", after);
+  assert.equal(shown.has(join(spec, "links.md")), false);
+  await edit("links.md", text);
+  documents.length = 0;
+  // A row that the file uses already, or a row of the file itself, changes nothing else.
+  assert.equal((await providers.drop.provideDocumentDropEdits(links, new Position(at, 0), data)).additionalEdit, undefined);
+
   // In code: the ID as a comment on an empty line, and the ID alone inside a line or where the language is not known.
   const code = (text: string, languageId: string) => documentOf(join(root, "src", "links.test.ts"), text, false, languageId);
   assert.equal(await drop([row], code("\ntest(\"\", () => {});\n", "typescript"), 0), "// LINKS-slug-unique");

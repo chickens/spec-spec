@@ -449,6 +449,20 @@ export function formatChanges(spec: Spec, file: string): Change[] {
   return changesBetween(module.lines.join("\n"), formatModule(spec, module));
 }
 
+/**
+ * The changes that follow elsewhere in a file of a spec when `inserted` is written at a place in it, such as a reference that is dropped there:
+ * the link definition for the row, and its place in the list under References. `text` is the file as it is before, and the changes are places in that text.
+ * The line that is written to is left alone.
+ */
+export function changesAfterInsert(root: string, unsaved: ReadonlyMap<string, string>, file: string, text: string, at: { line: number; character: number }, inserted: string): Change[] {
+  const lines = text.split("\n");
+  const line = lines[at.line] ?? "";
+  lines[at.line] = line.slice(0, at.character) + inserted + line.slice(at.character);
+  const { spec } = load(root, new Map([...unsaved, [file, lines.join("\n")]]));
+  if (!spec) return [];
+  return formatChanges(spec, file).filter((change) => !(change.from.line <= at.line && at.line <= change.to.line));
+}
+
 /** The files of the spec that formatting would change, each with its changes. */
 export function formatAll(spec: Spec): { file: string; changes: Change[] }[] {
   return filesOf(spec).flatMap((module) => {
