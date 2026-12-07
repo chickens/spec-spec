@@ -76,7 +76,7 @@
         {
           "id": "spec-spec",
           "title": "Spec Spec",
-          "icon": "media/spec-spec.svg"
+          "icon": "media/mark.svg"
         }
       ]
     },
@@ -85,7 +85,7 @@
         {
           "id": "spec-spec.tree",
           "name": "Spec",
-          "icon": "media/spec-spec.svg",
+          "icon": "media/mark.svg",
           "contextualTitle": "Spec Spec"
         }
       ]
