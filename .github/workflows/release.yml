@@ -24,14 +24,16 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run check
-      - name: Check that the tag is the version of the tool
+      - name: Check that the tag is the version of the tool and of the extension
         if: github.ref_type == 'tag'
         run: |
-          version=$(node -p "require('./packages/spec-spec/package.json').version")
-          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::The tag is $GITHUB_REF_NAME and packages/spec-spec/package.json says $version"
-            exit 1
-          fi
+          for package in packages/spec-spec packages/vscode; do
+            version=$(node -p "require('./$package/package.json').version")
+            if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+              echo "::error::The tag is $GITHUB_REF_NAME and $package/package.json says $version"
+              exit 1
+            fi
+          done
       - name: Pack the tool for npm
         run: mkdir out && npm pack --workspace packages/spec-spec --pack-destination "$PWD/out"
       - name: Pack the standard
