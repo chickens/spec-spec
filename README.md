@@ -1,5 +1,7 @@
 # Spec Spec
 
+![The Spec Spec logo: two bars between square brackets](assets/logo.svg)
+
 **A way to write, extract and manage software specs in Markdown, through a small set of reusable Markdown components.**
 
 - **Plain Markdown in git.** There is no new language and no platform. A spec renders in any Markdown reader, and you review a change to it in a pull request.

@@ -6,6 +6,7 @@
   "publisher": "chickens",
   "private": true,
   "license": "MIT",
+  "icon": "media/icon.png",
   "type": "module",
   "repository": {
     "type": "git",
