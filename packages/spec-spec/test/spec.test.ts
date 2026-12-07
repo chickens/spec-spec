@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
-import { buildSpec, coverage, exportSpec, findRoot, formatSpec, loadSpec, show, SpecError, statement } from "../src/index.ts";
+import { buildSpec, coverage, DEFAULT_TESTS, exportSpec, findRoot, formatSpec, isTest, loadSpec, show, SpecError, statement } from "../src/index.ts";
 
 const REPOSITORY = resolve(import.meta.dirname, "../../..");
 const CLI = resolve(import.meta.dirname, "../src/cli.ts");
@@ -492,6 +492,45 @@ test("coverage finds citations, wrong citations and rows that nothing cites", ()
   assert.equal(result.rows, 6);
 });
 
+test("coverage tells a citation in a test from one in the code, and lists the rows that no test cites", () => {
+  const root = write(FILES);
+  const code = write({ "pay.ts": "// PAY-charged-once\n// PAY-no-card-numbers\n", "pay.test.ts": "// PAY-charged-once\n", "tests/ship.ts": "// SHIP-sent-within-day\n" });
+  const result = coverage(loadSpec(root), [code]);
+  assert.deepEqual(result.citations.map((c) => `${c.id} ${c.file.slice(code.length + 1)} ${c.test}`), [
+    "PAY-charged-once pay.test.ts true",
+    "PAY-charged-once pay.ts false",
+    "PAY-no-card-numbers pay.ts false",
+    "SHIP-sent-within-day tests/ship.ts true",
+  ]);
+  assert.deepEqual(result.untested.map((row) => row.id), ["PAY-no-card-numbers"]);
+  assert.ok(!result.uncited.some((row) => row.id === "PAY-no-card-numbers"));
+});
+
+test("a spec without the setting `tests` uses the patterns of the standard", () => {
+  const spec = loadSpec(write(FILES));
+  assert.deepEqual(spec.tests, DEFAULT_TESTS);
+  const format = readFileSync(join(REPOSITORY, "spec/format.md"), "utf8");
+  const row = format.split("\n").find((line) => line.includes("FORM-tests-default"))!;
+  assert.deepEqual([...row.split("|")[2]!.matchAll(/`([^`]+)`/g)].map((found) => found[1]).slice(1), DEFAULT_TESTS);
+  const at = (path: string) => isTest(spec, join(spec.root, "..", path));
+  for (const path of ["src/pay.test.ts", "src/pay.spec.js", "pkg/pay_test.go", "spec/pay_spec.rb", "app/test_pay.py", "src/PayTest.java", "src/PayTests.cs", "test/pay.js", "app/tests/unit/pay.py", "src/__tests__/pay.tsx"]) assert.ok(at(path), path);
+  for (const path of ["src/pay.ts", "src/latest.ts", "src/contest/pay.ts", "src/testing.ts", "src/attest_pay.py"]) assert.ok(!at(path), path);
+});
+
+test("the patterns of the setting `tests` replace those of the standard", () => {
+  const info = "\n## Specification info\n\n- spec-spec: 0.1\n- tests: `checks/**`\n- tests: `src/*/verify_?.py`\n";
+  const spec = loadSpec(write({ ...FILES, "SPEC.md": FILES["SPEC.md"]!.replace(/\n## Specification info\n[\s\S]*$/, "") + info }));
+  assert.deepEqual(spec.reports, []);
+  assert.deepEqual(spec.tests, ["checks/**", "src/*/verify_?.py"]);
+  const at = (path: string) => isTest(spec, join(spec.root, "..", path));
+  assert.ok(at("checks/deep/pay.ts"));
+  assert.ok(at("packages/shop/checks/pay.ts"));
+  assert.ok(at("src/pay/verify_a.py"));
+  assert.ok(!at("src/pay/deep/verify_a.py"));
+  assert.ok(!at("src/pay/verify_ab.py"));
+  assert.ok(!at("src/pay.test.ts"));
+});
+
 test("a key can be a word of up to twelve letters", () => {
   const files = Object.fromEntries(Object.entries(FILES).map(([path, text]) => [path, text.replaceAll("SHIP", "SHIPPINGDEPT")]));
   assert.deepEqual(loadSpec(write(files)).reports, []);
@@ -575,7 +614,14 @@ test("check exits 0 on a spec that conforms and 1 on one that does not", () => {
 test("coverage runs from the command line", () => {
   const cited = run("coverage", "packages/spec-spec/test");
   assert.match(cited.stdout, /rows are cited/);
-  assert.match(cited.stdout, /\nFORM-cell-length {2}A cell of these tables holds at most 300 characters.*\n {2}packages\/spec-spec\/test\/spec\.test\.ts:\d+\n/);
+  assert.match(cited.stdout, /\nFORM-cell-length {2}A cell of these tables holds at most 300 characters.*\n {2}packages\/spec-spec\/test\/spec\.test\.ts:\d+ {2}\(test\)\n/);
+  assert.match(cited.stdout, /\d+ of \d+ rows are cited, \d+ by a test; 0 wrong citations/);
+  // A row is marked for the test it lacks only when a test cites a row.
+  const code = run("coverage", "packages/spec-spec/src");
+  assert.doesNotMatch(code.stdout, /\(no test\)|by a test/);
+  const hop = spawnSync(process.execPath, [CLI, "coverage", "src"], { cwd: join(REPOSITORY, "examples/hop"), encoding: "utf8" });
+  assert.match(hop.stdout, /\nLINKS-slug-field {2}.*\n {2}src\/links\.ts:\d+\n {2}\(no test\)\n/);
+  assert.match(hop.stdout, /\nREDIRECT-gone-410 {2}.*\n {2}src\/redirect\.test\.ts:\d+ {2}\(test\)\n {2}src\/redirect\.ts:\d+\n(?! {2}\(no test\))/);
   assert.match(cited.stdout, /\nSPEC-version-number {2}.*\n {2}\(not cited\)\n/);
 });
 

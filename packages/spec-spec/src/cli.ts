@@ -15,7 +15,8 @@ Usage:
   spec-spec show <KEY> [dir]     Print everything that applies to one module,
                                  named by its key or by its path in the spec
   spec-spec coverage <path>...   List each row with the places in the code and
-                                 tests that cite it
+                                 tests that cite it, and mark the rows that
+                                 nothing cites or that no test cites
   spec-spec build <out> [dir]    Write the whole spec into the directory <out> as
                                  one Markdown file, with the files it links to
 
@@ -85,19 +86,23 @@ function main(argv: string[]): number {
       if (rest.length === 0) throw new UsageError("coverage needs at least one file or directory to scan");
       const spec = loadSpec(findRoot("."));
       const result = coverage(spec, rest);
-      // The map: each requirement, with the places that cite it.
+      // The map: each requirement, with the places that cite it. A place in a file that holds tests is marked.
+      // Tests are not required: a row is marked for the test it lacks only once a test cites a row.
+      const tests = result.citations.some((citation) => citation.test && !citation.problem);
       for (const module of spec.modules) {
         for (const row of module.rows) {
           if (row.kind !== "requirement") continue;
           write(`${row.id}  ${statement(row)}`);
           const places = result.citations.filter((citation) => citation.id === row.id);
-          for (const place of places) write(`  ${show(place.file)}:${place.line}`);
+          for (const place of places) write(`  ${show(place.file)}:${place.line}${place.test ? "  (test)" : ""}`);
           if (places.length === 0) write("  (not cited)");
+          else if (tests && !places.some((place) => place.test)) write("  (no test)");
         }
       }
       const wrong = result.citations.filter((citation) => citation.problem);
       for (const citation of wrong) write(`${show(citation.file)}:${citation.line}: cites ${citation.id}, which ${citation.problem}`);
-      write(`${result.rows - result.uncited.length} of ${result.rows} rows are cited; ${wrong.length} wrong ${wrong.length === 1 ? "citation" : "citations"}`);
+      const cited = result.rows - result.uncited.length;
+      write(`${cited} of ${result.rows} rows are cited${tests ? `, ${cited - result.untested.length} by a test` : ""}; ${wrong.length} wrong ${wrong.length === 1 ? "citation" : "citations"}`);
       return wrong.length > 0 ? 1 : 0;
     }
     case "build": {
@@ -111,6 +116,11 @@ function main(argv: string[]): number {
       throw new UsageError(`unknown command ${command}`);
   }
 }
+
+// A reader that stops early, such as `head`, closes the pipe. That is not a failure of the tool.
+process.stdout.on("error", (error: NodeJS.ErrnoException) => {
+  if (error.code !== "EPIPE") throw error;
+});
 
 try {
   process.exitCode = main(process.argv.slice(2));

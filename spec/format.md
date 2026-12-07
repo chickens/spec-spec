@@ -61,14 +61,22 @@ The index can have a section named `Specification info`, which holds the setting
 - spec-spec: 0.1
 - allow: ../shared/spec
 - max-cell-length: 400
+- tests: `*.test.ts`
+- tests: `e2e/**`
 ```
+
+The setting `tests` says which files hold tests. A tool that lists the places in the code that cite a row uses it to tell a test that checks the row from the code that implements it. A pattern is written as code, so that a renderer shows its `*` as it is.
 
 | ID | Requirement |
 | --- | --- |
-| <a id="FORM-specification-info"></a>FORM-specification-info | The index has at most one section named `Specification info`. Each item of a list in it gives the name of one of the settings `spec-spec`, `allow` and `max-cell-length`, a colon and a value, and no setting other than `allow` has two items |
+| <a id="FORM-specification-info"></a>FORM-specification-info | The index has at most one section named `Specification info`. Each item of a list in it gives the name of one of the settings `spec-spec`, `allow`, `max-cell-length` and `tests`, a colon and a value, and no setting other than `allow` and `tests` has two items |
 | <a id="FORM-setting-version"></a>FORM-setting-version | The value of `spec-spec` is the version of this standard that the spec follows, such as `0.1` |
 | <a id="FORM-setting-allow"></a>FORM-setting-allow | The value of `allow` is a relative path from the spec folder to a directory outside it that exists. A spec that allows several directories has an item for each |
 | <a id="FORM-setting-cell-length"></a>FORM-setting-cell-length | The value of `max-cell-length` is a whole number of at least 1 |
+| <a id="FORM-setting-tests"></a>FORM-setting-tests | The value of `tests` is a pattern for the files that hold tests. A spec with several patterns has an item for each |
+| <a id="FORM-tests-pattern"></a>FORM-tests-pattern | In a pattern of `tests`, `*` stands for any characters other than `/`, `**` for any characters, and `?` for one character other than `/` |
+| <a id="FORM-tests-match"></a>FORM-tests-match | A file holds tests when a pattern of `tests` matches its path from the directory that holds the spec folder, or a part of that path that follows a `/` and runs to its end |
+| <a id="FORM-tests-default"></a>FORM-tests-default | A spec without `tests` uses the patterns `*.test.*`, `*.spec.*`, `*_test.*`, `*_spec.*`, `test_*`, `*Test.*`, `*Tests.*`, `test/**`, `tests/**` and `__tests__/**` |
 
 ## Paths
 

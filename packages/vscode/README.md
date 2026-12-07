@@ -10,6 +10,7 @@ Editor support for specs written in the [Spec Spec](https://github.com/chickens/
 | Spec tree | The **Spec Spec** icon in the activity bar opens a tree of each spec in the workspace: its modules, their sections and their rows. Under each row are the places in the spec that reference it, then the places in the code and tests that cite it. Selecting a module, a section, a row or a reference opens the Markdown preview at that row, and the second button on the item opens the Markdown itself. Selecting a citation opens the code |
 | Add a row from the tree | The first button on a row adds a row of the same kind after the last row of its table. On a section or a module it adds a row to the last table in it. The Markdown opens with the new row written, and its ID and cells ready to type over |
 | Requirements that no code cites | In the tree, a requirement that no file outside the spec cites has an empty circle in the colour of a warning, and its text starts with `not cited`. The same circle is on its section, its module and its spec, so you can follow it down the tree, and each of them shows how many requirements are not cited. A requirement that is cited has a green tick, and so does a section, a module or a spec whose requirements are all cited |
+| Requirements that no test cites | A citation in a file that holds tests has a flask. A requirement that code cites but no test does has a blue half circle, and its text starts with `no test`. The half circle is on each item above it that has nothing uncited, with the number of such requirements. Which files hold tests is the setting `tests` of the spec, in `SPEC.md` under `Specification info`, or the usual names of test files without it. Tests are not required: a spec is marked this way only once a test cites one of its rows |
 | Drag from the tree | Drag a row into a file and hold Shift as you drop it. In a file of the spec it is written as a reference, such as `[LINKS-slug-unique]`. Its link definition, and its entry in the list under `References` if the file has that section, are written in the same change, so one undo takes back all of it. In code it is written as a citation: the ID in a comment when you drop it on an empty line, and the ID alone when you drop it inside a line, such as in the name of a test. A module or a section dragged into a file of the spec is written as a link to the module |
 | Drag into a chat | Drag any item of the tree into an AI chat, such as Copilot Chat or Claude Code, to attach its file: the module for a row, a section or a reference, and the code file for a citation. An item is dragged as its file is from the Explorer, so a chat that takes a file from there takes it from the tree. Dropped on the editor area without Shift, it opens the file at the line of the item |
 | References | Type `[`, or a key and a hyphen such as `LINKS-`, to get a list of every ID with the text of its row. Picking one writes the reference in brackets. Its link definition, and its entry in the list under `References` if the file has that section, are written at once |
@@ -52,10 +53,11 @@ code --install-extension spec-spec-vscode-<version>.vsix
 
 ## With markdownlint
 
-The markdownlint extension reports the anchor of every ID as inline HTML (`MD033`), and the `Covers` and `Leaves` headings of a second Scope as duplicates (`MD024`). To allow both, put a file named `.markdownlint.jsonc` in the spec folder, or copy the one in the [template](https://github.com/chickens/spec-spec/tree/main/template):
+The markdownlint extension reports every row and paragraph of more than 80 characters (`MD013`), the anchor of every ID as inline HTML (`MD033`), and the `Covers` and `Leaves` headings of a second Scope as duplicates (`MD024`). To allow all three, put a file named `.markdownlint.jsonc` in the spec folder, or copy the one in the [template](https://github.com/chickens/spec-spec/tree/main/template):
 
 ```jsonc
 {
+  "MD013": false,
   "MD033": { "allowed_elements": ["a"] },
   "MD024": { "siblings_only": true }
 }

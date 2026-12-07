@@ -203,13 +203,16 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
         item.tooltip = node.tooltip;
         item.contextValue = node.kind;
         // A requirement that no code cites has an empty circle in the colour of a warning, and so does each item above it, up to the spec.
-        // An item whose requirements are all cited has a green tick.
+        // One that code cites but no test does has a half circle, and so does each item above it that has nothing uncited.
+        // An item whose requirements are all cited, by a test where the spec has tests that cite rows, has a green tick.
         item.iconPath =
           node.cited === false
             ? new vscode.ThemeIcon("circle-outline", new vscode.ThemeColor("list.warningForeground"))
-            : node.cited
-              ? new vscode.ThemeIcon("pass", new vscode.ThemeColor("testing.iconPassed"))
-              : new vscode.ThemeIcon(ICONS[node.kind]);
+            : node.tested === false
+              ? new vscode.ThemeIcon("color-mode", new vscode.ThemeColor("charts.blue"))
+              : node.cited
+                ? new vscode.ThemeIcon("pass", new vscode.ThemeColor("testing.iconPassed"))
+                : new vscode.ThemeIcon(node.test ? "beaker" : ICONS[node.kind]);
         if (node.place) {
           item.command = { command: OPEN, title: "Open", arguments: [node.place] };
           // With its file, an item is dragged as the file is from the Explorer, so that a chat attaches the file.

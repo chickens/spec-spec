@@ -6,7 +6,7 @@
 
 - **Plain Markdown in git.** There is no new language and no platform. A spec renders in any Markdown reader, and you review a change to it in a pull request.
 - **Any document structure.** You choose the headings, the text and the diagrams. Where something has to be exact, you use one of seven components, and the CLI finds them wherever they are.
-- **Every requirement has a named ID.** Each requirement is one table row with an ID such as `PAY-charged-once`. The ID never changes. Code and tests cite it, and `spec-spec coverage` lists each requirement with the places that cite it, and marks the ones that nothing cites.
+- **Every requirement has a named ID.** Each requirement is one table row with an ID such as `PAY-charged-once`. The ID never changes. Code and tests cite it, and `spec-spec coverage` lists each requirement with the places that cite it, and marks the ones that nothing cites and the ones that no test cites.
 - **Modular.** A spec is a folder of modules, one Markdown file per area of the product. A module names each row it uses from another module, like an import. `spec-spec show` prints what applies to one module, so an agent can be given that and nothing else.
 - **Checked in CI.** The CLI is a single executable with no dependencies. It exits with an error on a reference to a row that does not exist, an ID declared twice, or a link to a file that is missing.
 - **Editor support.** A VS Code extension checks the spec as you type, completes IDs, and shows the row behind an ID, in the spec and in the code and tests that cite it. It shows the spec as a tree, with the places that reference and cite each row, and marks each requirement that no code cites.
@@ -106,7 +106,7 @@ A heading named `Contents` in `SPEC.md`, the file at the top of the spec folder.
 - spec-spec: 0.1
 ```
 
-A heading named `Specification info` in `SPEC.md`, with a list under it. `spec-spec` is the version of the standard that the spec follows. Two more settings are available: `allow` names a directory outside the spec folder that the spec can link to, and `max-cell-length` replaces the limit of 300 characters in a cell. The section is not required.
+A heading named `Specification info` in `SPEC.md`, with a list under it. `spec-spec` is the version of the standard that the spec follows. Three more settings are available: `allow` names a directory outside the spec folder that the spec can link to, `max-cell-length` replaces the limit of 300 characters in a cell, and `tests` is a pattern for the files that hold tests, for a spec whose tests do not have one of the usual names. The section is not required.
 
 ## What a spec looks like
 
@@ -137,7 +137,7 @@ gh release download --repo chickens/spec-spec --pattern install.sh --output - | 
 
 For Windows, or to install the npm package, see [Release files](#release-files).
 
-**2. Copy the template.** The folder [template/](template/SPEC.md) is a spec with an index and one module, which the CLI passes as it is. It also has a `.markdownlint.jsonc`, so that markdownlint accepts the anchors that `spec-spec format` writes. Copy it into your project as `spec/`, then replace its text and its example rows with your own. To start from nothing instead, skip this step: your agent can write the first files.
+**2. Copy the template.** The folder [template/](template/SPEC.md) is a spec with an index and one module, which the CLI passes as it is. It also has a `.markdownlint.jsonc`, so that markdownlint accepts long rows and the anchors that `spec-spec format` writes. Copy it into your project as `spec/`, then replace its text and its example rows with your own. To start from nothing instead, skip this step: your agent can write the first files.
 
 **3. Give your agent [AGENTS.md](AGENTS.md).** Copy it into your project, or add its text to the instruction file that your agent already reads. It tells the agent how to read, write and change a spec. Then ask for what you want, for example:
 

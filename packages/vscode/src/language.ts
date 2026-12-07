@@ -3,7 +3,7 @@
  * Nothing here uses the editor's API, so that it can be tested without the editor.
  */
 import { basename, dirname, join, relative, sep } from "node:path";
-import { findRoot, formatModule, ID_SOURCE, loadSpec, statement, type Kind, type Module, type Row, type Spec } from "../../spec-spec/src/index.ts";
+import { findRoot, formatModule, ID_SOURCE, isTest, loadSpec, statement, type Kind, type Module, type Row, type Spec } from "../../spec-spec/src/index.ts";
 
 /** A stretch of one line. Lines and characters are counted from 0, as the editor counts them. */
 export interface Span {
@@ -533,6 +533,13 @@ export interface Node {
    * Null for every other item.
    */
   cited: boolean | null;
+  /**
+   * For a requirement: whether a file that holds tests cites it. For a section, a module or a spec: whether every requirement in it is cited by a test.
+   * Null for every other item, and for every item of a spec that no test cites a row of: such a spec is not marked for the tests it lacks.
+   */
+  tested: boolean | null;
+  /** For a citation: whether it is in a file that holds tests. */
+  test?: boolean;
   children: Node[];
 }
 
@@ -551,16 +558,22 @@ const uncitedIn = (nodes: readonly Node[]): number => nodes.reduce((sum, node) =
 /** Whether every requirement under some items is cited: false as soon as one is not, and null when there is no requirement. */
 const allCited = (nodes: readonly Node[]): boolean | null => (nodes.some((node) => node.cited === false) ? false : nodes.some((node) => node.cited === true) ? true : null);
 const notCited = (n: number): string => (n === 0 ? "" : `${n} not cited in code`);
+const untestedIn = (nodes: readonly Node[]): number => nodes.reduce((sum, node) => sum + (node.kind === "requirement" && node.cited === true && node.tested === false ? 1 : 0) + untestedIn(node.children), 0);
+const allTested = (nodes: readonly Node[]): boolean | null => (nodes.some((node) => node.tested === false) ? false : nodes.some((node) => node.tested === true) ? true : null);
+const noTest = (n: number): string => (n === 0 ? "" : `${n} with no test`);
+/** What an item that holds rows says beside its name about the requirements under it. */
+const lacking = (nodes: readonly Node[]): string[] => [notCited(uncitedIn(nodes)), noTest(untestedIn(nodes))];
 
 /**
  * The tree of a spec: its modules, their sections and their rows. Under each row are the places in the spec that reference it, then the places outside the spec that cite it.
  * `citations` are the words with the shape of an ID in the files that belong with this spec, and paths of those files are shown from `base`.
+ * A citation in a file that holds tests, by the setting `tests` of the spec, counts as a test of the row.
  */
 export function outline(loaded: Loaded, citations: readonly Citation[], base: string): Node {
   const { root, spec } = loaded;
   const index = { file: join(root, "SPEC.md"), line: 0, start: 0, end: 0 };
   const folder = path(base, root) || basename(root);
-  if (!spec) return { id: root, kind: "spec", label: folder, description: "cannot be read", tooltip: loaded.problems[0]?.message ?? "", place: index, cited: null, children: [] };
+  if (!spec) return { id: root, kind: "spec", label: folder, description: "cannot be read", tooltip: loaded.problems[0]?.message ?? "", place: index, cited: null, tested: null, children: [] };
 
   const used = new Set<string>();
   /** Two rows that declare the same ID, which is a failure, still get items with different names. */
@@ -572,6 +585,10 @@ export function outline(loaded: Loaded, citations: readonly Citation[], base: st
   };
   const byId = new Map<string, Citation[]>();
   for (const citation of citations) byId.set(citation.id, [...(byId.get(citation.id) ?? []), citation]);
+  const tests = new Map<string, boolean>();
+  const inTest = (file: string): boolean => tests.get(file) ?? (tests.set(file, isTest(spec, file)), tests.get(file)!);
+  // Tests are not required: a spec is marked for the tests it lacks only once a test cites one of its rows.
+  const anyTest = citations.some((citation) => inTest(citation.file) && rowOf(spec, citation.id) !== null);
 
   const rowNode = (row: Row, module: Module, parent: string): Node => {
     const id = unique(`${parent}/${row.id}`);
@@ -582,18 +599,23 @@ export function outline(loaded: Loaded, citations: readonly Citation[], base: st
       .map((place): Node => {
         const from = filesOf(spec).find((file) => file.file === place.file)!;
         const label = `${path(root, place.file)}:${place.line + 1}`;
-        return { id: `${id}@${label}`, kind: "reference", row: row.id, label, description: short(from.lines[place.line] ?? ""), tooltip: `Referenced in ${nameOf(from)}`, place, cited: null, children: [] };
+        return { id: `${id}@${label}`, kind: "reference", row: row.id, label, description: short(from.lines[place.line] ?? ""), tooltip: `Referenced in ${nameOf(from)}`, place, cited: null, tested: null, children: [] };
       });
     const cites = (byId.get(row.id) ?? []).filter(once).map((citation): Node => {
       const label = `${path(base, citation.file)}:${citation.line + 1}`;
       const place = { file: citation.file, line: citation.line, start: citation.start, end: citation.end };
-      return { id: `${id}@${citation.file}:${citation.line}`, kind: "citation", row: row.id, label, description: short(citation.text), tooltip: `Cited in ${label}`, place, cited: null, children: [] };
+      const test = inTest(citation.file);
+      return { id: `${id}@${citation.file}:${citation.line}`, kind: "citation", row: row.id, label, description: short(citation.text), tooltip: `Cited in ${test ? "a test, " : ""}${label}`, place, cited: null, tested: null, test, children: [] };
     });
     const cited = row.kind === "requirement" ? cites.length > 0 : null;
+    const checks = cites.filter((cite) => cite.test).length;
+    const tested = cited === null || !anyTest ? null : checks > 0;
     const text = statement(row);
     const where = `${KINDS[row.kind]} in ${sectionOf(row, module)}`;
-    const tooltip = `${row.id}\n\n${text}\n\n${where}${cited === null ? "" : cited ? `\nCited in code: ${count(cites.length, "place")}` : "\nNo code cites this requirement"}`;
-    return { id, kind: row.kind, row: row.id, label: row.id, description: cited === false ? `not cited · ${text}` : text, tooltip, place: declaration(spec, row.id), cited, children: [...references, ...cites] };
+    const places = cited ? `\nCited in ${count(cites.length, "place")}${tested === null ? "" : tested ? `, ${checks} in tests` : ", none in a test"}` : "\nNo code cites this requirement";
+    const tooltip = `${row.id}\n\n${text}\n\n${where}${cited === null ? "" : places}`;
+    const description = cited === false ? `not cited · ${text}` : tested === false ? `no test · ${text}` : text;
+    return { id, kind: row.kind, row: row.id, label: row.id, description, tooltip, place: declaration(spec, row.id), cited, tested, children: [...references, ...cites] };
   };
 
   const moduleNode = (module: Module): Node => {
@@ -608,16 +630,16 @@ export function outline(loaded: Loaded, citations: readonly Citation[], base: st
       const section = unique(`${id}/${name}`);
       const nodes = rows.map((row) => rowNode(row, module, section));
       const place = declaration(spec, rows[0]!.id);
-      children.push({ id: section, kind: "section", label: name, description: notCited(uncitedIn(nodes)), tooltip: `${name}: ${count(rows.length, "row")}`, place, cited: allCited(nodes), children: nodes });
+      children.push({ id: section, kind: "section", label: name, description: lacking(nodes).filter(Boolean).join(" · "), tooltip: `${name}: ${count(rows.length, "row")}`, place, cited: allCited(nodes), tested: allTested(nodes), children: nodes });
     }
-    const description = [module.key, notCited(uncitedIn(children))].filter(Boolean).join(" · ");
+    const description = [module.key, ...lacking(children)].filter(Boolean).join(" · ");
     const tooltip = [`${nameOf(module)} (${module.path})`, module.description, count(module.rows.length, "row")].filter(Boolean).join("\n\n");
-    return { id, kind: "module", label: nameOf(module), description, tooltip, place: { file: module.file, line: 0, start: 0, end: 0 }, cited: allCited(children), children };
+    return { id, kind: "module", label: nameOf(module), description, tooltip, place: { file: module.file, line: 0, start: 0, end: 0 }, cited: allCited(children), tested: allTested(children), children };
   };
 
   const children = spec.modules.map(moduleNode);
-  const description = [folder, notCited(uncitedIn(children))].filter(Boolean).join(" · ");
-  return { id: root, kind: "spec", label: spec.index.title || folder, description, tooltip: `${spec.index.title || folder}: ${summary(loaded)}`, place: index, cited: allCited(children), children };
+  const description = [folder, ...lacking(children)].filter(Boolean).join(" · ");
+  return { id: root, kind: "spec", label: spec.index.title || folder, description, tooltip: `${spec.index.title || folder}: ${summary(loaded)}`, place: index, cited: allCited(children), tested: allTested(children), children };
 }
 
 /** What is carried when an item of the tree is dragged into a file. */

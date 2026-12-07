@@ -78,15 +78,20 @@ A test cites the row it checks in its name:
 test("REDIRECT-gone-410: an expired or disabled link answers 410 with the gone page", () => {
 ```
 
-`spec-spec coverage` then lists each requirement with the places that cite it, and marks the ones that nothing cites:
+`spec-spec coverage` then lists each requirement with the places that cite it. It marks the places that are in tests, the requirements that nothing cites, and the ones that code cites but no test does:
 
 ```text
 REDIRECT-gone-410  When the method is `GET` or `HEAD`, and the link ([REDIRECT-the-link]) is expired ...
-  src/redirect.test.ts:21
+  src/redirect.test.ts:21  (test)
   src/redirect.ts:37
 REDIRECT-root-to-app  A `GET` request for the path `/` is answered with a `302` to `/app/`
   (not cited)
+LINKS-slug-field  A link ([HOP-link]) has a `slug`: the slug ([HOP-slug]) of the link
+  src/links.ts:4
+  (no test)
 ```
+
+Hop's index says which files hold its tests, with the setting `tests` under `Specification info`. Without the setting, the usual names of test files apply, and `*.test.ts` is one of them.
 
 A citation is a claim that the code meets the row, and the test is the evidence. The VS Code extension shows the same places in its tree, under each row.
 

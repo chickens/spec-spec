@@ -605,6 +605,19 @@ test("the tree follows the code: a citation that is written appears, and one tha
   assert.equal(drawn > before, true);
   assert.equal(find("LINKS-never-deleted").cited, true);
   assert.deepEqual(find("LINKS-never-deleted").children.at(-1).label, "src/delete.ts:1");
+  // The row is cited in code and in no test, which a half circle shows on it and on the module. A row that a test cites has a tick, and the citation a flask.
+  const icon = (node: Any) => tree.getTreeItem(node).iconPath.values.map((value: Any) => value.values?.[0] ?? value);
+  const kept = find("LINKS-never-deleted");
+  assert.equal(kept.tested, false);
+  assert.deepEqual(icon(kept), ["color-mode", "charts.blue"]);
+  assert.match(tree.getTreeItem(kept).description, /^no test · A link is never deleted/);
+  assert.deepEqual(icon(kept.children.at(-1)), ["code"]);
+  const unique = find("LINKS-slug-unique");
+  assert.equal(unique.tested, true);
+  assert.deepEqual(icon(unique), ["pass", "testing.iconPassed"]);
+  assert.deepEqual(icon(unique.children.at(-1)), ["beaker"]);
+  const links = tree.getChildren().find((node: Any) => node.label === "Links");
+  assert.match(tree.getTreeItem(links).description, /^LINKS · \d+ not cited in code · 1 with no test$/);
 
   rmSync(file);
   for (const listener of listeners.deletedCode!) listener(uri(file));

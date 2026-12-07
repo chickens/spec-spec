@@ -32,7 +32,11 @@ const INFO = "Specification info";
 const REFERENCES = "References";
 const INFO_ITEM = /^\s*[-*+]\s+(.*)$/;
 const SETTING = /^`?([A-Za-z][\w-]*)`?\s*:\s*`?(.+?)`?$/;
-const SETTINGS = ["spec-spec", "allow", "max-cell-length"];
+const SETTINGS = ["spec-spec", "allow", "max-cell-length", "tests"];
+/** The settings that can have several items. */
+const LISTS = ["allow", "tests"];
+/** The patterns for the files that hold tests, in a spec that sets none. */
+export const DEFAULT_TESTS = ["*.test.*", "*.spec.*", "*_test.*", "*_spec.*", "test_*", "*Test.*", "*Tests.*", "test/**", "tests/**", "__tests__/**"];
 
 /** The most characters in a cell of a table with IDs, unless the `max-cell-length` setting gives another number. */
 const CELL_LIMIT = 300;
@@ -121,6 +125,8 @@ export interface Spec {
   allow: string[];
   /** The most characters in a cell of a table with IDs. */
   maxCellLength: number;
+  /** The patterns for the files that hold tests: the `tests` settings, or the standard's own patterns when the spec sets none. */
+  tests: string[];
   /** The file SPEC.md: the title and description of the spec, and the list of its modules. */
   index: Module;
   /** The modules, in the order in which the index lists them. */
@@ -454,14 +460,15 @@ function referenceList(spec: Spec, module: Module): string[] {
 }
 
 /** Reads the settings of the index, if it has any. Without a setting, the standard's own value applies. */
-function readSettings(index: Module, reports: Report[]): { version: string | null; allow: { path: string; line: number }[]; maxCellLength: number } {
-  const settings = { version: null as string | null, allow: [] as { path: string; line: number }[], maxCellLength: CELL_LIMIT };
+function readSettings(index: Module, reports: Report[]): { version: string | null; allow: { path: string; line: number }[]; maxCellLength: number; tests: string[] } {
+  const settings = { version: null as string | null, allow: [] as { path: string; line: number }[], maxCellLength: CELL_LIMIT, tests: [] as string[] };
   const seen = new Set<string>();
   for (const { name, value, line } of index.settings) {
     const report = (rule: string, message: string) => reports.push({ file: index.file, line, rule, message });
     if (!SETTINGS.includes(name)) report("FORM-specification-info", `\`${name}\` is not a setting that the standard has`);
-    else if (name !== "allow" && seen.has(name)) report("FORM-specification-info", `\`${name}\` is set twice`);
+    else if (!LISTS.includes(name) && seen.has(name)) report("FORM-specification-info", `\`${name}\` is set twice`);
     else if (name === "allow") settings.allow.push({ path: value, line });
+    else if (name === "tests") settings.tests.push(value);
     else if (name === "spec-spec") {
       if (/^\d+\.\d+$/.test(value)) settings.version = value;
       else report("FORM-setting-version", "`spec-spec` is not a version such as 0.1");
@@ -492,7 +499,7 @@ export function loadSpec(root: string, unsaved: ReadonlyMap<string, string> = ne
   }
   const modules: Module[] = [];
   const allow = config.allow.map(({ path }) => resolve(root, path));
-  const spec: Spec = { root, version, allow, maxCellLength: config.maxCellLength, index, modules, reports };
+  const spec: Spec = { root, version, allow, maxCellLength: config.maxCellLength, tests: config.tests.length > 0 ? config.tests : DEFAULT_TESTS, index, modules, reports };
   /** A path the spec can use: inside the spec folder, or under a directory that an `allow` setting names. */
   const allowed = (file: string) => within(root, file) || allow.some((dir) => within(dir, file));
 
@@ -687,16 +694,39 @@ export function show(spec: Spec, key: string): string {
   return out.join("\n");
 }
 
+const matchers = new WeakMap<Spec, RegExp[]>();
+
+/**
+ * Whether a file holds tests, by the patterns of the spec. In a pattern, `*` stands for any characters other than `/`, and `**` for any characters.
+ * A pattern is matched against the path of the file from the directory that holds the spec folder, and against each end of that path that follows a `/`.
+ */
+export function isTest(spec: Spec, file: string): boolean {
+  let patterns = matchers.get(spec);
+  if (!patterns) {
+    patterns = spec.tests.map((pattern) => {
+      const body = pattern
+        .replace(/[.+^${}()|[\]\\]/g, "\\$&")
+        .replace(/\*\*\/?|\*|\?/g, (found) => (found === "**/" ? "(?:.*/)?" : found === "**" ? ".*" : found === "*" ? "[^/]*" : "[^/]"));
+      return new RegExp(`^(?:.*/)?${body}$`);
+    });
+    matchers.set(spec, patterns);
+  }
+  const path = posix(relative(dirname(resolve(spec.root)), resolve(file)));
+  return patterns.some((pattern) => pattern.test(path.startsWith("..") ? posix(resolve(file)) : path));
+}
+
 export interface Citation {
   id: string;
   file: string;
   line: number;
+  /** Whether the file holds tests. */
+  test: boolean;
   /** Why the citation is wrong, or null when it names a row of the spec. */
   problem: string | null;
 }
 
-/** Where the files under `paths` cite the IDs of the spec, and which requirements nothing cites. */
-export function coverage(spec: Spec, paths: string[]): { citations: Citation[]; uncited: Row[]; rows: number } {
+/** Where the files under `paths` cite the IDs of the spec, which requirements nothing cites, and which are cited but by no test. */
+export function coverage(spec: Spec, paths: string[]): { citations: Citation[]; uncited: Row[]; untested: Row[]; rows: number } {
   const cited = new RegExp(`(?<![\\w-])${ID_SOURCE}(?![\\w-])`, "g");
   const citations: Citation[] = [];
   const visit = (path: string) => {
@@ -706,6 +736,7 @@ export function coverage(spec: Spec, paths: string[]): { citations: Citation[]; 
     if (stats.isDirectory()) {
       for (const entry of readdirSync(path).sort()) visit(join(path, entry));
     } else if (stats.isFile() && stats.size < 1_000_000) {
+      const test = isTest(spec, path);
       readText(path).split("\n").forEach((text, index) => {
         for (const [id] of text.matchAll(cited)) {
           const owner = spec.modules.find((module) => module.key === keyOf(id));
@@ -714,7 +745,7 @@ export function coverage(spec: Spec, paths: string[]): { citations: Citation[]; 
           // A single word after a key, such as API-key, is ordinary prose unless a row has that ID.
           if (!exists && !id.slice(id.indexOf("-") + 1).includes("-")) continue;
           const problem = exists ? null : "is not in the spec";
-          citations.push({ id, file: path, line: index + 1, problem });
+          citations.push({ id, file: path, line: index + 1, test, problem });
         }
       });
     }
@@ -724,7 +755,8 @@ export function coverage(spec: Spec, paths: string[]): { citations: Citation[]; 
     visit(resolve(path));
   }
   const binding = spec.modules.flatMap((module) => module.rows.filter((row) => row.kind === "requirement"));
-  return { citations, uncited: binding.filter((row) => !citations.some((citation) => citation.id === row.id)), rows: binding.length };
+  const has = (row: Row, inTest: boolean) => citations.some((citation) => citation.id === row.id && (!inTest || citation.test));
+  return { citations, uncited: binding.filter((row) => !has(row, false)), untested: binding.filter((row) => has(row, false) && !has(row, true)), rows: binding.length };
 }
 
 /**

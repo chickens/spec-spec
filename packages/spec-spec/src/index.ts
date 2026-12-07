@@ -2,11 +2,13 @@
 export {
   buildSpec,
   coverage,
+  DEFAULT_TESTS,
   exportSpec,
   findRoot,
   formatModule,
   formatSpec,
   ID_SOURCE,
+  isTest,
   loadSpec,
   show,
   SpecError,

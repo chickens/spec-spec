@@ -255,7 +255,9 @@ test("the outline of a spec has its modules, sections and rows, with the places 
 
   const cited = rows.find((node) => node.label === "REDIRECT-responses-apply")!;
   assert.equal(cited.cited, true);
-  assert.deepEqual(cited.children.at(-1), { id: `${cited.id}@${code}:4`, kind: "citation", row: "REDIRECT-responses-apply", label: "src/redirect.ts:5", description: "// REDIRECT-responses-apply", tooltip: "Cited in src/redirect.ts:5", place: { file: code, line: 4, start: 3, end: 27 }, cited: null, children: [] });
+  assert.deepEqual(cited.children.at(-1), { id: `${cited.id}@${code}:4`, kind: "citation", row: "REDIRECT-responses-apply", label: "src/redirect.ts:5", description: "// REDIRECT-responses-apply", tooltip: "Cited in src/redirect.ts:5", place: { file: code, line: 4, start: 3, end: 27 }, cited: null, tested: null, test: false, children: [] });
+  // No test cites a row here, so nothing is marked for the tests it lacks.
+  assert.equal(nodes.every((node) => node.tested === null), true);
   // A term that code cites shows the place, and is not counted as cited or not cited.
   const term = rows.find((node) => node.label === "HOP-member")!;
   assert.equal(term.cited, null);
@@ -278,6 +280,29 @@ test("the outline of a spec has its modules, sections and rows, with the places 
   assert.equal(complete.cited, true);
   assert.equal(complete.description, "spec");
   assert.deepEqual([...new Set(all(complete).filter((node) => ["spec", "module", "section"].includes(node.kind)).map((node) => node.cited))].sort(), [null, true]);
+
+  // Once a test cites a row, a requirement that only code cites is marked, and so is each item above it that has nothing uncited.
+  const check = join(HOP, "..", "src", "redirect.test.ts");
+  const tests = every.map((citation, at) => (at % 2 === 0 ? { ...citation, file: check } : citation));
+  const half = language.outline(language.load(HOP), [...every, ...tests.filter((citation) => citation.file === check)], join(HOP, ".."));
+  const requirements = all(half).filter((node) => node.kind === "requirement");
+  const untested = requirements.filter((node) => node.tested === false);
+  assert.equal(untested.length, Math.floor(every.length / 2));
+  assert.equal(untested.every((node) => node.cited === true && node.description.startsWith("no test · ")), true);
+  assert.equal(half.cited, true);
+  assert.equal(half.tested, false);
+  assert.equal(half.description, `spec · ${untested.length} with no test`);
+  const checked = requirements.find((node) => node.tested === true)!;
+  assert.deepEqual(checked.children.filter((node) => node.kind === "citation").map((node) => [node.label, node.test, node.tooltip]), [
+    ["src/redirect.ts:2", false, "Cited in src/redirect.ts:2"],
+    ["src/redirect.test.ts:2", true, "Cited in a test, src/redirect.test.ts:2"],
+  ]);
+  assert.match(checked.tooltip, /Cited in 2 places, 1 in tests$/);
+  assert.match(untested[0]!.tooltip, /Cited in 1 place, none in a test$/);
+  // A requirement that nothing cites is counted as not cited, and not as lacking a test as well.
+  const some = language.outline(language.load(HOP), tests.slice(0, 4), join(HOP, ".."));
+  assert.equal(some.description, `spec · ${every.length - 4} not cited in code · 2 with no test`);
+  assert.equal(some.cited, false);
 
   // A module with one section shows its rows directly, and one with several shows the sections.
   const module = (title: string) => tree.children.find((node) => node.label === title)!;

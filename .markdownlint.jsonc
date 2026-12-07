@@ -1,4 +1,6 @@
 {
+  // A row of a table and a paragraph are each one line, of any length
+  "MD013": false,
   // spec-spec format writes an anchor for each ID: <a id="PAY-charged-once"></a>
   "MD033": { "allowed_elements": ["a"] },
   // Each Scope has headings named Covers and Leaves, so a file with two Scopes repeats them

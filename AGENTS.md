@@ -16,7 +16,7 @@ The Markdown is free: any headings, at any levels, in any order, with any text, 
 | References | An ID in square brackets, such as `[CART-order-total]`. For a row of another module, a link definition at the end of the file. A heading named `References` holds a list of them that a reader can see | A reference to a row, in the same module or another |
 | Scope | A heading named `Scope`, with headings named `Covers` and `Leaves` one level below it | What to do where the spec says nothing |
 | Contents | A heading named `Contents`, in `SPEC.md` only | The list of modules |
-| Specification info | A heading named `Specification info`, in `SPEC.md` only | The version of the standard, and two limits |
+| Specification info | A heading named `Specification info`, in `SPEC.md` only | The version of the standard, two limits, and which files hold tests |
 
 Everything else is explanation. It adds no requirements.
 
@@ -111,7 +111,7 @@ You do not write the `<a id>` anchors, the list under `References` or the link d
 | References section | A renderer does not show link definitions. To show a reader what a file uses, end it with a heading named `References` and leave the section empty. `spec-spec format` fills it with a list: for each other module, a link to it and the rows used from it. The section is not required. Do not name another section `References`. |
 | Scope | A heading named `Scope`, at any level, with a heading named `Covers` and one named `Leaves` one level below it, each with text, usually a short list. It applies to the section it is in. Directly under the title, it applies to the whole module. It is not required, but give each module one: without it, every gap is yours to decide and record. A Scope runs to the next heading at its own level or above, so put a heading before a table with IDs that follows it. |
 | Index | `SPEC.md` has a section named `Contents`: a list of links to the modules, nested as you like. Begin the index with a title and a paragraph that says what the software is for. It declares no IDs. Put requirements for the whole product in a module of their own, and reference them from the modules that rely on them. |
-| Specification info | The section named `Specification info` in `SPEC.md` is optional. It holds a list of settings, each written as a name, a colon and a value: `- spec-spec: 0.1`. `spec-spec` is the version of the standard that the spec follows. `allow` is a directory outside the spec folder that the spec can link to, with one item for each directory. `max-cell-length` replaces the limit of 300 characters. Do not add or change a setting unless the person asks. |
+| Specification info | The section named `Specification info` in `SPEC.md` is optional. It holds a list of settings, each written as a name, a colon and a value: `- spec-spec: 0.1`. `spec-spec` is the version of the standard that the spec follows. `allow` is a directory outside the spec folder that the spec can link to, with one item for each directory. `max-cell-length` replaces the limit of 300 characters. `tests` is a pattern for the files that hold tests, such as `*.test.ts` or `e2e/**`, written as code and with one item for each pattern. Without it, the usual names of test files apply. Do not add or change a setting unless the person asks. |
 | Paths | Link only to files inside the spec folder. Never link to the code that implements the spec: the CLI fails it. |
 | Not in a spec | Progress or status of the work, who builds it or how, and secrets. |
 
@@ -148,12 +148,12 @@ You do not write the `<a id>` anchors, the list under `References` or the link d
 2. Build what the rows require. Cite each row where you meet it: write its ID in a comment directly above the function or block that implements it, and in the name of each test that checks it.
 3. Write a test for each requirement that a program can test.
 4. Keep a record, by ID or module, of every decision the spec left to you that no Scope lists under `Leaves`.
-5. Run `spec-spec coverage <your code and tests>`. It lists each row with the places that cite it, marks the rows that nothing cites, and fails on a citation of a row that is not in the spec.
+5. Run `spec-spec coverage <your code and tests>`. It lists each row with the places that cite it, marks the places that are in tests, the rows that nothing cites and the rows that code cites but no test does, and fails on a citation of a row that is not in the spec.
 6. Finish with what you built, row by row, your records, and your questions for the authors.
 
 ## Judging an implementation against a spec
 
-1. Run `spec-spec coverage <the code and tests>`. The output is your list of work: each requirement, with the files and lines that cite it.
+1. Run `spec-spec coverage <the code and tests>`. The output is your list of work: each requirement, with the files and lines that cite it. A place in a test is marked `(test)`.
 2. For each row, read the row and the rows and terms it references. Then read the code at each citation.
 3. Give each row one verdict: `met`, `not met` or `cannot tell`. Quote the evidence for it as a file and a line.
 4. A citation is a claim, not evidence. Judge what the code does, not what its comment says. Run the tests that cite the row if you can.

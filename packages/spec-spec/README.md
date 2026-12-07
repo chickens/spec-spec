@@ -40,9 +40,11 @@ The settings are a list under an optional heading named `Specification info` in 
 - spec-spec: 0.1
 - allow: ../shared/spec
 - max-cell-length: 400
+- tests: `*.test.ts`
+- tests: `e2e/**`
 ```
 
-`spec-spec` names the version of the standard that the spec follows. Without it, `check` uses the newest version it supports. `allow` names a directory outside the spec folder that the spec can link to, with one item for each directory. `max-cell-length` replaces the limit of 300 characters in a cell.
+`spec-spec` names the version of the standard that the spec follows. Without it, `check` uses the newest version it supports. `allow` names a directory outside the spec folder that the spec can link to, with one item for each directory. `max-cell-length` replaces the limit of 300 characters in a cell. `tests` is a pattern for the files that hold tests, with one item for each pattern. [coverage](#coverage) uses it.
 
 Some requirements of the standard need human judgement, for example that no fact is stated twice. The CLI does not check these.
 
@@ -67,10 +69,24 @@ Scans the given files and directories for IDs, and prints each requirement with 
 ```text
 PAY-charged-once  An order is charged once, for its total
   src/pay/charge.ts:41
-  tests/pay.test.ts:12
+  tests/pay.test.ts:12  (test)
 PAY-declined-unpaid  A charge that the card issuer declines leaves the order unpaid
   (not cited)
+PAY-no-card-numbers  A card number is never stored
+  src/pay/store.ts:8
+  (no test)
+14 of 20 rows are cited, 9 by a test; 0 wrong citations
 ```
+
+A place in a file that holds tests is marked `(test)`, and a row that code cites but no test does is marked `(no test)`. Tests are not required: when no test cites a row, nothing is marked for the test it lacks.
+
+A file holds tests when its path matches one of the patterns of the setting `tests`. In a pattern, `*` stands for any characters other than `/`, `**` for any characters, and `?` for one character other than `/`. A pattern is matched against the path of the file from the directory that holds the spec folder, and against each end of that path that follows a `/`, so `*.test.ts` matches `src/pay/charge.test.ts` and `e2e/**` matches `packages/shop/e2e/pay.ts`. A spec without the setting uses these patterns:
+
+```text
+*.test.*  *.spec.*  *_test.*  *_spec.*  test_*  *Test.*  *Tests.*  test/**  tests/**  __tests__/**
+```
+
+A spec that sets `tests` uses its own patterns and none of these.
 
 This is the link from the implementation back to the spec. The convention is that the ID is written in a comment above the code that implements a row, and in the name of each test that checks it. A citation is a claim: the CLI shows that the claim exists and names a real row, and a person or an agent judges whether it is true.
 
