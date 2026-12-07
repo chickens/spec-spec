@@ -167,7 +167,7 @@ Each error message includes the ID of the requirement in the standard that the s
 | Path | What it is |
 | --- | --- |
 | [spec/](spec/SPEC.md) | The standard. It is written in its own format, as an index and four modules: [The standard](spec/standard.md), [Format](spec/format.md), [Reading](spec/reading.md) and [Checking](spec/checking.md) |
-| [examples/](examples/README.md) | The example spec, [Hop](examples/hop/SPEC.md), with a guide to it |
+| [examples/](examples/README.md) | The example, Hop: [its spec](examples/hop/spec/SPEC.md), a [small part of its code](examples/hop/src/redirect.ts) that cites the spec, and a guide to both |
 | [template/](template/SPEC.md) | A spec to copy and start from: an index and one module, with an example of each table |
 | [AGENTS.md](AGENTS.md) | Instructions for agents: how to read, write, extract and change a spec |
 | [packages/spec-spec/](packages/spec-spec/README.md) | The spec-spec CLI. It can also be used as a TypeScript library |
@@ -177,7 +177,7 @@ To run the CLI from source, you need Node 22.18 or later:
 
 ```sh
 npm install
-npm run spec-spec -- check examples/hop
+npm run spec-spec -- check examples/hop/spec
 npm test
 ```
 

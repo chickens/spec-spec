@@ -81,7 +81,7 @@ jobs:
           cd packages/spec-spec/build
           ./spec-spec --version
           ./spec-spec check ../../../spec
-          ./spec-spec check ../../../examples/hop
+          ./spec-spec check ../../../examples/hop/spec
       - name: Archive
         run: |
           cd packages/spec-spec/build

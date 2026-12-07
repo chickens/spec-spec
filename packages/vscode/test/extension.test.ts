@@ -59,7 +59,7 @@ const documentOf = (path: string, text: string, isDirty = true, languageId = "ma
 const root = join(realpathSync(mkdtempSync(join(tmpdir(), "spec-spec-extension-"))), "project");
 const spec = join(root, "spec");
 mkdirSync(join(root, "src"), { recursive: true });
-cpSync(join(import.meta.dirname, "../../../examples/hop"), spec, { recursive: true });
+cpSync(join(import.meta.dirname, "../../../examples/hop/spec"), spec, { recursive: true });
 const read = (path: string): string => readFileSync(join(spec, path), "utf8");
 // Code beside the spec: a test that cites two rows, one of them twice, and files that are not searched.
 writeFileSync(join(root, "src", "links.test.ts"), '// LINKS-slug-unique\ntest("LINKS-slug-unique: a slug is given once", () => {});\n\ntest("LINKS-slug-length", () => {});\n// UTF-8 and LINKS-no-such-row are not rows\n');

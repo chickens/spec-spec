@@ -1,22 +1,24 @@
 # Hop: an example spec
 
-Hop is a fictional link shortener. Its spec takes about twenty minutes to read and uses every component of the [Spec Spec](../spec/SPEC.md). This file is a guide to the example. The spec itself is the folder [hop/](hop/SPEC.md), and starts at [hop/SPEC.md](hop/SPEC.md).
+Hop is a fictional link shortener. Its spec takes about twenty minutes to read and uses every component of the [Spec Spec](../spec/SPEC.md). This file is a guide to the example. The spec is the folder [hop/spec/](hop/spec/SPEC.md), and starts at [hop/spec/SPEC.md](hop/spec/SPEC.md). Beside it, [hop/src/](hop/src/redirect.ts) holds a small part of the code, to show [how code cites the spec](#the-code).
 
 ## Modules
 
 ```text
 hop/
-├── SPEC.md                          the index: what Hop is, the contents and the specification info
-├── product.md            HOP        requirements for the whole product
-├── links.md              LINKS      what a link is
-├── redirect.md           REDIRECT   what visitors get
-├── rate-limit.md         LIMIT      a limiter with settings, used by two modules
-├── stats.md              STATS      counting visits
-├── manage.md             MANAGE     requirements shared by the API and the dashboard
-├── manage/
-│   ├── api.md            API        the HTTP contract
-│   └── dashboard.md      DASHBOARD  the web interface
-└── assets/                          reserved slugs, test cases, the OpenAPI document, a wireframe
+├── spec/
+│   ├── SPEC.md                          the index: what Hop is, the contents and the specification info
+│   ├── product.md            HOP        requirements for the whole product
+│   ├── links.md              LINKS      what a link is
+│   ├── redirect.md           REDIRECT   what visitors get
+│   ├── rate-limit.md         LIMIT      a limiter with settings, used by two modules
+│   ├── stats.md              STATS      counting visits
+│   ├── manage.md             MANAGE     requirements shared by the API and the dashboard
+│   ├── manage/
+│   │   ├── api.md            API        the HTTP contract
+│   │   └── dashboard.md      DASHBOARD  the web interface
+│   └── assets/                          reserved slugs, test cases, the OpenAPI document, a wireframe
+└── src/                                 a small part of the code and its tests, which cite the spec
 ```
 
 The file names and the `manage/` subdirectory are a choice. A module is any file that the index, `SPEC.md`, links to under `Contents`, wherever it is. The headings inside each module are a choice too.
@@ -59,14 +61,45 @@ The file names and the `manage/` subdirectory are a choice. A module is any file
 | A reusable module with settings | `rate-limit.md` defines its settings as terms (`LIMIT-limit`, `LIMIT-window`, `LIMIT-client` and `LIMIT-headers`). `REDIRECT-rate-limit-settings` and `API-rate-limit-settings` each give values for them |
 | A requirement that names its exceptions | `REDIRECT-responses-apply` names `REDIRECT-database-down-503` and `LIMIT-refuse-at-limit` as exceptions, so the three rows do not conflict |
 
+## The code
+
+[hop/src/](hop/src/redirect.ts) implements a small part of Hop: the states of a link, the rules for a slug, and the answers to a redirect request. It is there to show how code cites the spec, and it is not a working link shortener.
+
+Code cites a row by writing its ID in a comment directly above the function or block that meets it:
+
+```ts
+// REDIRECT-gone-410
+if (stateOf(link, now) !== "active") return { status: 410, headers: { "Cache-Control": "no-store" }, page: page("gone") };
+```
+
+A test cites the row it checks in its name:
+
+```ts
+test("REDIRECT-gone-410: an expired or disabled link answers 410 with the gone page", () => {
+```
+
+`spec-spec coverage` then lists each requirement with the places that cite it, and marks the ones that nothing cites:
+
+```text
+REDIRECT-gone-410  When the method is `GET` or `HEAD`, and the link ([REDIRECT-the-link]) is expired ...
+  src/redirect.test.ts:21
+  src/redirect.ts:37
+REDIRECT-root-to-app  A `GET` request for the path `/` is answered with a `302` to `/app/`
+  (not cited)
+```
+
+A citation is a claim that the code meets the row, and the test is the evidence. The VS Code extension shows the same places in its tree, under each row.
+
 ## Run the CLI on it
 
 Run `npm install` at the top of the repository, then:
 
 ```sh
-npm run spec-spec -- check examples/hop         # validate the spec
-npm run spec-spec -- show API examples/hop      # print every requirement that applies to the API
-npm run spec-spec -- build out examples/hop     # write the whole spec as one file into out/
+npm run spec-spec -- check examples/hop/spec         # validate the spec
+npm run spec-spec -- show API examples/hop/spec      # print every requirement that applies to the API
+npm run spec-spec -- build out examples/hop/spec     # write the whole spec as one file into out/
+cd examples/hop && node ../../packages/spec-spec/src/cli.ts coverage src   # list each requirement with the code and tests that cite it
+node --test "examples/hop/src/*.test.ts"             # run the tests of the example code
 ```
 
 `show` prints, under `Uses`, the modules that a module depends on. To work on the API, a builder needs only `manage/api.md` and the rows it references in `product.md`, `links.md`, `manage.md` and `rate-limit.md`.

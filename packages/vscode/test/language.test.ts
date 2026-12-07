@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import * as language from "../src/language.ts";
 
-const HOP = join(import.meta.dirname, "../../../examples/hop");
+const HOP = join(import.meta.dirname, "../../../examples/hop/spec");
 const file = (path: string): string => join(HOP, path);
 const text = (path: string): string => readFileSync(file(path), "utf8");
 const hop = language.load(HOP).spec!;
@@ -24,7 +24,7 @@ test("a spec that conforms has no problems", () => {
 
 test("a file beside a spec folder belongs to that spec", () => {
   assert.equal(language.rootOf(file("manage/api.md")), HOP);
-  assert.equal(language.rootOf(join(HOP, "..", "..", "packages", "x.ts")), join(HOP, "..", "..", "spec"));
+  assert.equal(language.rootOf(join(HOP, "..", "..", "..", "packages", "x.ts")), join(HOP, "..", "..", "..", "spec"));
 });
 
 test("unsaved text is checked in place of the file on disk, and the problem marks the ID", () => {
@@ -244,7 +244,7 @@ test("the outline of a spec has its modules, sections and rows, with the places 
   const cite = (id: string, line: number): language.Citation => ({ id, file: code, line, start: 3, end: 3 + id.length, text: `// ${id}` });
   const tree = language.outline(language.load(HOP), [cite("REDIRECT-responses-apply", 4), cite("REDIRECT-no-such-row", 9), cite("HOP-member", 12)], join(HOP, ".."));
   assert.equal(tree.label, "Hop");
-  assert.match(tree.description, /^hop · \d+ not cited in code$/);
+  assert.match(tree.description, /^spec · \d+ not cited in code$/);
   assert.deepEqual(tree.children.map((node) => node.label), hop.modules.map((module) => module.title));
 
   const all = (node: language.Node): language.Node[] => [node, ...node.children.flatMap(all)];
@@ -263,7 +263,7 @@ test("the outline of a spec has its modules, sections and rows, with the places 
   assert.equal(term.children.some((node) => node.kind === "reference" && node.label.startsWith("links.md:")), true);
   const uncited = rows.filter((node) => node.cited === false).length;
   assert.equal(uncited, hop.modules.flatMap((module) => module.rows).filter((row) => row.kind === "requirement").length - 1);
-  assert.equal(tree.description, `hop · ${uncited} not cited in code`);
+  assert.equal(tree.description, `spec · ${uncited} not cited in code`);
 
   // A module with one section shows its rows directly, and one with several shows the sections.
   const module = (title: string) => tree.children.find((node) => node.label === title)!;

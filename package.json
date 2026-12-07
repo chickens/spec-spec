@@ -13,8 +13,8 @@
   "scripts": {
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "npm test --workspaces --if-present",
+    "test": "npm test --workspaces --if-present && node --test \"examples/hop/src/*.test.ts\"",
     "spec-spec": "node packages/spec-spec/src/cli.ts",
-    "check": "node packages/spec-spec/src/cli.ts check spec && node packages/spec-spec/src/cli.ts check examples/hop && node packages/spec-spec/src/cli.ts check template"
+    "check": "node packages/spec-spec/src/cli.ts check spec && node packages/spec-spec/src/cli.ts check examples/hop/spec && node packages/spec-spec/src/cli.ts check template"
   }
 }

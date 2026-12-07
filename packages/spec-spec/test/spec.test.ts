@@ -138,7 +138,7 @@ function run(...args: string[]) {
 
 // -- the specs in this repository ---------------------------------------------------
 
-for (const spec of ["spec", "examples/hop", "template"]) {
+for (const spec of ["spec", "examples/hop/spec", "template"]) {
   test(`${spec} conforms`, () => {
     assert.deepEqual(loadSpec(join(REPOSITORY, spec)).reports, []);
   });
@@ -498,10 +498,18 @@ test("a key can be a word of up to twelve letters", () => {
   assert.ok(broken("orders/ship.md", (t) => t.replaceAll("SHIP", "SHIPPINGDEPTS")).includes("FORM-id-shape"));
 });
 
+test("the code of the Hop example cites rows of its spec, and no row that is not there", () => {
+  const result = coverage(loadSpec(join(REPOSITORY, "examples/hop/spec")), [join(REPOSITORY, "examples/hop/src")]);
+  assert.deepEqual(result.citations.filter((citation) => citation.problem), []);
+  const places = (id: string) => result.citations.filter((citation) => citation.id === id).map((citation) => citation.file.split("/").pop());
+  assert.deepEqual([...new Set(places("REDIRECT-gone-410"))].sort(), ["redirect.test.ts", "redirect.ts"]);
+  assert.ok(result.uncited.some((row) => row.id === "REDIRECT-root-to-app"));
+});
+
 // -- building ---------------------------------------------------------------------------
 
 test("a spec builds into one file in which every reference and every link to a module leads to an anchor", () => {
-  for (const root of ["spec", "examples/hop"]) {
+  for (const root of ["spec", "examples/hop/spec"]) {
     const spec = loadSpec(join(REPOSITORY, root));
     const out = mkdtempSync(join(tmpdir(), "spec-spec-"));
     const [file, ...others] = buildSpec(spec, out);
@@ -513,7 +521,7 @@ test("a spec builds into one file in which every reference and every link to a m
       for (const row of module.rows) assert.ok(anchors.has(row.id), `${row.id} has an anchor`);
       for (const { label } of module.uses) assert.equal(definitions.get(label), `#${label}`);
     }
-    if (root === "examples/hop") assert.ok(others.length > 0, "the files Hop links to are copied");
+    if (root === "examples/hop/spec") assert.ok(others.length > 0, "the files Hop links to are copied");
     const body = text.replace(/^(`{3,})[\s\S]*?^\1$/gm, "").replace(/`[^`\n]*`/g, "");
     for (const match of body.matchAll(/\]\(([^)\s]+)\)/g)) {
       const to = match[1]!;
@@ -557,7 +565,7 @@ test("a spec is not built into itself, over a module, or with failures", () => {
 // -- the command -------------------------------------------------------------------------
 
 test("check exits 0 on a spec that conforms and 1 on one that does not", () => {
-  assert.equal(run("check", "examples/hop").status, 0);
+  assert.equal(run("check", "examples/hop/spec").status, 0);
   const root = write({ ...FILES, "orders/ship.md": SHIP.replace('<a id="SHIP-sent-within-day"></a>', "") });
   const result = run("check", root);
   assert.equal(result.status, 1);
