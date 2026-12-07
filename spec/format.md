@@ -214,13 +214,13 @@ An ID is a name, like the name of a function or a test. It says what the row is 
 | <a id="FORM-id-name"></a>FORM-id-name | The name in an ID uses lower-case letters and digits only, and starts with a letter |
 | <a id="FORM-id-anchor"></a>FORM-id-anchor | A row declares its ID in the cell under `ID`, as an anchor followed by the ID: `<a id="API-slug-taken"></a>API-slug-taken` |
 | <a id="FORM-id-unique"></a>FORM-id-unique | An ID is declared by one row only |
-| <a id="FORM-ids-never-change"></a>FORM-ids-never-change | The ID of a row never changes, and the ID of a removed row is never given to another row |
+| <a id="FORM-id-renamed-everywhere"></a>FORM-id-renamed-everywhere | The ID of a row changes only in a change that also changes every reference to it in the spec and every citation of it in the code and tests, and an ID that a row has had is never given to another row |
 
 A Markdown renderer makes no anchor for a table row, so the row carries its own. This is the reason for [FORM-id-anchor].
 
 The key shows which module a row is in wherever the ID is written: in another module, in code or in a commit. This is the reason for [FORM-module-key].
 
-Code, tests and commits cite a row by its ID. If an ID changed, or was given to another row, those citations would point at the wrong row. The history in version control is the record of the rows that were removed. This is the reason for [FORM-ids-never-change].
+Code, tests and commits cite a row by its ID. If an ID changed in the spec alone, those citations would point at no row, and if it was given to another row, they would point at the wrong one. A rename that changes every reference and citation with the ID keeps them right. A commit made before the rename keeps the old ID, and the history in version control is the record of the IDs that rows have had and of the rows that were removed. This is the reason for [FORM-id-renamed-everywhere].
 
 ## References and link definitions
 

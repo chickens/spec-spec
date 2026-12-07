@@ -6,7 +6,7 @@
 
 - **Plain Markdown in git.** There is no new language and no platform. A spec renders in any Markdown reader, and you review a change to it in a pull request.
 - **Any document structure.** You choose the headings, the text and the diagrams. Where something has to be exact, you use one of seven components, and the CLI finds them wherever they are.
-- **Every requirement has a named ID.** Each requirement is one table row with an ID such as `PAY-charged-once`. The ID never changes. Code and tests cite it, and `spec-spec coverage` lists each requirement with the places that cite it, and marks the ones that nothing cites and the ones that no test cites. It writes the same result as JUnit XML, LCOV or Cobertura XML, so that a tool for test results or code coverage shows each requirement as a test or a line.
+- **Every requirement has a named ID.** Each requirement is one table row with an ID such as `PAY-charged-once`. The ID changes only in a rename that also changes every reference and citation. Code and tests cite it, and `spec-spec coverage` lists each requirement with the places that cite it, and marks the ones that nothing cites and the ones that no test cites. It writes the same result as JUnit XML, LCOV or Cobertura XML, so that a tool for test results or code coverage shows each requirement as a test or a line.
 - **Modular.** A spec is a folder of modules, one Markdown file per area of the product. A module names each row it uses from another module, like an import. `spec-spec show` prints what applies to one module, so an agent can be given that and nothing else.
 - **Checked in CI.** The CLI is a single executable with no dependencies. It exits with an error on a reference to a row that does not exist, an ID declared twice, or a link to a file that is missing.
 - **Editor support.** A VS Code extension checks the spec as you type, completes IDs, and shows the row behind an ID, in the spec and in the code and tests that cite it. It shows the spec as a tree, with the places that reference and cite each row, and marks each requirement that no code or no test cites. From the tree you add, move and rename rows and modules.
@@ -31,7 +31,7 @@ There are seven. Each is ordinary Markdown that renders in any Markdown reader, 
 | PAY-double-payment | When the customer pays for an unpaid order twice in one second, one charge is made ([PAY-charged-once]) |
 ```
 
-A table headed `ID`, `Requirement`. Each row is one sentence that must be true of the software. You name the ID, and it never changes, so tests, commits and questions can cite it. A row can also be a concrete test case, like the last one here.
+A table headed `ID`, `Requirement`. Each row is one sentence that must be true of the software. You name the ID, and it changes only together with every reference and citation, so tests, commits and questions can cite it. A row can also be a concrete test case, like the last one here.
 
 ### Terms
 
