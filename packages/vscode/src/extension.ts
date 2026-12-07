@@ -18,6 +18,7 @@ const AT_ROW = "spec-spec.atRow";
 const TIDY_DELAY = 700;
 const OPEN = "spec-spec.open";
 const OPEN_SOURCE = "spec-spec.openSource";
+const ADD_ROW = "spec-spec.addRow";
 const REFRESH = "spec-spec.refreshTree";
 const TREE = "spec-spec.tree";
 /** The kind of data that an item dragged from the tree carries. */
@@ -123,7 +124,12 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
   /** Draws the tree again, once for changes that come together. */
   const redraw = (): void => {
     clearTimeout(drawing);
-    drawing = setTimeout(() => treeChanged.fire(), 100);
+    drawing = setTimeout(() => {
+      // Beside the title of the view: the name of the spec, or how many specs the workspace has.
+      const specs = [...loaded.values()];
+      tree.description = specs.length === 1 ? specs[0]!.spec?.index.title || undefined : specs.length > 1 ? `${specs.length} specs` : undefined;
+      treeChanged.fire();
+    }, 100);
   };
 
   const within = (file: string, dir: string): boolean => file === dir || file.startsWith(dir + sep);
@@ -162,6 +168,9 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
     return [...mentions].flatMap(([file, found]) => (rootOf(file) === root && !folders.some((folder) => within(file, folder)) ? found.map((mention) => ({ ...mention, file })) : []));
   };
 
+  /** A place as a link to its file, with the line and the character in the fragment, as the editor reads them from a link that is dragged: `L3,5`. */
+  const placeUri = (place: language.Place): vscode.Uri => vscode.Uri.file(place.file).with({ fragment: `L${place.line + 1},${place.start + 1}` });
+
   /** The tree: each spec of the workspace, or the modules of the spec when there is one. */
   const outlines = (): language.Node[] => {
     const specs = [...loaded.values()]
@@ -174,10 +183,13 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
     canSelectMany: true,
     // An item can be dragged into a file, where `provideDocumentDropEdits` below writes it.
     dragAndDropController: {
-      dragMimeTypes: [DRAGGED],
+      dragMimeTypes: [DRAGGED, "text/uri-list"],
       dropMimeTypes: [],
       handleDrag(nodes, data) {
         data.set(DRAGGED, new vscode.DataTransferItem(JSON.stringify(nodes.map(language.dragged))));
+        // Dropped on the editor area, an item opens its file at its line.
+        const places = nodes.flatMap((node) => (node.place ? [placeUri(node.place).toString()] : []));
+        data.set("text/uri-list", new vscode.DataTransferItem([...new Set(places)].join("\r\n")));
       },
     },
     treeDataProvider: {
@@ -200,8 +212,9 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
               : new vscode.ThemeIcon(ICONS[node.kind]);
         if (node.place) {
           item.command = { command: OPEN, title: "Open", arguments: [node.place] };
-          // With its file, an item is dragged as the file is from the Explorer: into a chat it attaches the file, and onto the editor area it opens it.
-          item.resourceUri = vscode.Uri.file(node.place.file);
+          // With its file, an item is dragged as the file is from the Explorer, so that a chat attaches the file.
+          // The line in the fragment is taken off again when the item is dragged. It keeps the editor from marking the item with the changes and the problems of the file.
+          item.resourceUri = placeUri(node.place);
         }
         return item;
       },
@@ -377,6 +390,22 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
     await editor.insertSnippet(new vscode.SnippetString(place.snippet), new vscode.Position(place.line, place.character));
   };
 
+  /**
+   * Adds a row from an item of the tree, with its ID and its cells ready to type over: after the last row of the table that a row is in,
+   * or of the last table in a section or a module.
+   */
+  const addRow = async (node?: language.Node): Promise<void> => {
+    const last = node ? language.lastRow(node) : null;
+    if (!last?.place) {
+      void vscode.window.showInformationMessage("Spec Spec: there is no table here to add a row to. Open the module and type | on an empty line to start one.");
+      return;
+    }
+    const editor = await vscode.window.showTextDocument(vscode.Uri.file(last.place.file), { selection: rangeOf(last.place) });
+    const spec = specFor(editor.document);
+    const place = spec ? language.addition(spec, last.place.file, linesOf(editor.document), last.place.line, last.kind as "requirement" | "term" | "question") : null;
+    if (place) await editor.insertSnippet(new vscode.SnippetString(place.snippet), new vscode.Position(place.line, place.character));
+  };
+
   /** Shows a list of every row of the spec, and goes to the one that is picked. */
   const go = async (): Promise<void> => {
     const root = activeRoot();
@@ -420,6 +449,7 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
     { dispose: () => clearTimeout(drawing) },
     vscode.commands.registerCommand(OPEN, (place: language.Place) => open(place)),
     // The button on an item of the tree goes to the Markdown itself.
+    vscode.commands.registerCommand(ADD_ROW, addRow),
     vscode.commands.registerCommand(OPEN_SOURCE, (node?: language.Node) => (node?.place ? open(node.place, true) : undefined)),
     vscode.commands.registerCommand(REFRESH, () => {
       for (const root of loaded.keys()) schedule(root);

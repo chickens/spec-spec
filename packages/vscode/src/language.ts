@@ -630,7 +630,14 @@ export interface Dragged {
   label: string;
 }
 
-export const dragged = (node: Node): Dragged => ({ kind: node.kind, row: node.row ?? null, file: node.kind === "module" ? (node.place?.file ?? null) : null, label: node.label });
+export const dragged = (node: Node): Dragged => ({ kind: node.kind, row: node.row ?? null, file: node.kind === "module" || node.kind === "section" ? (node.place?.file ?? null) : null, label: node.label });
+
+/** The row that a new row goes after when it is added from an item of the tree: the row itself, or the last row in a section or a module. */
+export function lastRow(node: Node): Node | null {
+  if (node.kind === "term" || node.kind === "requirement" || node.kind === "question") return node;
+  if (node.kind !== "module" && node.kind !== "section") return null;
+  return node.children.map(lastRow).reduce<Node | null>((last, row) => (row?.place && (!last?.place || row.place.line >= last.place.line) ? row : last), null);
+}
 
 /** The words that start a comment that runs to the end of the line, by the name that the editor gives each language. */
 const COMMENTS: Record<string, string[]> = {
@@ -641,7 +648,7 @@ const COMMENTS: Record<string, string[]> = {
 
 /**
  * The text that dropping items of the tree writes into a file, or null when they write nothing there.
- * In a file of a spec, a row becomes a reference and a module becomes a link to it: `spec` is the spec that the file is in, and is null for any other file.
+ * In a file of a spec, a row becomes a reference, and a module or a section becomes a link to the module: `spec` is the spec that the file is in, and is null for any other file.
  * In any other file a row becomes a citation: its ID, as a comment when the line it is dropped on is empty and the language is known.
  */
 export function dropText(spec: Spec | null, items: readonly Dragged[], target: { file: string; languageId: string; line: string }): string | null {
@@ -652,7 +659,7 @@ export function dropText(spec: Spec | null, items: readonly Dragged[], target: {
       const module = item.file === null ? null : spec.modules.find((candidate) => candidate.file === item.file);
       return module && module.file !== target.file ? [`[${nameOf(module)}](${path(dirname(target.file), module.file)})`] : [];
     });
-    return [...references, ...links].join(", ") || null;
+    return [...references, ...new Set(links)].join(", ") || null;
   }
   if (ids.length === 0) return null;
   const comment = Object.entries(COMMENTS).find(([, languages]) => languages.includes(target.languageId))?.[0];

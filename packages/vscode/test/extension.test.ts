@@ -1,6 +1,6 @@
 // Runs the built extension against a stand-in for the editor's API. This checks how the extension uses the API, not the editor itself.
 import assert from "node:assert/strict";
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
@@ -42,6 +42,9 @@ class Uri {
   }
   with(change: { fragment: string }) {
     return Object.assign(new Uri(this.fsPath), change);
+  }
+  toString() {
+    return `file://${this.fsPath}${this.fragment ? `#${this.fragment}` : ""}`;
   }
 }
 const uri = (fsPath: string) => new Uri(fsPath);
@@ -87,6 +90,8 @@ const say = (message: string) => void messages.push(message);
 const status = { text: "", tooltip: "", command: "", visible: false, show: () => void (status.visible = true), hide: () => void (status.visible = false), dispose() {} };
 const editors: Any[] = [];
 const opened: Any[] = [];
+/** The snippets that the extension wrote into a file that it opened. */
+const inserted: { file: string; text: string; at: Position }[] = [];
 /** The label of the item that the next list picks. */
 let pick = "";
 /** The value of the setting `spec-spec.update`. */
@@ -99,6 +104,8 @@ const contexts: Record<string, unknown> = {};
 /** The tree that the extension made, and how many times it asked for it to be drawn again. */
 let tree: Any;
 let drag: Any;
+/** The view that holds the tree, as the editor gives it to the extension. */
+const view: Any = { dispose() {} };
 let drawn = 0;
 const typed: string[] = [];
 
@@ -193,13 +200,18 @@ const vscode = {
     showInformationMessage: say,
     showErrorMessage: say,
     createStatusBarItem: () => status,
-    createTreeView: (_id: string, options: Any) => ((tree = options.treeDataProvider), (drag = options.dragAndDropController), { dispose() {} }),
+    createTreeView: (_id: string, options: Any) => ((tree = options.treeDataProvider), (drag = options.dragAndDropController), view),
     createTextEditorDecorationType: (style: Any) => ({ style, dispose() {} }),
     onDidChangeVisibleTextEditors: on("editors"),
     onDidChangeActiveTextEditor: on("active"),
     onDidChangeTextEditorSelection: on("selection"),
     showQuickPick: async (items: Any[]) => items.find((item) => item.label === pick),
-    showTextDocument: async (at: Any, options: Any) => void opened.push({ at, options }),
+    // Gives an editor on the file, which records the snippets that the extension writes with it.
+    showTextDocument: async (at: Any, options: Any) => {
+      opened.push({ at, options });
+      const document = documentOf(at.fsPath, existsSync(at.fsPath) ? readFileSync(at.fsPath, "utf8") : "", false);
+      return { document, insertSnippet: async (snippet: Any, place: Position) => void inserted.push({ file: at.fsPath, text: snippet.values[0], at: place }) };
+    },
   },
   workspace: {
     textDocuments: documents,
@@ -423,6 +435,8 @@ test("the tree shows the modules, their sections and rows, and under each row th
   const item = (node: Any) => tree.getTreeItem(node);
   const modules = tree.getChildren();
   assert.deepEqual(labels(modules), loadSpec(spec).modules.map((module) => module.title));
+  // With one spec in the workspace, its name is shown beside the title of the view.
+  assert.equal(view.description, "Hop");
   const links = modules.find((node: Any) => node.label === "Links");
   assert.equal(item(links).values[1], 1);
   assert.match(item(links).description, /^LINKS · \d+ not cited in code$/);
@@ -496,9 +510,13 @@ test("an item dragged from the tree is written as a reference in a file of the s
   assert.equal(tree.getTreeItem(row).resourceUri.fsPath, join(spec, "links.md"));
   assert.equal(tree.getTreeItem(row.children.at(-1)).resourceUri.fsPath, join(root, "src", "links.test.ts"));
   assert.equal(tree.getTreeItem(find("Links")).resourceUri.fsPath, join(spec, "links.md"));
+  // The file has the line of the item in its fragment. The editor takes it off again when the item is dragged, and with it the editor does not mark the item with the changes and problems of the file.
+  assert.equal(tree.getTreeItem(row).resourceUri.fragment, `L${row.place.line + 1},${row.place.start + 1}`);
+  assert.equal(await data.get("text/uri-list").asString(), `file://${join(spec, "links.md")}#L${row.place.line + 1},${row.place.start + 1}`);
   assert.equal(await drop([row, row.children[0], find("LINKS-slug-length")], module, 3), "[LINKS-slug-unique], [LINKS-slug-length]");
   assert.equal(await drop([find("Links")], module, 3), "[Links](../links.md)");
-  assert.equal(await drop([find("Slugs")], module, 3), undefined);
+  assert.equal(await drop([find("Slugs"), find("Links")], module, 3), "[Links](../links.md)");
+  assert.equal(await drop([find("Authentication")], module, 3), undefined);
 
   // A row of another module that the file does not use yet: its link definition and its place in the list under References come with the reference.
   const text = read("links.md");
@@ -528,6 +546,48 @@ test("an item dragged from the tree is written as a reference in a file of the s
   assert.equal(await drop([find("Links")], code("\n", "typescript"), 0), undefined);
   // Anything else that is dropped is left to the editor.
   assert.equal(await providers.drop.provideDocumentDropEdits(module, new Position(3, 0), new Map()), undefined);
+});
+
+test("the button on an item of the tree adds a row, ready to type over, after the last row of its table", async () => {
+  const find = (label: string, nodes: Any[] = tree.getChildren()): Any => nodes.map((node) => (node.label === label ? node : find(label, node.children))).find(Boolean);
+  const add = (node: Any) => (commands["spec-spec.addRow"] as Any)(node);
+  const lines = (path: string) => read(path).split("\n");
+  /** The last line of the table that a line is in. */
+  const end = (path: string, line: number) => {
+    let at = line;
+    while ((lines(path)[at + 1] ?? "").startsWith("|")) at++;
+    return at;
+  };
+
+  // From a requirement: a requirement in the same table.
+  const row = find("LINKS-slug-length");
+  await add(row);
+  const last = end("links.md", row.place.line);
+  assert.equal(opened.at(-1).at.fsPath, join(spec, "links.md"));
+  assert.deepEqual(inserted.at(-1), { file: join(spec, "links.md"), text: "\n| LINKS-${1:name} | ${2:One sentence that is true of the software} |", at: new Position(last, lines("links.md")[last]!.length) });
+  assert.match(lines("links.md")[last]!, /^\| <a id="LINKS-mixed-case-slug">/);
+
+  // From a term: a term, with the ID last.
+  const term = find("HOP-member");
+  await add(term);
+  assert.equal(inserted.at(-1)!.text, "\n| ${1:Term} | ${2:What the term means} | HOP-${3:name} |");
+  assert.equal(inserted.at(-1)!.at.line, end("product.md", term.place.line));
+
+  // From a section or a module: a row of the kind of its last table, after that table.
+  const targets = find("Targets");
+  await add(targets);
+  const question = targets.children.at(-1);
+  assert.equal(question.kind, "question");
+  assert.match(inserted.at(-1)!.text, /^\n\| LINKS-\$\{1:name\} \| \$\{2:The decision/);
+  assert.equal(inserted.at(-1)!.at.line, end("links.md", question.place.line));
+  await add(find("Links"));
+  assert.equal(inserted.at(-1)!.at.line, end("links.md", find("LINKS-never-deleted").place.line));
+
+  // A reference has no table of its own.
+  const before = inserted.length;
+  await add(row.children[0]);
+  assert.equal(inserted.length, before);
+  assert.match(messages.at(-1)!, /no table here/);
 });
 
 test("the tree follows the code: a citation that is written appears, and one that is deleted goes", async () => {
