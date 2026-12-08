@@ -23,6 +23,9 @@ Usage:
       --lcov <file>              Also write it as LCOV, with the line of each
                                  requirement covered when it is cited
       --cobertura <file>         Also write it as Cobertura XML
+      --not-cited                List only the requirements that nothing cites
+      --no-test                  List only the requirements that code cites and
+                                 no test does. With --not-cited, list both
       --require-tests            In those files, count a requirement only
                                  when a test cites it
   spec-spec build <out> [dir]    Write the whole spec into the directory <out> as
@@ -49,14 +52,20 @@ class UsageError extends Error {}
 const REPORTS = { "--junit": junit, "--lcov": lcov, "--cobertura": cobertura };
 type Format = keyof typeof REPORTS;
 
-/** Takes the options of `coverage` out of its arguments: the file to write for each format, and whether tests are required. */
-function coverageOptions(argv: string[]): { rest: string[]; files: Map<Format, string>; requireTests: boolean } {
+/** The options of `coverage` that list only the requirements that lack something, with the mark that each one keeps. */
+const ONLY = { "--not-cited": "(not cited)", "--no-test": "(no test)" };
+type Mark = (typeof ONLY)[keyof typeof ONLY];
+
+/** Takes the options of `coverage` out of its arguments: the file to write for each format, whether tests are required, and the marks to list. */
+function coverageOptions(argv: string[]): { rest: string[]; files: Map<Format, string>; requireTests: boolean; only: Set<Mark> } {
   const rest: string[] = [];
   const files = new Map<Format, string>();
+  const only = new Set<Mark>();
   let requireTests = false;
   for (let at = 0; at < argv.length; at++) {
     const [name, given] = argv[at]!.split(/=(.*)/s) as [string, string | undefined];
     if (name === "--require-tests" && given === undefined) requireTests = true;
+    else if (name in ONLY && given === undefined) only.add(ONLY[name as keyof typeof ONLY]);
     else if (name in REPORTS) {
       const file = given ?? argv[++at];
       if (!file || file.startsWith("-")) throw new UsageError(`${name} needs the file to write`);
@@ -64,7 +73,7 @@ function coverageOptions(argv: string[]): { rest: string[]; files: Map<Format, s
     } else rest.push(argv[at]!);
   }
   if (requireTests && files.size === 0) throw new UsageError("--require-tests applies to a file that is written: give --junit, --lcov or --cobertura with it");
-  return { rest, files, requireTests };
+  return { rest, files, requireTests, only };
 }
 
 const show = (file: string): string => relative(process.cwd(), file) || ".";
@@ -120,15 +129,18 @@ function main(argv: string[]): number {
       const result = coverage(spec, rest);
       // The map: each requirement, with the places that cite it. A place in a file that holds tests is marked.
       // Tests are not required: a row is marked for the test it lacks only once a test cites a row.
-      const tests = result.citations.some((citation) => citation.test && !citation.problem);
+      // Asking for the rows with no test marks them even then.
+      const only = reports!.only;
+      const tests = only.has("(no test)") || result.citations.some((citation) => citation.test && !citation.problem);
       for (const module of spec.modules) {
         for (const row of module.rows) {
           if (row.kind !== "requirement") continue;
-          write(`${row.id}  ${statement(row)}`);
           const places = result.citations.filter((citation) => citation.id === row.id);
+          const mark = places.length === 0 ? "(not cited)" : tests && !places.some((place) => place.test) ? "(no test)" : null;
+          if (only.size > 0 && !(mark && only.has(mark))) continue;
+          write(`${row.id}  ${statement(row)}`);
           for (const place of places) write(`  ${show(place.file)}:${place.line}${place.test ? "  (test)" : ""}`);
-          if (places.length === 0) write("  (not cited)");
-          else if (tests && !places.some((place) => place.test)) write("  (no test)");
+          if (mark) write(`  ${mark}`);
         }
       }
       const wrong = result.citations.filter((citation) => citation.problem);

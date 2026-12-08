@@ -676,6 +676,45 @@ test("coverage runs from the command line", () => {
   assert.match(cited.stdout, /\nSPEC-version-number {2}.*\n {2}\(not cited\)\n/);
 });
 
+test("coverage lists only the requirements that lack a citation or a test", () => {
+  const hop = (...args: string[]) => spawnSync(process.execPath, [CLI, "coverage", "src", ...args], { cwd: join(REPOSITORY, "examples/hop"), encoding: "utf8" });
+  const ids = (out: string) => out.split("\n").filter((line) => /^[A-Z]/.test(line)).map((line) => line.split("  ")[0]);
+  const all = hop();
+  const [, cited, rows, tested] = /(\d+) of (\d+) rows are cited, (\d+) by a test/.exec(all.stdout)!;
+
+  const uncited = hop("--not-cited");
+  assert.equal(uncited.status, 0);
+  assert.equal(ids(uncited.stdout).length, Number(rows) - Number(cited));
+  assert.match(uncited.stdout, /^HOP-container-image {2}Hop is delivered as one container image.*\n {2}\(not cited\)\n/);
+  assert.doesNotMatch(uncited.stdout, /^(LINKS-slug-field|REDIRECT-gone-410) |\(no test\)/m);
+  // The last line still counts every row.
+  assert.ok(uncited.stdout.endsWith(all.stdout.trimEnd().split("\n").pop() + "\n"));
+
+  const untested = hop("--no-test");
+  assert.equal(ids(untested.stdout).length, Number(cited) - Number(tested));
+  assert.match(untested.stdout, /^LINKS-slug-field {2}.*\n {2}src\/links\.ts:\d+\n {2}\(no test\)\n/);
+  assert.doesNotMatch(untested.stdout, /^(HOP-container-image|REDIRECT-gone-410) |\(not cited\)/m);
+
+  const both = hop("--no-test", "--not-cited");
+  assert.equal(ids(both.stdout).length, Number(rows) - Number(tested));
+  assert.deepEqual(ids(both.stdout), ids(all.stdout).filter((id) => ids(uncited.stdout).includes(id) || ids(untested.stdout).includes(id)));
+
+  // Asking for the rows with no test lists them even when no test cites a row.
+  const code = run("coverage", "packages/spec-spec/src");
+  assert.doesNotMatch(code.stdout, /\(no test\)/);
+  const asked = run("coverage", "packages/spec-spec/src", "--no-test");
+  assert.match(asked.stdout, /\n {2}packages\/spec-spec\/src\/spec\.ts:\d+\n {2}\(no test\)\n/);
+  assert.match(asked.stdout, /rows are cited, 0 by a test/);
+  assert.doesNotMatch(asked.stdout, /\(not cited\)/);
+
+  // A citation of a row that is not in the spec is still reported.
+  const dir = mkdtempSync(join(tmpdir(), "spec-spec-only-"));
+  writeFileSync(join(dir, "wrong.ts"), "// LINKS-no-such-row\n");
+  const wrong = hop("--not-cited", dir);
+  assert.equal(wrong.status, 1);
+  assert.match(wrong.stdout, /wrong\.ts:1: cites LINKS-no-such-row/);
+});
+
 test("coverage writes its result into the files that the options name", () => {
   const out = mkdtempSync(join(tmpdir(), "spec-spec-reports-"));
   const hop = (...args: string[]) => spawnSync(process.execPath, [CLI, "coverage", "src", ...args], { cwd: join(REPOSITORY, "examples/hop"), encoding: "utf8" });

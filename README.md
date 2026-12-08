@@ -155,6 +155,7 @@ spec-spec check          # validate the spec
 spec-spec format         # write anchors, References lists and link definitions into the spec files, then validate
 spec-spec show PAY       # print every requirement that applies to one module
 spec-spec coverage src   # list each row with the places in the code and tests that cite it
+spec-spec coverage src --not-cited --no-test   # list only the rows that nothing cites or that no test cites
 spec-spec build out      # write the whole spec as one Markdown file, plus the files it links to
 ```
 

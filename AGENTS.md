@@ -148,7 +148,7 @@ You do not write the `<a id>` anchors, the list under `References` or the link d
 2. Build what the rows require. Cite each row where you meet it: write its ID in a comment directly above the function or block that implements it, and in the name of each test that checks it.
 3. Write a test for each requirement that a program can test.
 4. Keep a record, by ID or module, of every decision the spec left to you that no Scope lists under `Leaves`.
-5. Run `spec-spec coverage <your code and tests>`. It lists each row with the places that cite it, marks the places that are in tests, the rows that nothing cites and the rows that code cites but no test does, and fails on a citation of a row that is not in the spec.
+5. Run `spec-spec coverage <your code and tests>`. It lists each row with the places that cite it, marks the places that are in tests, the rows that nothing cites and the rows that code cites but no test does, and fails on a citation of a row that is not in the spec. To see only what is left to do, add `--not-cited` for the rows that nothing cites, `--no-test` for the rows that code cites but no test does, or both.
 6. Finish with what you built, row by row, your records, and your questions for the authors.
 
 ## Judging an implementation against a spec
@@ -176,6 +176,7 @@ spec-spec check          # validate the spec
 spec-spec format         # write anchors, References lists and link definitions into the spec files, then validate
 spec-spec show PAY       # print every requirement that applies to one module
 spec-spec coverage src   # list each row with the places in the code and tests that cite it
+spec-spec coverage src --not-cited --no-test   # list only the rows that nothing cites or that no test cites
 spec-spec build out      # write the whole spec as one Markdown file, plus the files it links to
 ```
 

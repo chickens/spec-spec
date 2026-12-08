@@ -104,6 +104,7 @@ npm run spec-spec -- check examples/hop/spec         # validate the spec
 npm run spec-spec -- show API examples/hop/spec      # print every requirement that applies to the API
 npm run spec-spec -- build out examples/hop/spec     # write the whole spec as one file into out/
 cd examples/hop && node ../../packages/spec-spec/src/cli.ts coverage src   # list each requirement with the code and tests that cite it
+cd examples/hop && node ../../packages/spec-spec/src/cli.ts coverage src --no-test   # list only the requirements that code cites and no test does
 node --test "examples/hop/src/*.test.ts"             # run the tests of the example code
 ```
 

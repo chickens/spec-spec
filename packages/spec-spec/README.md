@@ -81,6 +81,26 @@ PAY-no-card-numbers  A card number is never stored
 
 A place in a file that holds tests is marked `(test)`, and a row that code cites but no test does is marked `(no test)`. Tests are not required: when no test cites a row, nothing is marked for the test it lacks.
 
+To list only the requirements that lack something, add one or both of these options. The rows are printed in the same form, and the last line still counts every row.
+
+| Option | Lists only |
+| --- | --- |
+| `--not-cited` | The requirements that nothing cites |
+| `--no-test` | The requirements that code cites and no test does. It lists them even when no test cites a row |
+
+```sh
+spec-spec coverage src tests --not-cited --no-test
+```
+
+```text
+PAY-declined-unpaid  A charge that the card issuer declines leaves the order unpaid
+  (not cited)
+PAY-no-card-numbers  A card number is never stored
+  src/pay/store.ts:8
+  (no test)
+14 of 20 rows are cited, 9 by a test; 0 wrong citations
+```
+
 A file holds tests when its path matches one of the patterns of the setting `tests`. In a pattern, `*` stands for any characters other than `/`, `**` for any characters, and `?` for one character other than `/`. A pattern is matched against the path of the file from the directory that holds the spec folder, and against each end of that path that follows a `/`, so `*.test.ts` matches `src/pay/charge.test.ts` and `e2e/**` matches `packages/shop/e2e/pay.ts`. A spec without the setting uses these patterns:
 
 ```text
