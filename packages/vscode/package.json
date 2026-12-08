@@ -2,7 +2,7 @@
   "name": "spec-spec-vscode",
   "displayName": "Spec Spec",
   "description": "Checks a Spec Spec spec as you type, shows the spec as a tree with the places that reference and cite each row, completes IDs, and formats the spec.",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "publisher": "chickens",
   "private": true,
   "license": "MIT",
