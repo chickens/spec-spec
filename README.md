@@ -190,7 +190,8 @@ npm test
 | --- | --- |
 | `spec-spec-darwin-arm64.tar.gz`, `-darwin-x64`, `-linux-x64`, `-linux-arm64`, `spec-spec-windows-x64.zip` | The spec-spec CLI as a single executable |
 | `spec-spec-<version>.tgz` | The CLI as an npm package. It needs Node 22.18 or later. Install it with `npm install --global ./spec-spec-<version>.tgz` |
-| `spec-spec-standard.tar.gz` | The standard as one Markdown file (`SPEC.md`), the module files it was built from (`source/`), and `AGENTS.md` |
+| `spec-spec-standard.md` | The standard as one Markdown file, written by `spec-spec build` |
+| `spec-spec-standard.tar.gz` | The same file (`SPEC.md`), the module files it was built from (`source/`), and `AGENTS.md` |
 | `spec-spec-vscode-<version>.vsix` | The extension for VS Code. Install it with `code --install-extension spec-spec-vscode-<version>.vsix` |
 | `spec-spec-template.tar.gz` | The template as a folder named `spec/` |
 | `AGENTS.md` | The instructions for agents as a separate file |
