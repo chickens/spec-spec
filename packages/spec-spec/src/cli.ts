@@ -34,6 +34,7 @@ Usage:
   dir is the spec folder, which holds the index, SPEC.md. Without it,
   spec-spec looks in the current directory, then in ./spec, then in the
   directories above.
+  show and coverage also read a folder whose SPEC.md was written by build.
 
 Options:
   -h, --help     Show this help
@@ -82,6 +83,7 @@ const write = (text: string): void => void process.stdout.write(text + "\n");
 /** Checks the spec, and prints each place where it breaks the standard. */
 function check(root: string): number {
   const spec = loadSpec(root);
+  if (spec.built) throw new SpecError(`${show(join(spec.root, "SPEC.md"))} was written by spec-spec build, and is not checked: check the modules it was built from`);
   for (const report of spec.reports) write(`${show(report.file)}:${report.line}: ${report.message} [${report.rule}]`);
   const failures = spec.reports.length;
   const all = spec.modules.flatMap((module) => module.rows);

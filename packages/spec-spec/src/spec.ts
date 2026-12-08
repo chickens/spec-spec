@@ -97,6 +97,8 @@ export interface Module {
   isIndex: boolean;
   /** True for a module outside the spec folder, read because the index lists it. */
   outside: boolean;
+  /** The line of `file` that the module starts at, counted from 1. It is 1, except in a spec that was read from a built file, where it is the line of the anchor of the module. */
+  line: number;
   /** The first `#` heading of the file, or an empty string when it has none. */
   title: string;
   /** The text between the title and the next heading. */
@@ -132,23 +134,36 @@ export interface Spec {
   /** The modules, in the order in which the index lists them. */
   modules: Module[];
   reports: Report[];
+  /**
+   * True when the spec was read from the one file that `build` wrote. Every module then has that file as its `file` and all of its lines as its `lines`,
+   * so that a row is found at its line of the file. Such a spec is read and never written, and is not checked: only a spec without failures is built.
+   */
+  built: boolean;
 }
 
 // -- finding and loading --------------------------------------------------------
 
-/** The first line of a file that `build` wrote. Such a file is named SPEC.md, and is not the index of a spec. */
+/** The first line of a file that `build` wrote. Such a file is named SPEC.md, and holds the index and every module of a spec. */
 const BUILT = "<!-- Built by spec-spec";
+/** The anchor that `build` writes at the start of the index and of each module, after the marks of a heading if the file has one. */
+const BUILT_ANCHOR = /^((?:#{1,6}\s+)?)<a id="[^"]*"><\/a>/;
+/** The line that `build` writes under the anchor of a module, with the path that the module had. */
+const BUILT_MODULE = /^Module `(.+)`$/;
 
-function isRoot(dir: string): boolean {
+/** Whether a directory holds a spec: its modules when `built` is false, and the one file that `build` wrote when it is true. */
+function isRoot(dir: string, built: boolean): boolean {
   const file = join(dir, "SPEC.md");
-  return existsSync(file) && !readText(file).startsWith(BUILT);
+  return existsSync(file) && readText(file).startsWith(BUILT) === built;
 }
 
-/** Finds the spec folder: `start`, `start/spec`, then the same in each directory above. */
+/**
+ * Finds the spec folder: `start`, `start/spec`, then the same in each directory above. A directory that holds a built spec is found too,
+ * after the two that could hold the modules.
+ */
 export function findRoot(start: string): string {
   let dir = resolve(start);
   for (;;) {
-    for (const candidate of [dir, join(dir, "spec")]) if (isRoot(candidate)) return candidate;
+    for (const built of [false, true]) for (const candidate of [dir, join(dir, "spec")]) if (isRoot(candidate, built)) return candidate;
     const up = dirname(dir);
     if (up === dir) throw new SpecError(`no spec found in ${resolve(start)}, in its spec directory, or above it`);
     dir = up;
@@ -199,10 +214,11 @@ function fences(): (line: string) => boolean {
   };
 }
 
-function parseModule(file: string, root: string, limit: number, reports: Report[], text = readText(file)): Module {
+/** Reads one file of a spec. `built` is given for a part of a built file: the path that the module had, and whether the part is the index. */
+function parseModule(file: string, root: string, limit: number, reports: Report[], text = readText(file), built?: { path: string; isIndex: boolean }): Module {
   const lines = text.split("\n");
   const report = (line: number, rule: string, message: string) => reports.push({ file, line, rule, message });
-  const isIndex = file === join(root, "SPEC.md");
+  const isIndex = built ? built.isIndex : file === join(root, "SPEC.md");
   if (lines[0]?.trim() === "---") report(1, "FORM-no-front-matter", "the file begins with front matter: a module has none");
 
   const module: Module = {
@@ -210,9 +226,10 @@ function parseModule(file: string, root: string, limit: number, reports: Report[
     key: "",
     file,
     dir: dirname(file),
-    path: posix(relative(root, file)),
+    path: built ? built.path : posix(relative(root, file)),
     isIndex,
     outside: !within(root, file),
+    line: 1,
     title: "",
     description: "",
     scopes: [],
@@ -479,8 +496,57 @@ function readSettings(index: Module, reports: Report[]): { version: string | nul
   return settings;
 }
 
+/** The version that a spec follows: the one its index names, or the newest that this tool supports. */
+function versionOf(named: string | null, rootFile: string): string {
+  const version = named ?? SUPPORTED_VERSIONS[SUPPORTED_VERSIONS.length - 1]!;
+  if (!SUPPORTED_VERSIONS.includes(version)) {
+    throw new SpecError(`${rootFile} names Spec Spec ${version}; this tool supports ${SUPPORTED_VERSIONS.join(", ")}`);
+  }
+  return version;
+}
+
+/**
+ * Reads a spec from the one file that `build` wrote. The file holds the index, then each module after a line of `---`, with an anchor and the line
+ * `Module` and its path at its first heading. Each part is read as the file it was, at the lines that it has in the built file.
+ */
+function loadBuilt(root: string, rootFile: string, text: string): Spec {
+  const lines = text.split("\n");
+  const inFence = fences();
+  const fenced = lines.map((line) => inFence(line));
+  // A module starts at the last line of `---` above the line that names it.
+  const parts: { from: number; anchor: number; named: number; path: string }[] = [];
+  let rule = -1;
+  lines.forEach((line, at) => {
+    if (fenced[at]) return;
+    if (line === "---" && lines[at - 1] === "" && lines[at + 1] === "") rule = at;
+    const named = BUILT_MODULE.exec(line);
+    if (named && rule >= 0 && lines[at - 1] === "" && BUILT_ANCHOR.test(lines[at - 2] ?? "") && parts[parts.length - 1]?.from !== rule + 1) {
+      parts.push({ from: rule + 1, anchor: at - 2, named: at, path: named[1]! });
+    }
+  });
+  /** Reads the lines from `from` up to `to` as one file. `anchor` is the line with the anchor that `build` wrote, and `named` the line that names a module. */
+  const read = (from: number, to: number, anchor: number, named: number | null, built: { path: string; isIndex: boolean }, limit: number): Module => {
+    // The lines of the other parts are left empty, so that every line keeps its number. What `build` added is taken out again.
+    const own = lines.map((line, at) => (at >= from && at < to ? line : ""));
+    if (anchor >= 0) own[anchor] = own[anchor]!.replace(BUILT_ANCHOR, "$1");
+    if (named !== null) own[named] = "";
+    const module = parseModule(rootFile, root, limit, [], own.join("\n"), built);
+    module.lines = lines;
+    module.line = Math.max(anchor, from) + 1;
+    return module;
+  };
+  const end = parts[0] ? parts[0].from - 1 : lines.length;
+  const first = lines.findIndex((line, at) => at > 0 && at < end && !fenced[at] && BUILT_ANCHOR.test(line));
+  const index = read(1, end, first, null, { path: "SPEC.md", isIndex: true }, CELL_LIMIT);
+  const config = readSettings(index, []);
+  const version = versionOf(config.version, rootFile);
+  const modules = parts.map((part, at) => read(part.from, parts[at + 1] ? parts[at + 1]!.from - 1 : lines.length, part.anchor, part.named, { path: part.path, isIndex: false }, config.maxCellLength));
+  return { root, version, allow: [], maxCellLength: config.maxCellLength, tests: config.tests.length > 0 ? config.tests : DEFAULT_TESTS, index, modules, reports: [], built: true };
+}
+
 /**
  * Reads the spec in the folder `root`, and checks it. `unsaved` gives the text of files that differ from what is on disk, by absolute path: an editor passes the documents it has open.
+ * A folder whose SPEC.md was written by `build` is read from that one file, and is not checked.
  */
 export function loadSpec(root: string, unsaved: ReadonlyMap<string, string> = new Map()): Spec {
   root = resolve(root);
@@ -488,18 +554,15 @@ export function loadSpec(root: string, unsaved: ReadonlyMap<string, string> = ne
   const reports: Report[] = [];
   const rootFile = join(root, "SPEC.md");
   if (!existsSync(rootFile)) throw new SpecError(`${root} has no SPEC.md`);
-  if (read(rootFile).startsWith(BUILT)) throw new SpecError(`${rootFile} was written by spec-spec build, and is not the index of a spec`);
+  if (read(rootFile).startsWith(BUILT)) return loadBuilt(root, rootFile, read(rootFile));
   // The index lists the modules of the spec, in order, and holds its settings. It is not a module itself.
   const index = parseModule(rootFile, root, CELL_LIMIT, reports, read(rootFile));
   const config = readSettings(index, reports);
   // A spec that names no version is checked against the newest version that this tool supports.
-  const version = config.version ?? SUPPORTED_VERSIONS[SUPPORTED_VERSIONS.length - 1]!;
-  if (!SUPPORTED_VERSIONS.includes(version)) {
-    throw new SpecError(`${rootFile} names Spec Spec ${version}; this tool supports ${SUPPORTED_VERSIONS.join(", ")}`);
-  }
+  const version = versionOf(config.version, rootFile);
   const modules: Module[] = [];
   const allow = config.allow.map(({ path }) => resolve(root, path));
-  const spec: Spec = { root, version, allow, maxCellLength: config.maxCellLength, tests: config.tests.length > 0 ? config.tests : DEFAULT_TESTS, index, modules, reports };
+  const spec: Spec = { root, version, allow, maxCellLength: config.maxCellLength, tests: config.tests.length > 0 ? config.tests : DEFAULT_TESTS, index, modules, reports, built: false };
   /** A path the spec can use: inside the spec folder, or under a directory that an `allow` setting names. */
   const allowed = (file: string) => within(root, file) || allow.some((dir) => within(dir, file));
 
@@ -644,6 +707,7 @@ export function formatModule(spec: Spec, module: Module): string {
 export function formatSpec(root: string): string[] {
   const changed: string[] = [];
   const spec = loadSpec(root);
+  if (spec.built) throw new SpecError(`${join(spec.root, "SPEC.md")} was written by spec-spec build, and is not formatted: change the modules it was built from`);
   for (const module of [spec.index, ...spec.modules]) {
     if (module.outside) continue; // a module outside the spec folder belongs to another spec
     const text = formatModule(spec, module);
@@ -778,6 +842,7 @@ export function coverage(spec: Spec, paths: string[]): Coverage {
  * Returns the files written, the Markdown file first.
  */
 export function buildSpec(spec: Spec, out: string): string[] {
+  if (spec.built) throw new SpecError(`${join(spec.root, "SPEC.md")} was written by spec-spec build already: build from the modules`);
   if (spec.reports.length > 0) throw new SpecError("the spec breaks the standard, so it is not built: run spec-spec check");
   const root = resolve(spec.root);
   const target = resolve(out);

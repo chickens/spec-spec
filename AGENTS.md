@@ -181,3 +181,5 @@ spec-spec build out      # write the whole spec as one Markdown file, plus the f
 ```
 
 Run them from anywhere in the repository. The CLI finds the spec folder itself.
+
+If you have the spec as one built file, a `SPEC.md` that begins with `<!-- Built by spec-spec`, and not its modules, `show` and `coverage` work on it as they do on the modules. Never edit that file: propose the change to the authors, who make it in the modules.

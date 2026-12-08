@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { test } from "node:test";
-import { loadSpec } from "../../spec-spec/src/index.ts";
+import { buildSpec, loadSpec } from "../../spec-spec/src/index.ts";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Any = any;
@@ -903,6 +903,84 @@ test("a new module is written, listed in the index and opened, at the top of the
   assert.deepEqual(loadSpec(spec).reports, []);
   await restore(code);
   assert.equal(findNode("Billing"), undefined);
+});
+
+test("a spec that was built into one file is shown in the tree and read from code, and is not changed", async () => {
+  // A second project in the workspace, which has only the built file of Hop and code that cites it.
+  const handed = join(root, "handed");
+  const built = join(handed, "spec", "SPEC.md");
+  buildSpec(loadSpec(HOP_SPEC), join(handed, "spec"));
+  mkdirSync(join(handed, "src"));
+  const cites = join(handed, "src", "redirect.ts");
+  writeFileSync(cites, "// REDIRECT-gone-410\nexport const gone = 410;\n");
+  const text = readFileSync(built, "utf8");
+  for (const listener of listeners.created!) listener(uri(built));
+  for (const listener of listeners.createdCode!) listener(uri(cites));
+  await wait(500);
+  assert.deepEqual(shown.get(built) ?? [], []);
+
+  // With two specs, the tree shows each of them. The built one is marked, and its items have names that the menus for changes do not match.
+  const top = tree.getChildren();
+  assert.equal(top.length, 2);
+  const hop = top.find((node: Any) => node.place.file === built);
+  assert.match(tree.getTreeItem(hop).description, /^handed\/spec · read only · \d+ not cited in code$/);
+  assert.equal(tree.getTreeItem(hop).contextValue, "spec.built");
+  const module = findNode("Redirect", hop.children);
+  assert.equal(tree.getTreeItem(module).contextValue, "module.built");
+  assert.equal(tree.getTreeItem(module).resourceUri.fsPath, built);
+  assert.match(text.split("\n")[module.place.line]!, /^# <a id="REDIRECT"><\/a>Redirect$/);
+  const row = findNode("REDIRECT-gone-410", hop.children);
+  assert.equal(tree.getTreeItem(row).contextValue, "requirement.built");
+  assert.equal(row.cited, true);
+  assert.equal(row.children.at(-1).label, "handed/src/redirect.ts:1");
+  assert.equal(tree.getTreeItem(row.children.at(-1)).contextValue, "citation");
+
+  // From the code: the row behind an ID, and where it is declared in the built file.
+  const code = documentOf(cites, "// REDIRECT-gone-410", false, "typescript");
+  const at = new Position(0, 8);
+  assert.match(providers.hover.provideHover(code, at).values[0].values[0], /Hop answers `410`/);
+  const declared = providers.definition.provideDefinition(code, at);
+  assert.equal(declared.uri.fsPath, built);
+  assert.equal(text.split("\n")[declared.range.start.line]!.slice(declared.range.start.character, declared.range.end.character), "REDIRECT-gone-410");
+
+  // Selecting an item opens the preview of the built file at the row, or at the anchor of the module.
+  previews.length = 0;
+  await (commands["spec-spec.open"] as Any)(row.place);
+  await (commands["spec-spec.open"] as Any)(module.place);
+  assert.deepEqual(previews.map((preview) => [preview.fsPath, preview.fragment]), [[built, "REDIRECT-gone-410"], [built, "REDIRECT"]]);
+
+  // Nothing changes the built file, and each command says why.
+  const run = (name: string, ...rest: Any[]) => (commands[name] as Any)(...rest);
+  const refusal = /^Spec Spec: This spec is one file that spec-spec build wrote, and it is read only/;
+  for (const [name, node] of [["spec-spec.renameKey", module], ["spec-spec.renameId", row], ["spec-spec.newModule", module], ["spec-spec.newFolder", hop], ["spec-spec.addRow", row]] as const) {
+    messages.length = 0;
+    asked.length = 0;
+    inserted.length = 0;
+    await run(name, node);
+    assert.match(messages.at(-1)!, refusal, name);
+    assert.deepEqual([asked.length, inserted.length], [0, 0], name);
+  }
+  messages.length = 0;
+  const data = new Map<string, Any>();
+  drag.handleDrag([row], data);
+  await drag.handleDrop(findNode("REDIRECT-missing-404", hop.children), data);
+  assert.match(messages.at(-1)!, refusal);
+  const document = documentOf(built, text, false);
+  assert.throws(() => providers.rename.prepareRename(document, declared.range.start), /read only/);
+  assert.throws(() => providers.rename.prepareRename(code, at), /read only/);
+  assert.equal(providers.rename.provideRenameEdits(code, at, "REDIRECT-gone"), undefined);
+  assert.equal(providers.completion.provideCompletionItems(documentOf(built, `${text}\n[`, true), new Position(text.split("\n").length, 1)), undefined);
+  assert.deepEqual(providers.formatting.provideDocumentFormattingEdits(document), []);
+  assert.equal(await providers.drop.provideDocumentDropEdits(document, new Position(4, 0), data), undefined);
+  assert.equal((await providers.drop.provideDocumentDropEdits(documentOf(cites, "", false, "typescript"), new Position(0, 0), data)).values[0], "// REDIRECT-gone-410");
+  assert.equal(readFileSync(built, "utf8"), text);
+
+  // When the built file goes, so does its spec, and the tree shows the modules of the one that is left.
+  rmSync(handed, { recursive: true });
+  for (const listener of listeners.deleted!) listener(uri(built));
+  for (const listener of listeners.deletedCode!) listener(uri(handed));
+  await wait(400);
+  assert.equal(tree.getChildren().some((node: Any) => node.kind === "spec"), false);
 });
 
 test("the extension stops cleanly", () => {

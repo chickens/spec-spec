@@ -59,9 +59,18 @@ export function rootOf(file: string): string | null {
 /** The files of a spec: the index and the modules. */
 const filesOf = (spec: Spec): Module[] => [spec.index, ...spec.modules];
 
-/** The file of the spec at a path, or null when the path is not a file of the spec. */
+/** The file of the spec at a path, or null when the path is not a file of the spec. In a built spec, where one file holds everything, it is the index. */
 export function moduleAt(spec: Spec, file: string): Module | null {
   return filesOf(spec).find((module) => module.file === file) ?? null;
+}
+
+/** What the author is told when they ask for a change to a spec that was read from a built file. */
+export const BUILT = "This spec is one file that spec-spec build wrote, and it is read only. Change the modules it was built from, and build it again.";
+
+/** The part of a file of the spec that a line is in: the file itself, or in a built spec the index or the module that starts last at or above the line. */
+function partAt(spec: Spec, file: string, line: number): Module | null {
+  const parts = filesOf(spec).filter((module) => module.file === file);
+  return parts.reduce<Module | null>((last, part) => (part.line - 1 <= line && (!last || part.line >= last.line) ? part : last), null) ?? parts[0] ?? null;
 }
 
 /** The part of a line to mark for a problem: the ID that the message names, if the line has it, or else the line without the space around it. */
@@ -151,8 +160,11 @@ export function declaration(spec: Spec, id: string): Place | null {
 
 /** The ID of the row at a place in a file of the spec, or of the last row above it. The preview of the file is opened at the anchor of that row. Empty when the place is above every row. */
 export function anchorAt(spec: Spec, place: Place): string {
-  const rows = moduleAt(spec, place.file)?.rows.filter((row) => row.line - 1 <= place.line) ?? [];
-  return rows.reduce<Row | null>((last, row) => (!last || row.line >= last.line ? row : last), null)?.id ?? "";
+  const part = partAt(spec, place.file, place.line);
+  const rows = part?.rows.filter((row) => row.line - 1 <= place.line) ?? [];
+  const row = rows.reduce<Row | null>((last, other) => (!last || other.line >= last.line ? other : last), null);
+  // In a built spec, a place above the rows of its module is shown at the anchor that the module has there.
+  return row?.id ?? (spec.built && part ? (/<a id="([^"]*)">/.exec(part.lines[part.line - 1] ?? "")?.[1] ?? "") : "");
 }
 
 /** Every place in the text of the spec that references an ID. The lists under References and the link definitions are left out: the formatter writes them. */
@@ -290,7 +302,7 @@ const plain = (snippet: string): string => snippet.replace(/\$\{\d+:([^}]*)\}/g,
 
 /** The module that rows can be added to at a file: a module of the spec, and not the index, which declares no IDs. */
 function moduleForRows(spec: Spec, file: string): Module | null {
-  const module = moduleAt(spec, file);
+  const module = spec.built ? null : moduleAt(spec, file);
   return module && !module.isIndex ? module : null;
 }
 
@@ -341,7 +353,7 @@ export function addition(spec: Spec, file: string, lines: readonly string[], lin
  * The components that can be written at a position: after a `|` at the start of a line, a table or its next row; after the `#` of a heading, a Scope, a References section, and in the index the Contents and the Specification info.
  */
 export function scaffoldsAt(spec: Spec, file: string, lines: readonly string[], line: number, character: number): Scaffold[] {
-  const module = moduleAt(spec, file);
+  const module = spec.built ? null : moduleAt(spec, file);
   const text = lines[line] ?? "";
   const before = text.slice(0, character);
   if (!module || text.slice(character).trim() !== "") return [];
@@ -442,10 +454,10 @@ export function changesBetween(before: string, after: string): Change[] {
   return changes;
 }
 
-/** The changes that format one file of the spec. There are none when the file is as the formatter would leave it, or is not a file of the spec. */
+/** The changes that format one file of the spec. There are none when the file is as the formatter would leave it, is not a file of the spec, or is a built spec. */
 export function formatChanges(spec: Spec, file: string): Change[] {
   const module = moduleAt(spec, file);
-  if (!module || module.outside) return [];
+  if (!module || module.outside || spec.built) return [];
   return changesBetween(module.lines.join("\n"), formatModule(spec, module));
 }
 
@@ -484,6 +496,7 @@ export function summary(loaded: Loaded): string {
   if (!loaded.spec) return "cannot be read";
   const rows = loaded.spec.modules.flatMap((module) => module.rows);
   const parts = [count(rows.length, "row"), `${rows.filter((row) => row.kind === "question").length} open`];
+  if (loaded.spec.built) parts.push("read only");
   if (loaded.problems.length > 0) parts.push(count(loaded.problems.length, "problem"));
   return parts.join(", ");
 }
@@ -540,6 +553,8 @@ export interface Node {
   tested: boolean | null;
   /** For a citation: whether it is in a file that holds tests. */
   test?: boolean;
+  /** True for an item of a spec that was read from a built file: the item is not changed from the tree. */
+  fixed?: boolean;
   children: Node[];
 }
 
@@ -597,7 +612,7 @@ export function outline(loaded: Loaded, citations: readonly Citation[], base: st
     const references = referencesTo(spec, row.id)
       .filter(once)
       .map((place): Node => {
-        const from = filesOf(spec).find((file) => file.file === place.file)!;
+        const from = partAt(spec, place.file, place.line)!;
         const label = `${path(root, place.file)}:${place.line + 1}`;
         return { id: `${id}@${label}`, kind: "reference", row: row.id, label, description: short(from.lines[place.line] ?? ""), tooltip: `Referenced in ${nameOf(from)}`, place, cited: null, tested: null, children: [] };
       });
@@ -634,12 +649,19 @@ export function outline(loaded: Loaded, citations: readonly Citation[], base: st
     }
     const description = [module.key, ...lacking(children)].filter(Boolean).join(" · ");
     const tooltip = [`${nameOf(module)} (${module.path})`, module.description, count(module.rows.length, "row")].filter(Boolean).join("\n\n");
-    return { id, kind: "module", label: nameOf(module), description, tooltip, place: { file: module.file, line: 0, start: 0, end: 0 }, cited: allCited(children), tested: allTested(children), children };
+    return { id, kind: "module", label: nameOf(module), description, tooltip, place: { file: module.file, line: module.line - 1, start: 0, end: 0 }, cited: allCited(children), tested: allTested(children), children };
   };
 
   const children = spec.modules.map(moduleNode);
-  const description = [folder, ...lacking(children)].filter(Boolean).join(" · ");
-  return { id: root, kind: "spec", label: spec.index.title || folder, description, tooltip: `${spec.index.title || folder}: ${summary(loaded)}`, place: index, cited: allCited(children), tested: allTested(children), children };
+  const description = [folder, spec.built ? "read only" : "", ...lacking(children)].filter(Boolean).join(" · ");
+  const top: Node = { id: root, kind: "spec", label: spec.index.title || folder, description, tooltip: `${spec.index.title || folder}: ${summary(loaded)}`, place: index, cited: allCited(children), tested: allTested(children), children };
+  // Every item of a built spec says that it is not changed from the tree.
+  const fix = (node: Node): void => {
+    node.fixed = true;
+    node.children.forEach(fix);
+  };
+  if (spec.built) fix(top);
+  return top;
 }
 
 /** What is carried when an item of the tree is dragged into a file. */
@@ -675,6 +697,7 @@ const COMMENTS: Record<string, string[]> = {
  */
 export function dropText(spec: Spec | null, items: readonly Dragged[], target: { file: string; languageId: string; line: string }): string | null {
   const ids = [...new Set(items.flatMap((item) => (item.row === null ? [] : [item.row])))];
+  if (spec?.built) return null;
   if (spec) {
     const references = ids.filter((id) => rowOf(spec, id)).map((id) => `[${id}]`);
     const links = items.flatMap((item) => {
@@ -706,6 +729,7 @@ export const rowsUnder = (node: Node): string[] => (isRow(node.kind) ? [node.row
  * The result is null when nothing moves, and a sentence for the author when the rows cannot go there.
  */
 export function moveRows(spec: Spec, ids: readonly string[], target: { row: string } | { rows: readonly string[] }): FileChanges | string | null {
+  if (spec.built) return BUILT;
   const found = [...new Set(ids)].flatMap((id) => rowOf(spec, id) ?? []);
   const first = found[0];
   if (!first) return null;
@@ -768,7 +792,7 @@ export const withKey = (spec: Spec, current: string, key: string): Map<string, s
  */
 export function renameChanges(root: string, unsaved: ReadonlyMap<string, string>, citations: readonly Citation[], renamed: ReadonlyMap<string, string>): FileChanges[] {
   const { spec } = load(root, unsaved);
-  if (!spec) return [];
+  if (!spec || spec.built) return [];
   const files = filesOf(spec).filter((module) => !module.outside);
   const before = new Map(files.map((module) => [module.file, module.lines.join("\n")]));
   const after = new Map([...before].map(([file, text]) => [file, text.replace(ID_IN_TEXT, (id) => renamed.get(id) ?? id)]));
@@ -802,6 +826,7 @@ export const fileName = (title: string): string =>
  * The result is a sentence for the author when the module cannot be made.
  */
 export function newModule(spec: Spec, title: string, dir: string, beside: string | null): { file: string; text: string; select: Span; index: FileChanges } | string {
+  if (spec.built) return BUILT;
   const name = fileName(title);
   if (name === "") return "A module needs a title with a letter or a digit in it.";
   const file = join(dir, `${name}.md`);

@@ -163,6 +163,8 @@ You write a row with its ID, and references in square brackets. `spec-spec forma
 
 Each error message includes the ID of the requirement in the standard that the spec breaks, such as `FORM-link-definitions`.
 
+The file that `spec-spec build` writes can be handed to a team that builds from the spec in another repository. Saved as `spec/SPEC.md` there, it is read by `show`, by `coverage` and by the VS Code extension as the modules are, and none of them writes to it.
+
 **5. In VS Code, install the extension.** It shows the same errors as you type, completes IDs after `[`, shows a row when you point at its ID, and formats the spec. Its tree in the activity bar lists every row with the places in the spec and the code that name it. See [Spec Spec for VS Code](packages/vscode/README.md), which also has a task that shows the output of `spec-spec check` in the Problems panel without the extension.
 
 ## In this repository

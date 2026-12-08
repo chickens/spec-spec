@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { buildSpec, loadSpec } from "../../spec-spec/src/index.ts";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -443,4 +444,83 @@ test("a new module is a file named after its title, listed in the contents of th
   assert.equal(make("Links", "", null), "links.md is in the spec already.");
   assert.match(make("?!", "", null) as string, /^A module needs a title/);
   assert.match(make("Notes", "..", null) as string, /^A module is a file in the spec folder/);
+});
+
+/** Hop as the one file that `spec-spec build` writes, in a folder named spec with the code of the example beside it. */
+function builtHop(): { root: string; file: string; code: string } {
+  const project = mkdtempSync(join(tmpdir(), "spec-spec-built-"));
+  const root = join(project, "spec");
+  buildSpec(loadSpec(HOP), root);
+  cpSync(join(HOP, "..", "src"), join(project, "src"), { recursive: true });
+  return { root, file: join(root, "SPEC.md"), code: join(project, "src", "redirect.ts") };
+}
+
+test("a built spec is read from its one file: rows, references, citations and the tree", () => {
+  const { root, file, code } = builtHop();
+  assert.equal(language.rootOf(code), root);
+  const loaded = language.load(root);
+  const spec = loaded.spec!;
+  assert.deepEqual(loaded.problems, []);
+  assert.equal(spec.built, true);
+  assert.match(language.summary(loaded), /^\d+ rows, \d+ open, read only$/);
+  const lines = readFileSync(file, "utf8").split("\n");
+
+  // A row is described as in the modules, and declared at its line of the built file.
+  assert.equal(language.describe(spec, "REDIRECT-gone-410")!.markdown, language.describe(hop, "REDIRECT-gone-410")!.markdown);
+  const declared = language.declaration(spec, "REDIRECT-gone-410")!;
+  assert.equal(declared.file, file);
+  assert.equal(lines[declared.line]!.slice(declared.start, declared.end), "REDIRECT-gone-410");
+  assert.equal(lines[declared.line]!.slice(0, declared.start).endsWith('<a id="REDIRECT-gone-410"></a>'), true);
+
+  // The references are the ones in the text, without the lists under References and the link definitions at the end of the file.
+  const references = language.referencesTo(spec, "HOP-link");
+  assert.equal(references.length, language.referencesTo(hop, "HOP-link").length);
+  for (const place of references) assert.equal(lines[place.line]!.slice(place.start - 1, place.end + 1), "[HOP-link]");
+
+  // The preview is opened at the row at or above a place, or at the anchor of the module above its first row.
+  assert.equal(language.anchorAt(spec, declared), "REDIRECT-gone-410");
+  const redirect = spec.modules.find((module) => module.key === "REDIRECT")!;
+  assert.equal(language.anchorAt(spec, { file, line: redirect.line - 1, start: 0, end: 0 }), "REDIRECT");
+  assert.equal(language.anchorAt(spec, { file, line: redirect.line + 3, start: 0, end: 0 }), "REDIRECT");
+
+  // The tree is the tree of the modules, with every item marked as one that is not changed.
+  const cite = (id: string, line: number): language.Citation => ({ id, file: code, line, start: 3, end: 3 + id.length, text: `// ${id}` });
+  const citations = [cite("REDIRECT-responses-apply", 4), cite("HOP-member", 12)];
+  const all = (node: language.Node): language.Node[] => [node, ...node.children.flatMap(all)];
+  const tree = language.outline(loaded, citations, join(root, ".."));
+  const source = language.outline(language.load(HOP), citations.map((citation) => ({ ...citation, file: join(HOP, "..", "src", "redirect.ts") })), join(HOP, ".."));
+  assert.match(tree.description, /^spec · read only · \d+ not cited in code$/);
+  const shape = (node: language.Node) => all(node).filter((item) => item.kind !== "reference" && item.kind !== "citation").map((item) => [item.kind, item.label, item.cited, item.tested, item.children.length]);
+  assert.deepEqual(shape(tree).slice(1), shape(source).slice(1));
+  assert.equal(all(tree).every((node) => node.fixed === true), true);
+  assert.equal(all(source).some((node) => node.fixed), false);
+  const module = tree.children.find((node) => node.label === "Redirect")!;
+  assert.deepEqual(module.place, { file, line: redirect.line - 1, start: 0, end: 0 });
+  assert.match(module.tooltip, /^Redirect \(redirect\.md\)/);
+  const row = all(tree).find((node) => node.label === "HOP-link")!;
+  const reference = row.children.find((node) => node.kind === "reference" && node.tooltip === "Referenced in Redirect")!;
+  assert.match(reference.label, /^SPEC\.md:\d+$/);
+  assert.equal(all(tree).some((node) => node.kind === "reference" && node.tooltip === "Referenced in Hop"), false);
+  assert.equal(all(tree).find((node) => node.label === "REDIRECT-responses-apply")!.children.at(-1)!.label, "src/redirect.ts:5");
+});
+
+test("a built spec is not changed: nothing is formatted, written, moved, renamed or added", () => {
+  const { root, file } = builtHop();
+  const spec = language.load(root).spec!;
+  const lines = readFileSync(file, "utf8").split("\n");
+  const row = language.declaration(spec, "LINKS-slug-unique")!;
+  assert.deepEqual(language.formatChanges(spec, file), []);
+  assert.deepEqual(language.formatAll(spec), []);
+  assert.equal(language.nextRow(spec, file, lines, row.line), null);
+  assert.equal(language.addition(spec, file, lines, row.line, "requirement"), null);
+  assert.deepEqual(language.scaffoldsAt(spec, file, [...lines.slice(0, row.line + 1), "|"], row.line + 1, 1), []);
+  assert.deepEqual(language.scaffoldsAt(spec, file, ["#"], 0, 1), []);
+  assert.equal(language.moveRows(spec, ["LINKS-slug-unique"], { row: "LINKS-slug-never-changes" }), language.BUILT);
+  assert.deepEqual(language.renameChanges(root, new Map(), [], new Map([["LINKS-slug-unique", "LINKS-slug-once"]])), []);
+  assert.equal(language.newModule(spec, "Refunds", root, null), language.BUILT);
+  // An item of the tree writes nothing into the built file, and still writes its ID into code.
+  const item: language.Dragged = { kind: "requirement", row: "LINKS-slug-unique", file: null, label: "LINKS-slug-unique" };
+  assert.equal(language.dropText(spec, [item], { file, languageId: "markdown", line: "" }), null);
+  assert.equal(language.dropText(null, [item], { file: join(root, "..", "src", "links.ts"), languageId: "typescript", line: "" }), "// LINKS-slug-unique");
+  assert.match(language.BUILT, /read only/);
 });

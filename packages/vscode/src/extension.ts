@@ -219,7 +219,8 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
         item.id = node.id;
         item.description = node.description;
         item.tooltip = node.tooltip;
-        item.contextValue = node.kind;
+        // An item of a built spec has another name for the menus, so that it is offered nothing that changes the spec.
+        item.contextValue = node.fixed && node.kind !== "citation" ? `${node.kind}.built` : node.kind;
         // A requirement that no code cites has an empty circle in the colour of a warning, and so does each item above it, up to the spec.
         // One that code cites but no test does has a half circle, and so does each item above it that has nothing uncited.
         // An item whose requirements are all cited, by a test where the spec has tests that cite rows, has a green tick.
@@ -339,6 +340,13 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
     return root && spec ? { root, spec, module: module && !module.isIndex ? module : null } : null;
   };
 
+  /** Tells the author why a spec cannot be changed, when it cannot. A spec that was read from a built file is read only. */
+  const refused = (spec: { built: boolean }): boolean => {
+    if (!spec.built) return false;
+    void vscode.window.showInformationMessage(`Spec Spec: ${language.BUILT}`);
+    return true;
+  };
+
   /** Gives rows new IDs in the spec and in the code and tests that cite them. */
   const rename = async (root: string, renamed: Map<string, string>, from: string, to: string): Promise<void> => {
     const files = language.renameChanges(root, unsaved(), citationsOf(root), renamed);
@@ -350,6 +358,7 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
   /** Changes the key of a module, and with it every ID of the module, wherever it is written. */
   const renameKey = async (node?: language.Node): Promise<void> => {
     const found = specOf(node);
+    if (found && refused(found.spec)) return;
     if (!found?.module || found.module.key === "") {
       void vscode.window.showInformationMessage("Spec Spec: pick a module with rows to rename its key. A module has a key once it has a row.");
       return;
@@ -368,7 +377,7 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
   const renameId = async (node?: language.Node): Promise<void> => {
     const found = specOf(node);
     const id = node?.row;
-    if (!found || !id || !language.rowOf(found.spec, id)) return;
+    if (!found || !id || !language.rowOf(found.spec, id) || refused(found.spec)) return;
     const { root, spec } = found;
     const name = await vscode.window.showInputBox({
       title: `Rename ${id}`,
@@ -387,6 +396,7 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
       void vscode.window.showInformationMessage("Spec Spec: there is no spec here to add a module to. Open a file of the spec first.");
       return;
     }
+    if (refused(found.spec)) return;
     const { root, spec, module } = found;
     let dir = module ? dirname(module.file) : root;
     if (folder) {
@@ -430,6 +440,7 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
       void vscode.window.showErrorMessage(`Spec Spec: ${problems[0]?.message ?? "the spec cannot be read"}`);
       return;
     }
+    if (refused(spec)) return;
     const changes = language.formatAll(spec);
     if (changes.length === 0) {
       void vscode.window.showInformationMessage("Spec Spec: the spec is already formatted.");
@@ -512,6 +523,7 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
   const add = async (kind: "requirement" | "term" | "question"): Promise<void> => {
     const editor = vscode.window.activeTextEditor;
     const spec = editor && isSpecFile(editor.document) ? specFor(editor.document) : null;
+    if (spec && refused(spec)) return;
     const place = editor && spec ? language.addition(spec, editor.document.uri.fsPath, linesOf(editor.document), editor.selection.active.line, kind) : null;
     if (!editor || !place) {
       void vscode.window.showInformationMessage("Spec Spec: open a module of a spec to add a row to it. The index, SPEC.md, has no rows.");
@@ -525,6 +537,7 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
    * or of the last table in a section or a module.
    */
   const addRow = async (node?: language.Node): Promise<void> => {
+    if (node?.fixed && refused({ built: true })) return;
     const last = node ? language.lastRow(node) : null;
     if (!last?.place) {
       void vscode.window.showInformationMessage("Spec Spec: there is no table here to add a row to. Open the module and type | on an empty line to start one.");
@@ -675,13 +688,14 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
         const at = idAt(document, position);
         const spec = at && specFor(document);
         if (!at || !spec || !language.rowOf(spec, at.id)) throw new Error("Spec Spec renames the ID of a row of the spec.");
+        if (spec.built) throw new Error(language.BUILT);
         return at.range;
       },
       provideRenameEdits(document, position, name) {
         const at = idAt(document, position);
         const root = rootOf(document.uri.fsPath);
         const spec = at && specFor(document);
-        if (!at || !root || !spec || !language.rowOf(spec, at.id)) return undefined;
+        if (!at || !root || !spec || spec.built || !language.rowOf(spec, at.id)) return undefined;
         const problem = language.idProblem(spec, name, at.id);
         if (problem) throw new Error(problem);
         const edit = new vscode.WorkspaceEdit();
@@ -696,7 +710,7 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
         provideCompletionItems(document, position) {
           const spec = specFor(document);
           const file = document.uri.fsPath;
-          if (!spec || !language.moduleAt(spec, file)) return undefined;
+          if (!spec || spec.built || !language.moduleAt(spec, file)) return undefined;
           const lines = linesOf(document);
           const update = { command: TIDY, title: "Update the References list and the link definitions" };
 

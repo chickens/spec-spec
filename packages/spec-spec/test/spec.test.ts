@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
@@ -623,11 +623,100 @@ test("a spec builds into one file in which every reference and every link to a m
   }
 });
 
-test("a file that build wrote is not taken for the root of a spec", () => {
+/** What a spec says, without the places where it says it: a built spec has the same rows at other lines of another file. */
+const said = (spec: ReturnType<typeof loadSpec>) =>
+  spec.modules.map((module) => ({
+    key: module.key,
+    path: module.path,
+    title: module.title,
+    description: module.description,
+    scopes: module.scopes.map(({ of, covers, leaves }) => ({ of, covers, leaves })),
+    rows: module.rows.map(({ id, kind, headings, columns, references }) => ({ id, kind, headings, columns, references })),
+    uses: module.uses.map((use) => use.label),
+  }));
+
+test("a spec is read from the file that build wrote", () => {
+  for (const root of [write(FILES), join(REPOSITORY, "examples/hop/spec"), join(REPOSITORY, "spec")]) {
+    const source = loadSpec(root);
+    const out = mkdtempSync(join(tmpdir(), "spec-spec-"));
+    const [file] = buildSpec(source, out);
+    const spec = loadSpec(out);
+    assert.equal(spec.built, true);
+    assert.equal(source.built, false);
+    assert.deepEqual(spec.reports, []);
+    assert.equal(spec.version, source.version);
+    assert.deepEqual(spec.tests, source.tests);
+    assert.equal(spec.index.title, source.index.title);
+    assert.equal(spec.index.description, source.index.description);
+    assert.deepEqual(said(spec), said(source));
+    assert.equal(findRoot(out), out);
+    // Every module is in the one file, and each row is at its line of that file.
+    const lines = readFileSync(file!, "utf8").split("\n");
+    for (const module of spec.modules) {
+      assert.equal(module.file, file);
+      assert.equal(module.isIndex, false);
+      assert.match(lines[module.line - 1]!, /<a id="[^"]+"><\/a>/);
+      assert.equal(lines[module.line + 1], `Module \`${module.path}\``);
+      for (const row of module.rows) assert.ok(lines[row.line - 1]!.includes(`<a id="${row.id}"></a>${row.id}`), row.id);
+      for (const use of module.uses) assert.ok(lines[use.line - 1]!.includes(use.label.replace(/^bare:/, "")), use.label);
+    }
+    for (const module of source.modules) {
+      const built = show(spec, module.key || module.path).replace(/\]\([^)]*\)/g, "]()");
+      assert.equal(built, show(source, module.key || module.path).replace(/\]\([^)]*\)/g, "]()"));
+    }
+  }
+});
+
+test("a built spec is read when a module has no title, text above its title, a rule or a fence", () => {
+  const root = write({
+    "SPEC.md": INDEX.replace("- [Shipping](orders/ship.md)", "- [Shipping](orders/ship.md)\n- [Notes](notes.md)\n- [Late](late.md)"),
+    "shop.md": SHOP,
+    "pay.md": `${PAY}\n## Rules\n\n---\n\n\`\`\`text\n---\n\n# <a id="FAKE"></a>Fake\n\nModule \`fake.md\`\n\`\`\`\n`,
+    "orders/ship.md": SHIP,
+    "notes.md": "Notes that have no heading.\n\n| ID | Requirement |\n| --- | --- |\n| NOTES-kept | Notes are kept |\n",
+    "late.md": "Text above the title.\n\n## Late\n\n| ID | Requirement |\n| --- | --- |\n| LATE-row | The title comes late |\n",
+  });
+  formatSpec(root);
+  const source = loadSpec(root);
+  assert.deepEqual(source.reports, []);
+  const out = mkdtempSync(join(tmpdir(), "spec-spec-"));
+  buildSpec(source, out);
+  const spec = loadSpec(out);
+  assert.deepEqual(spec.modules.map((module) => module.path), ["shop.md", "pay.md", "orders/ship.md", "notes.md", "late.md"]);
+  assert.deepEqual(said(spec), said(source));
+});
+
+test("a built spec is found after the modules, and is not checked, formatted or built again", () => {
   const out = mkdtempSync(join(tmpdir(), "spec-spec-"));
   buildSpec(loadSpec(write(FILES)), out);
-  assert.throws(() => loadSpec(out), /written by spec-spec build/);
-  assert.throws(() => findRoot(out), SpecError);
+  assert.equal(findRoot(out), out);
+  mkdirSync(join(out, "src/deep"), { recursive: true });
+  assert.equal(findRoot(join(out, "src/deep")), out);
+  // The modules in a directory named spec are found before a built file beside it.
+  for (const [path, text] of Object.entries(FILES)) {
+    mkdirSync(dirname(join(out, "spec", path)), { recursive: true });
+    writeFileSync(join(out, "spec", path), text);
+  }
+  assert.equal(findRoot(out), join(out, "spec"));
+  assert.equal(loadSpec(out).built, true);
+  assert.throws(() => formatSpec(out), /not formatted/);
+  assert.throws(() => buildSpec(loadSpec(out), mkdtempSync(join(tmpdir(), "spec-spec-"))), /spec-spec build already/);
+  rmSync(join(out, "spec"), { recursive: true });
+  const checked = spawnSync(process.execPath, [CLI, "check"], { cwd: out, encoding: "utf8" });
+  assert.equal(checked.status, 2);
+  assert.match(checked.stderr, /SPEC\.md was written by spec-spec build, and is not checked/);
+  assert.match(spawnSync(process.execPath, [CLI, "show", "PAY"], { cwd: out, encoding: "utf8" }).stdout, /^PAY {2}Payments {2}\(pay\.md\)/);
+});
+
+test("coverage reads a built spec as it reads the modules", () => {
+  const hop = join(REPOSITORY, "examples/hop");
+  const out = mkdtempSync(join(tmpdir(), "spec-spec-"));
+  buildSpec(loadSpec(join(hop, "spec")), join(out, "spec"));
+  cpSync(join(hop, "src"), join(out, "src"), { recursive: true });
+  const run = (cwd: string) => spawnSync(process.execPath, [CLI, "coverage", "src"], { cwd, encoding: "utf8" });
+  const built = run(out);
+  assert.equal(built.status, 0);
+  assert.equal(built.stdout.replace(/\]\([^)]*\)/g, "]()"), run(hop).stdout.replace(/\]\([^)]*\)/g, "]()"));
 });
 
 test("a built spec holds a file from outside the spec folder under outside/", () => {

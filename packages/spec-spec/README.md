@@ -135,12 +135,14 @@ It exits 1 if a file cites a row that is not in the spec. Run it from inside the
 
 Writes the whole spec into one file, `<out>/SPEC.md`, and copies the files that the spec links to next to it. A file from outside the spec folder goes under `outside/`. References, and links to modules, become links within that file. It refuses to run if `check` reports errors.
 
+The built file can be used in place of the modules by someone who only reads the spec, such as a team that builds from it in another repository. A folder whose `SPEC.md` was written by `build` is found as a spec folder is, after a folder that holds the modules. `show` and `coverage` read it and print what they print for the modules. `check`, `format` and `build` refuse it, because it is changed in the modules it was built from: only a spec without errors is built, so the file is not checked again.
+
 ## As a library
 
 ```ts
 import { exportSpec, loadSpec } from "spec-spec";
 
-const spec = loadSpec("spec");
+const spec = loadSpec("spec"); // a folder of modules, or a folder with a built SPEC.md, for which spec.built is true
 for (const report of spec.reports) {
   console.log(`${report.file}:${report.line} ${report.message} [${report.rule}]`);
 }
