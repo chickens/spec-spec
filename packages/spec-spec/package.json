@@ -7,7 +7,7 @@
     "specification",
     "software-factory"
   ],
-  "license": "MIT",
+  "license": "UNLICENSED",
   "type": "module",
   "engines": {
     "node": ">=22.18"

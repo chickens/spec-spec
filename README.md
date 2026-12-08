@@ -202,4 +202,4 @@ npm test
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE).
+Copyright (c) 2026 James Clemoes. All rights reserved. No licence has been chosen yet. See [LICENSE](LICENSE).

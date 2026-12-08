@@ -5,7 +5,7 @@
   "version": "0.2.2",
   "publisher": "chickens",
   "private": true,
-  "license": "MIT",
+  "license": "UNLICENSED",
   "icon": "media/icon.png",
   "type": "module",
   "repository": {
