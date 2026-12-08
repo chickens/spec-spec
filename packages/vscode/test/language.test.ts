@@ -38,7 +38,7 @@ test("unsaved text is checked in place of the file on disk, and the problem mark
 });
 
 test("a spec that cannot be read is one problem in the index", () => {
-  const unsaved = text("SPEC.md").replace("spec-spec: 0.1", "spec-spec: 9.9");
+  const unsaved = text("SPEC.md").replace("spec-spec: 0.2", "spec-spec: 9.9");
   const { spec, problems } = language.load(HOP, new Map([[file("SPEC.md"), unsaved]]));
   assert.equal(spec, null);
   assert.equal(problems.length, 1);

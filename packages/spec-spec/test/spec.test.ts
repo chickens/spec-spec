@@ -257,10 +257,10 @@ const CASES: Case[] = [
   ["a link to a file that does not exist", "FORM-file-links", "orders/ship.md", (t) => t.replace("within a day", "within [a day](assets/day.txt)")],
   ["a link with an absolute path", "FORM-file-links", "orders/ship.md", (t) => t.replace("within a day", "within [a day](/etc/hosts)")],
   ["a setting that the standard does not have", "FORM-specification-info", "SPEC.md", withInfo("strict: true")],
-  ["a setting that is given twice", "FORM-specification-info", "SPEC.md", withInfo("spec-spec: 0.1", "spec-spec: 0.1")],
+  ["a setting that is given twice", "FORM-specification-info", "SPEC.md", withInfo("spec-spec: 0.2", "spec-spec: 0.2")],
   ["a setting without a value", "FORM-specification-info", "SPEC.md", withInfo("max-cell-length: ")],
   ["an item under Specification info that is not a name and a value", "FORM-specification-info", "SPEC.md", withInfo("Written in 2026")],
-  ["two sections named Specification info", "FORM-specification-info", "SPEC.md", (t) => withInfo("spec-spec: 0.1")(withInfo("max-cell-length: 400")(t))],
+  ["two sections named Specification info", "FORM-specification-info", "SPEC.md", (t) => withInfo("spec-spec: 0.2")(withInfo("max-cell-length: 400")(t))],
   ["allow with a directory that does not exist", "FORM-setting-allow", "SPEC.md", withInfo("allow: ../no-such-directory-here")],
   ["allow with a directory inside the spec folder", "FORM-setting-allow", "SPEC.md", withInfo("allow: orders")],
   ["allow with an absolute path", "FORM-setting-allow", "SPEC.md", withInfo("allow: /tmp")],
@@ -335,9 +335,9 @@ test("two modules can use rows of each other", () => {
 });
 
 test("a spec follows the version that its index names, or the newest that the tool supports", () => {
-  assert.equal(loadSpec(write(FILES)).version, "0.1");
-  assert.equal(loadSpec(write({ ...FILES, "SPEC.md": withInfo("spec-spec: 0.1")(INDEX) })).version, "0.1");
-  assert.equal(loadSpec(write({ ...FILES, "SPEC.md": withInfo("`spec-spec`: `0.1`")(INDEX) })).version, "0.1");
+  assert.equal(loadSpec(write(FILES)).version, "0.2");
+  assert.equal(loadSpec(write({ ...FILES, "SPEC.md": withInfo("spec-spec: 0.2")(INDEX) })).version, "0.2");
+  assert.equal(loadSpec(write({ ...FILES, "SPEC.md": withInfo("`spec-spec`: `0.2`")(INDEX) })).version, "0.2");
   assert.throws(() => loadSpec(write({ ...FILES, "SPEC.md": withInfo("spec-spec: 9.0")(INDEX) })), /names Spec Spec 9\.0/);
 });
 
@@ -569,7 +569,7 @@ test("a spec without the setting `tests` uses the patterns of the standard", () 
 });
 
 test("the patterns of the setting `tests` replace those of the standard", () => {
-  const info = "\n## Specification info\n\n- spec-spec: 0.1\n- tests: `checks/**`\n- tests: `src/*/verify_?.py`\n";
+  const info = "\n## Specification info\n\n- spec-spec: 0.2\n- tests: `checks/**`\n- tests: `src/*/verify_?.py`\n";
   const spec = loadSpec(write({ ...FILES, "SPEC.md": FILES["SPEC.md"]!.replace(/\n## Specification info\n[\s\S]*$/, "") + info }));
   assert.deepEqual(spec.reports, []);
   assert.deepEqual(spec.tests, ["checks/**", "src/*/verify_?.py"]);
@@ -707,5 +707,5 @@ test("the command exits 2 when it cannot act", () => {
   assert.equal(run("outline").status, 2);
   assert.equal(run("coverage").status, 2);
   assert.equal(run("check", "spec", "--since", "HEAD").status, 2);
-  assert.match(run("--version").stdout, /Spec Spec 0\.1/);
+  assert.match(run("--version").stdout, /Spec Spec 0\.2/);
 });

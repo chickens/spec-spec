@@ -2,7 +2,7 @@
 
 The command-line tool for the [Spec Spec](../../README.md), a format for software specifications that AI agents build from.
 
-The CLI supports version 0.1 of the standard. It is not on npm. Install it from a [release](../../README.md#release-files), either as a single executable or as an npm package.
+The CLI supports version 0.2 of the standard. It is not on npm. Install it from a [release](../../README.md#release-files), either as a single executable or as an npm package.
 
 ## Commands
 
@@ -38,7 +38,7 @@ The settings are a list under an optional heading named `Specification info` in 
 ```markdown
 ## Specification info
 
-- spec-spec: 0.1
+- spec-spec: 0.2
 - allow: ../shared/spec
 - max-cell-length: 400
 - tests: `*.test.ts`

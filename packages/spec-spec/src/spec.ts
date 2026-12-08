@@ -10,7 +10,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 /** The text of a file, with Windows line endings read as plain ones. */
 const readText = (file: string): string => readFileSync(file, "utf8").replace(/\r\n/g, "\n");
 
-export const SUPPORTED_VERSIONS = ["0.1"];
+export const SUPPORTED_VERSIONS = ["0.2"];
 
 export type Kind = "term" | "requirement" | "question";
 
@@ -367,7 +367,7 @@ function parseModule(file: string, root: string, limit: number, reports: Report[
       if (info) {
         const setting = SETTING.exec(info[1]!.trim());
         if (setting) module.settings.push({ name: setting[1]!, value: setting[2]!.trim(), line: number });
-        else report(number, "FORM-specification-info", `an item under ${INFO} gives the name of a setting, a colon and its value, such as \`spec-spec: 0.1\``);
+        else report(number, "FORM-specification-info", `an item under ${INFO} gives the name of a setting, a colon and its value, such as \`spec-spec: 0.2\``);
       }
       if (words && describing) module.description += (module.description ? " " : "") + words;
     }
@@ -471,7 +471,7 @@ function readSettings(index: Module, reports: Report[]): { version: string | nul
     else if (name === "tests") settings.tests.push(value);
     else if (name === "spec-spec") {
       if (/^\d+\.\d+$/.test(value)) settings.version = value;
-      else report("FORM-setting-version", "`spec-spec` is not a version such as 0.1");
+      else report("FORM-setting-version", "`spec-spec` is not a version such as 0.2");
     } else if (/^[1-9]\d*$/.test(value)) settings.maxCellLength = Number(value);
     else report("FORM-setting-cell-length", "`max-cell-length` is not a whole number of at least 1");
     seen.add(name);

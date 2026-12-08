@@ -1,6 +1,6 @@
 name: Release
 
-# Pushing a tag such as v0.1.0 builds everything and publishes a GitHub release.
+# Pushing a tag such as v0.2.0 builds everything and publishes a GitHub release.
 # Running it by hand builds everything and publishes nothing, to try it out.
 on:
   push:

@@ -8,4 +8,4 @@ Replace this paragraph with what the software is for, and who uses it.
 
 ## Specification info
 
-- spec-spec: 0.1
+- spec-spec: 0.2

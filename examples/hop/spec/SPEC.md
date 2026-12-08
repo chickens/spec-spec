@@ -15,5 +15,5 @@ Hop is a link shortener for one company's own use. Staff turn long URLs into sho
 
 ## Specification info
 
-- spec-spec: 0.1
+- spec-spec: 0.2
 - tests: `*.test.ts`

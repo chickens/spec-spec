@@ -58,7 +58,7 @@ The index can have a section named `Specification info`, which holds the setting
 ```markdown
 ## Specification info
 
-- spec-spec: 0.1
+- spec-spec: 0.2
 - allow: ../shared/spec
 - max-cell-length: 400
 - tests: `*.test.ts`
@@ -70,7 +70,7 @@ The setting `tests` says which files hold tests. A tool that lists the places in
 | ID | Requirement |
 | --- | --- |
 | <a id="FORM-specification-info"></a>FORM-specification-info | The index has at most one section named `Specification info`. Each item of a list in it gives the name of one of the settings `spec-spec`, `allow`, `max-cell-length` and `tests`, a colon and a value, and no setting other than `allow` and `tests` has two items |
-| <a id="FORM-setting-version"></a>FORM-setting-version | The value of `spec-spec` is the version of this standard that the spec follows, such as `0.1` |
+| <a id="FORM-setting-version"></a>FORM-setting-version | The value of `spec-spec` is the version of this standard that the spec follows, such as `0.2` |
 | <a id="FORM-setting-allow"></a>FORM-setting-allow | The value of `allow` is a relative path from the spec folder to a directory outside it that exists. A spec that allows several directories has an item for each |
 | <a id="FORM-setting-cell-length"></a>FORM-setting-cell-length | The value of `max-cell-length` is a whole number of at least 1 |
 | <a id="FORM-setting-tests"></a>FORM-setting-tests | The value of `tests` is a pattern for the files that hold tests. A spec with several patterns has an item for each |

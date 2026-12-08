@@ -2,7 +2,7 @@
 # Installs the spec-spec binary from the latest GitHub release.
 #
 #   sh install.sh                 the latest release, into ~/.local/bin
-#   sh install.sh v0.1.0          one release
+#   sh install.sh v0.2.0          one release
 #   SPEC_SPEC_BIN=/usr/local/bin sh install.sh
 #
 # It downloads with the GitHub CLI (gh) when that is installed, which also

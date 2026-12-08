@@ -103,7 +103,7 @@ A heading named `Contents` in `SPEC.md`, the file at the top of the spec folder.
 ```markdown
 ## Specification info
 
-- spec-spec: 0.1
+- spec-spec: 0.2
 ```
 
 A heading named `Specification info` in `SPEC.md`, with a list under it. `spec-spec` is the version of the standard that the spec follows. Three more settings are available: `allow` names a directory outside the spec folder that the spec can link to, `max-cell-length` replaces the limit of 300 characters in a cell, and `tests` is a pattern for the files that hold tests, for a spec whose tests do not have one of the usual names. The section is not required.
