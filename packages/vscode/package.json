@@ -2,7 +2,7 @@
   "name": "spec-spec-vscode",
   "displayName": "Spec Spec",
   "description": "Checks a Spec Spec spec as you type, shows the spec as a tree with the places that reference and cite each row, marks the rows that changed since a git revision, lists the files that cite nothing, completes IDs, and formats the spec.",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "publisher": "chickens",
   "private": true,
   "license": "UNLICENSED",
