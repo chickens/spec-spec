@@ -1,9 +1,10 @@
 // Runs the built extension against a stand-in for the editor's API. This checks how the extension uses the API, not the editor itself.
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { dirname, join, relative } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { test } from "node:test";
 import { buildSpec, loadSpec } from "../../spec-spec/src/index.ts";
@@ -77,6 +78,8 @@ const listeners: Record<string, ((value: Any) => void)[]> = {};
 const commands: Record<string, () => Promise<void>> = {};
 const shown = new Map<string, Any[]>();
 const messages: string[] = [];
+/** The directories of git that the extension watches, each with the files it watches there. */
+const watchedGit: string[] = [];
 const documents: Any[] = [];
 const on = (name: string) => (listener: (value: Any) => void) => {
   (listeners[name] ??= []).push(listener);
@@ -109,6 +112,9 @@ let tree: Any;
 let drag: Any;
 /** The view that holds the tree, as the editor gives it to the extension. */
 const view: Any = { dispose() {} };
+/** The second view and its list: the files that cite nothing. */
+const filesView: Any = { dispose() {} };
+let fileList: Any;
 let drawn = 0;
 const typed: string[] = [];
 
@@ -124,6 +130,14 @@ const vscode = {
   Position,
   Range,
   Uri: { file: uri },
+  RelativePattern: class {
+    base: Any;
+    pattern: string;
+    constructor(base: Any, pattern: string) {
+      this.base = base;
+      this.pattern = pattern;
+    }
+  },
   DiagnosticSeverity: { Error: 0 },
   StatusBarAlignment: { Right: 2 },
   SymbolKind: { Key: 19 },
@@ -206,9 +220,13 @@ const vscode = {
     activeTextEditor: undefined as Any,
     visibleTextEditors: editors,
     showInformationMessage: say,
+    showWarningMessage: say,
     showErrorMessage: say,
     createStatusBarItem: () => status,
-    createTreeView: (_id: string, options: Any) => ((tree = options.treeDataProvider), (drag = options.dragAndDropController), view),
+    createTreeView: (id: string, options: Any) => {
+      if (id === "spec-spec.files") return (fileList = options.treeDataProvider), filesView;
+      return (tree = options.treeDataProvider), (drag = options.dragAndDropController), view;
+    },
     createTextEditorDecorationType: (style: Any) => ({ style, dispose() {} }),
     onDidChangeVisibleTextEditors: on("editors"),
     onDidChangeActiveTextEditor: on("active"),
@@ -232,12 +250,14 @@ const vscode = {
   workspace: {
     textDocuments: documents,
     findFiles: async (pattern: string) => (pattern === "**/SPEC.md" ? [uri(join(spec, "SPEC.md"))] : filesUnder(root).map(uri)),
-    createFileSystemWatcher: (pattern: string) => {
-      const of = pattern === "**/*.md" ? "" : "Code";
+    createFileSystemWatcher: (pattern: Any) => {
+      // The watcher of a repository is given the directory of git and the files in it to watch.
+      if (typeof pattern !== "string") watchedGit.push(`${pattern.base.fsPath}: ${pattern.pattern}`);
+      const of = pattern === "**/*.md" ? "" : typeof pattern !== "string" || pattern.includes(".git") ? "Git" : "Code";
       return { onDidCreate: on(`created${of}`), onDidChange: on(`written${of}`), onDidDelete: on(`deleted${of}`), dispose() {} };
     },
     asRelativePath: (path: string) => relative(root, path),
-    getWorkspaceFolder: () => ({ uri: uri(root) }),
+    getWorkspaceFolder: (of: Any) => (of.fsPath === root || of.fsPath.startsWith(root + sep) ? { uri: uri(root) } : undefined),
     onDidChangeConfiguration: on("configuration"),
     onDidOpenTextDocument: on("opened"),
     onDidChangeTextDocument: on("changed"),
@@ -903,6 +923,150 @@ test("a new module is written, listed in the index and opened, at the top of the
   assert.deepEqual(loadSpec(spec).reports, []);
   await restore(code);
   assert.equal(findNode("Billing"), undefined);
+});
+
+test("the tree shows a row that the code marks as not met, and the second view lists the files that cite nothing", async () => {
+  const icon = (node: Any) => tree.getTreeItem(node).iconPath.values.map((value: Any) => value.values?.[0] ?? value);
+  const marks = join(root, "src", "marks.ts");
+  const plain = join(root, "src", "plain.ts");
+  const blob = join(root, "src", "blob.bin");
+  writeFileSync(marks, "// LINKS-never-deleted (not met): the job that removes old links is still to be decided\n// LINKS-slug-field (needs no test): a reviewer reads the schema\n// LINKS-owner-field (not met)\n");
+  writeFileSync(plain, "export const one = 1;\n");
+  writeFileSync(blob, "LINKS-slug-unique\0\u0001");
+  for (const file of [marks, plain, blob]) for (const listener of listeners.createdCode!) listener(uri(file));
+  await wait(300);
+
+  const unmet = findNode("LINKS-never-deleted");
+  assert.deepEqual([unmet.cited, unmet.met], [null, false]);
+  assert.deepEqual(icon(unmet), ["circle-slash", "list.warningForeground"]);
+  assert.match(tree.getTreeItem(unmet).description, /^not met · A link is never deleted/);
+  assert.deepEqual(icon(unmet.children.at(-1)), ["circle-slash"]);
+  assert.equal(tree.getTreeItem(unmet.children.at(-1)).tooltip, "Marked as not met in src/marks.ts:1: the job that removes old links is still to be decided");
+  // The module still has rows that nothing cites, so it keeps the empty circle, and it counts the row that is not met.
+  const links = findNode("Links");
+  assert.match(tree.getTreeItem(links).description, /^LINKS · \d+ not cited in code · 1 not met$/);
+  assert.deepEqual(icon(links), ["circle-outline", "list.warningForeground"]);
+  // A citation that says the row needs no test stands for the test: the row has a tick, in a spec whose other rows a test cites.
+  const waived = findNode("LINKS-slug-field");
+  assert.deepEqual([waived.cited, waived.tested], [true, true]);
+  assert.deepEqual(icon(waived), ["pass", "testing.iconPassed"]);
+  // A mark with no reason is shown with a warning, and the row is not cited.
+  const wrong = findNode("LINKS-owner-field");
+  assert.equal(wrong.cited, false);
+  assert.deepEqual(icon(wrong.children.at(-1)), ["warning"]);
+
+  // The second view: the files of text beside the spec in which no line names a row.
+  const listed = fileList.getChildren();
+  const labels = listed.map((item: Any) => item.label);
+  assert.equal(labels.includes("src/plain.ts"), true);
+  for (const label of ["src/marks.ts", "src/links.test.ts", "src/blob.bin", "NOTES.md", "spec/links.md", "node_modules/other/index.js"]) assert.equal(labels.includes(label), false, label);
+  assert.deepEqual(labels, [...labels].sort((a: string, b: string) => a.localeCompare(b)));
+  const entry = fileList.getTreeItem(listed.find((item: Any) => item.label === "src/plain.ts"));
+  assert.equal(entry.command.command, "vscode.open");
+  assert.equal(entry.command.arguments[0].fsPath, plain);
+  assert.equal(entry.resourceUri.fsPath, plain);
+  assert.match(filesView.description, new RegExp(`^${listed.length} of \\d+$`));
+
+  // A file that comes to cite a row leaves the list.
+  writeFileSync(plain, "// LINKS-slug-length\nexport const one = 1;\n");
+  for (const listener of listeners.writtenCode!) listener(uri(plain));
+  await wait(300);
+  assert.equal(fileList.getChildren().some((item: Any) => item.label === "src/plain.ts"), false);
+
+  // A file that the setting leaves out of the search is not read when it is written.
+  const output = join(root, "build", "plain.js");
+  mkdirSync(join(root, "build"), { recursive: true });
+  writeFileSync(output, "export const one = 1;\n");
+  settings["citations.exclude"] = "**/{build,out}/**";
+  for (const listener of listeners.createdCode!) listener(uri(output));
+  await wait(300);
+  assert.equal(fileList.getChildren().some((item: Any) => item.label === "build/plain.js"), false);
+  delete settings["citations.exclude"];
+  rmSync(join(root, "build"), { recursive: true });
+
+  for (const file of [marks, plain, blob]) {
+    rmSync(file);
+    for (const listener of listeners.deletedCode!) listener(uri(file));
+  }
+  await wait(300);
+  assert.equal(findNode("LINKS-never-deleted").cited, false);
+});
+
+test("a row whose words changed since the revision in git is marked in the tree, and pointing at its ID shows what it was", async () => {
+  const git = (...args: string[]) => {
+    const result = spawnSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+  };
+  git("init", "--quiet");
+  git("add", "--all");
+  git("commit", "--quiet", "--message", "First");
+  // git wrote its files: the specs are compared with the revision of the setting, which is HEAD.
+  for (const listener of listeners.createdGit!) listener(uri(join(root, ".git", "HEAD")));
+  await wait(600);
+  assert.equal(findNode("LINKS-never-deleted").changed, undefined);
+
+  await edit("links.md", read("links.md").replace("| A link is never deleted |", "| A link is never deleted by a member |"));
+  const row = findNode("LINKS-never-deleted");
+  assert.equal(row.changed, true);
+  assert.match(tree.getTreeItem(row).description, /^changed · not cited · A link is never deleted by a member/);
+  assert.match(tree.getTreeItem(row).tooltip, /Changed since HEAD\. It was: A link is never deleted$/);
+  assert.match(tree.getTreeItem(findNode("Links")).description, /^LINKS · 1 changed · \d+ not cited in code$/);
+  const code = documentOf(join(root, "src", "delete.ts"), "// LINKS-never-deleted", false, "typescript");
+  assert.match(providers.hover.provideHover(code, new Position(0, 8)).values[0].values[0], /A link is never deleted by a member\n\n[^]*Changed since `HEAD`\. It was: A link is never deleted$/);
+
+  // With the setting empty, a spec is compared with nothing.
+  settings.compareWith = "";
+  for (const listener of listeners.configuration!) listener({ affectsConfiguration: (name: string) => name === "spec-spec.compareWith" });
+  await wait(600);
+  assert.equal(findNode("LINKS-never-deleted").changed, undefined);
+  assert.doesNotMatch(providers.hover.provideHover(code, new Position(0, 8)).values[0].values[0], /Changed since/);
+
+  // A revision that the setting names and git does not have is said once, and the spec is compared with nothing.
+  const changed = { affectsConfiguration: (name: string) => name === "spec-spec.compareWith" };
+  settings.compareWith = "no-such-branch";
+  messages.length = 0;
+  for (const listener of listeners.configuration!) listener(changed);
+  await wait(600);
+  for (const listener of listeners.configuration!) listener(changed);
+  await wait(600);
+  assert.deepEqual(messages, ["Spec Spec: the spec is not compared with no-such-branch, the revision that the setting spec-spec.compareWith names: git has no revision no-such-branch"]);
+  assert.equal(findNode("LINKS-never-deleted").changed, undefined);
+
+  // A folder that is in no repository is compared with nothing, and nothing is said of it while the setting is as it comes.
+  delete settings.compareWith;
+  messages.length = 0;
+  rmSync(join(root, ".git"), { recursive: true });
+  await edit("links.md", read("links.md"));
+  for (const listener of listeners.configuration!) listener(changed);
+  await wait(600);
+  assert.equal(findNode("LINKS-never-deleted").changed, undefined);
+  assert.deepEqual(messages, []);
+  assert.deepEqual(watchedGit, []);
+
+  // A repository that git keeps outside the workspace folder is watched where it is.
+  const apart = mkdtempSync(join(tmpdir(), "spec-spec-git-"));
+  git("init", "--quiet", `--separate-git-dir=${apart}`);
+  git("add", "--all");
+  git("commit", "--quiet", "--message", "First");
+  for (const listener of listeners.configuration!) listener(changed);
+  await wait(600);
+  assert.deepEqual(watchedGit, [`${realpathSync(apart)}: {HEAD,logs/HEAD}`]);
+  const original = read("links.md");
+  const later = original.replace("| A link is never deleted |", "| A link is never deleted by anyone |");
+  await edit("links.md", later);
+  assert.equal(findNode("LINKS-never-deleted").changed, true);
+  // Once the change is committed, git writes its files, and the row is the same as at HEAD again.
+  writeFileSync(join(spec, "links.md"), later);
+  git("commit", "--quiet", "--all", "--message", "Second");
+  for (const listener of listeners.writtenGit!) listener(uri(join(apart, "logs", "HEAD")));
+  await wait(600);
+  assert.equal(findNode("LINKS-never-deleted").changed, undefined);
+  writeFileSync(join(spec, "links.md"), original);
+  await edit("links.md", original);
+  rmSync(join(root, ".git"));
+  rmSync(apart, { recursive: true });
+  for (const listener of listeners.configuration!) listener(changed);
+  await wait(600);
 });
 
 test("a spec that was built into one file is shown in the tree and read from code, and is not changed", async () => {

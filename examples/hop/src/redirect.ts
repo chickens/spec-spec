@@ -20,6 +20,7 @@ export function segmentOf(path: string): string | null {
 }
 
 /** The answer to a redirect request. `find` gives the link with a slug, or null when there is none. */
+// REDIRECT-database-down-503 (not met): this example has no database, so `find` cannot fail
 export function answer(method: string, segment: string, find: (slug: string) => Link | null, now: Date): Answer {
   // REDIRECT-other-method-405
   if (method !== "GET" && method !== "HEAD") return { status: 405, headers: { Allow: "GET, HEAD" }, page: null };

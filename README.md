@@ -7,9 +7,10 @@
 - **Plain Markdown in git.** There is no new language and no platform. A spec renders in any Markdown reader, and you review a change to it in a pull request.
 - **Any document structure.** You choose the headings, the text and the diagrams. Where something has to be exact, you use one of seven components, and the CLI finds them wherever they are.
 - **Every requirement has a named ID.** Each requirement is one table row with an ID such as `PAY-charged-once`. The ID changes only in a rename that also changes every reference and citation. Code and tests cite it, and `spec-spec coverage` lists each requirement with the places that cite it, and marks the ones that nothing cites and the ones that no test cites. It writes the same result as JUnit XML, LCOV or Cobertura XML, so that a tool for test results or code coverage shows each requirement as a test or a line.
+- **A requirement that is not met says so.** Where the code does not meet a row, a comment gives the ID, `(not met)` and the reason, and `coverage` lists the row apart from the rows that were forgotten. `spec-spec diff` lists the rows whose words changed since a git revision while the ID stayed, with the code and tests that cite them.
 - **Modular.** A spec is a folder of modules, one Markdown file per area of the product. A module names each row it uses from another module, like an import. `spec-spec show` prints what applies to one module, so an agent can be given that and nothing else.
-- **Checked in CI.** The CLI is a single executable with no dependencies. It exits with an error on a reference to a row that does not exist, an ID declared twice, or a link to a file that is missing.
-- **Editor support.** A VS Code extension checks the spec as you type, completes IDs, and shows the row behind an ID, in the spec and in the code and tests that cite it. It shows the spec as a tree, with the places that reference and cite each row, and marks each requirement that no code or no test cites. From the tree you add, move and rename rows and modules.
+- **Checked in CI.** The CLI is a single executable with no dependencies. It exits with an error on a reference to a row that does not exist, an ID declared twice, or a link to a file that is missing. Each command that reports something prints it as JSON when asked.
+- **Editor support.** A VS Code extension checks the spec as you type, completes IDs, and shows the row behind an ID, in the spec and in the code and tests that cite it. It shows the spec as a tree, with the places that reference and cite each row, and marks each requirement that no code or no test cites, each that the code marks as not met, and each row that changed since the last commit. A second list shows the files that cite nothing. From the tree you add, move and rename rows and modules.
 - **Separate from the code.** The CLI fails a spec that links to a file outside its own folder, unless the spec allows that directory. A spec cannot come to depend on its implementation.
 - **Defined handling of gaps.** A Scope lists what the spec covers and what it leaves to the builder. An open question says what to do until it is decided. When the spec does not answer something, the agent knows whether to ask, decide or wait.
 - **Works on existing software.** An agent can extract a spec from code or documents you already have. Existing documents can become modules as they are.
@@ -103,7 +104,7 @@ A heading named `Contents` in `SPEC.md`, the file at the top of the spec folder.
 ```markdown
 ## Specification info
 
-- spec-spec: 0.2
+- spec-spec: 0.3
 ```
 
 A heading named `Specification info` in `SPEC.md`, with a list under it. `spec-spec` is the version of the standard that the spec follows. Three more settings are available: `allow` names a directory outside the spec folder that the spec can link to, `max-cell-length` replaces the limit of 300 characters in a cell, and `tests` is a pattern for the files that hold tests, for a spec whose tests do not have one of the usual names. The section is not required.
@@ -153,17 +154,23 @@ Judge the code against the Payments module in spec/. Change nothing.
 ```sh
 spec-spec check          # validate the spec
 spec-spec format         # write anchors, References lists and link definitions into the spec files, then validate
+spec-spec show           # list the modules
 spec-spec show PAY       # print every requirement that applies to one module
+spec-spec show PAY-charged-once   # print one row, the rows it references and the rows that reference it
 spec-spec coverage src   # list each row with the places in the code and tests that cite it
-spec-spec coverage src --not-cited --no-test   # list only the rows that nothing cites or that no test cites
+spec-spec coverage src --not-cited --no-test --not-met   # list only the rows that nothing cites, that no test cites, or that are marked as not met
+spec-spec coverage src --cites-nothing   # list the files that cite no row
+spec-spec diff main src  # list the rows that changed since a git revision, with the places that cite them
 spec-spec build out      # write the whole spec as one Markdown file, plus the files it links to
 ```
+
+`check`, `show`, `coverage` and `diff` print their result as JSON with `--json`. The [readme of the CLI](packages/spec-spec/README.md) describes each command.
 
 You write a row with its ID, and references in square brackets. `spec-spec format` writes the rest: an anchor for each ID, the list under `References`, and the link definitions.
 
 Each error message includes the ID of the requirement in the standard that the spec breaks, such as `FORM-link-definitions`.
 
-The file that `spec-spec build` writes can be handed to a team that builds from the spec in another repository. Saved as `spec/SPEC.md` there, it is read by `show`, by `coverage` and by the VS Code extension as the modules are, and none of them writes to it.
+The file that `spec-spec build` writes can be handed to a team that builds from the spec in another repository. Saved as `spec/SPEC.md` there, it is read by `show`, by `coverage`, by `diff` and by the VS Code extension as the modules are, and none of them writes to it.
 
 **5. In VS Code, install the extension.** It shows the same errors as you type, completes IDs after `[`, shows a row when you point at its ID, and formats the spec. Its tree in the activity bar lists every row with the places in the spec and the code that name it. See [Spec Spec for VS Code](packages/vscode/README.md), which also has a task that shows the output of `spec-spec check` in the Problems panel without the extension.
 

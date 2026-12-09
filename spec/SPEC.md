@@ -11,4 +11,4 @@ A standard for writing the specifications that software factories build from. A 
 
 ## Specification info
 
-- spec-spec: 0.2
+- spec-spec: 0.3

@@ -1,6 +1,6 @@
 # Spec Spec: instructions for agents
 
-Spec Spec is a way to write a software specification in Markdown. This file tells you how to read, write and change a spec in this format, version 0.2. Read it before you touch a spec. The full standard is in the Spec Spec repository, under `spec/`. If this file and the standard disagree, follow the standard.
+Spec Spec is a way to write a software specification in Markdown. This file tells you how to read, write and change a spec in this format, version 0.3. Read it before you touch a spec. The full standard is in the Spec Spec repository, under `spec/`. If this file and the standard disagree, follow the standard.
 
 ## What a spec is
 
@@ -35,7 +35,7 @@ Shop sells printed books to customers in one country.
 
 ## Specification info
 
-- spec-spec: 0.2
+- spec-spec: 0.3
 ```
 
 This is a complete module, `payments.md`:
@@ -111,7 +111,7 @@ You do not write the `<a id>` anchors, the list under `References` or the link d
 | References section | A renderer does not show link definitions. To show a reader what a file uses, end it with a heading named `References` and leave the section empty. `spec-spec format` fills it with a list: for each other module, a link to it and the rows used from it. The section is not required. Do not name another section `References`. |
 | Scope | A heading named `Scope`, at any level, with a heading named `Covers` and one named `Leaves` one level below it, each with text, usually a short list. It applies to the section it is in. Directly under the title, it applies to the whole module. It is not required, but give each module one: without it, every gap is yours to decide and record. A Scope runs to the next heading at its own level or above, so put a heading before a table with IDs that follows it. |
 | Index | `SPEC.md` has a section named `Contents`: a list of links to the modules, nested as you like. Begin the index with a title and a paragraph that says what the software is for. It declares no IDs. Put requirements for the whole product in a module of their own, and reference them from the modules that rely on them. |
-| Specification info | The section named `Specification info` in `SPEC.md` is optional. It holds a list of settings, each written as a name, a colon and a value: `- spec-spec: 0.2`. `spec-spec` is the version of the standard that the spec follows. `allow` is a directory outside the spec folder that the spec can link to, with one item for each directory. `max-cell-length` replaces the limit of 300 characters. `tests` is a pattern for the files that hold tests, such as `*.test.ts` or `e2e/**`, written as code and with one item for each pattern. Without it, the usual names of test files apply. Do not add or change a setting unless the person asks. |
+| Specification info | The section named `Specification info` in `SPEC.md` is optional. It holds a list of settings, each written as a name, a colon and a value: `- spec-spec: 0.3`. `spec-spec` is the version of the standard that the spec follows. `allow` is a directory outside the spec folder that the spec can link to, with one item for each directory. `max-cell-length` replaces the limit of 300 characters. `tests` is a pattern for the files that hold tests, such as `*.test.ts` or `e2e/**`, written as code and with one item for each pattern. Without it, the usual names of test files apply. Do not add or change a setting unless the person asks. |
 | Paths | Link only to files inside the spec folder. Never link to the code that implements the spec: the CLI fails it. |
 | Not in a spec | Progress or status of the work, who builds it or how, and secrets. |
 
@@ -144,12 +144,21 @@ You do not write the `<a id>` anchors, the list under `References` or the link d
 
 ## Building from a spec
 
-1. Run `spec-spec check`, then `spec-spec show <KEY>` for the module you are working on. It prints the modules it uses, its Scopes, its own rows, and the rows it references.
-2. Build what the rows require. Cite each row where you meet it: write its ID in a comment directly above the function or block that implements it, and in the name of each test that checks it.
-3. Write a test for each requirement that a program can test.
-4. Keep a record, by ID or module, of every decision the spec left to you that no Scope lists under `Leaves`.
-5. Run `spec-spec coverage <your code and tests>`. It lists each row with the places that cite it, marks the places that are in tests, the rows that nothing cites and the rows that code cites but no test does, and fails on a citation of a row that is not in the spec. To see only what is left to do, add `--not-cited` for the rows that nothing cites, `--no-test` for the rows that code cites but no test does, or both.
-6. Finish with what you built, row by row, your records, and your questions for the authors.
+1. Run `spec-spec check`, then `spec-spec show <KEY>` for the module you are working on. It prints the modules it uses, its Scopes, its own rows, and the rows it references. `spec-spec show` without a key lists the modules, and `spec-spec show <ID>` prints one row with the rows it references and the rows that reference it.
+2. Before you build, read the rows together. Look for rows that cannot both be met, and for cases that the rows have to cover and no row does. Report a conflict with both IDs, and build nothing that depends on either. For a case that no row covers, do what the Scopes say.
+3. Build what the rows require. Cite each row where you meet it: write its ID in a comment directly above the function or block that implements it, and in the name of each test that checks it.
+4. Write a test for each requirement that a program can test. A test checks a row only when its assertions fail if the row is not met. Do not put an ID in the name of a test that would pass either way.
+5. Where you do not meet a row, say so in the code: write a comment with the ID, then `(not met)`, a colon and the reason, on one line. Where you meet a row that no program can test, write `(needs no test)`, a colon and the reason after the ID in its citation. A mark applies to the one ID directly before it, and only a requirement is marked. Never leave a row out without one of these. A mark changes nothing that the spec requires: a row marked `(not met)` is still to be met, or changed by the authors.
+6. Keep a record, by ID or module, of every decision the spec left to you that no Scope lists under `Leaves`.
+7. Run `spec-spec coverage <your code and tests>`. It lists each row with the places that cite it, marks the places that are in tests, the rows that nothing cites, the rows that code cites but no test does and the rows that are marked as not met, and fails on a citation of a row that is not in the spec and on a mark with no reason. To see only what is left to do, add `--not-cited` for the rows that nothing cites, `--no-test` for the rows that code cites but no test does, `--not-met` for the rows marked as not met, or several of them. `--module <KEY>` counts the rows of one module. `--cites-nothing` lists the files that cite no row: each is code that the spec does not account for, or code that lacks a citation.
+8. Finish with what you built, row by row, the rows you marked as not met, your records, and your questions for the authors.
+
+The two marks look like this:
+
+```ts
+// PAY-double-payment (not met): two requests in one second can both reach the payment provider
+// PAY-no-card-numbers (needs no test): a reviewer reads the schema, which has no column for a card number
+```
 
 ## Judging an implementation against a spec
 
@@ -157,8 +166,10 @@ You do not write the `<a id>` anchors, the list under `References` or the link d
 2. For each row, read the row and the rows and terms it references. Then read the code at each citation.
 3. Give each row one verdict: `met`, `not met` or `cannot tell`. Quote the evidence for it as a file and a line.
 4. A citation is a claim, not evidence. Judge what the code does, not what its comment says. Run the tests that cite the row if you can.
-5. Report a row that nothing cites as `not shown`. Never assume it is met.
-6. Change nothing: not the spec, the code or the tests. Put the verdicts in your report, not in the spec.
+5. A test is evidence for a row only when its assertions would fail if the row was not met. Read the test, and do not go by its name.
+6. Report a row that the code marks `(not met)` as `not met`, with the reason that the mark gives. A citation marked `(needs no test)` is a claim too: judge whether a program could test the row.
+7. Report a row that nothing cites as `not shown`. Never assume it is met.
+8. Change nothing: not the spec, the code or the tests. Put the verdicts in your report, not in the spec.
 
 ## Changing a spec
 
@@ -167,19 +178,25 @@ You do not write the `<a id>` anchors, the list under `References` or the link d
 3. Give a new row an ID that no row has had before. `git log -S <ID>` shows whether an ID was used.
 4. When you answer an open question, remove its row and write the decision as requirements.
 5. Run `spec-spec format`.
-6. Update the code and tests that cite the rows you touched. `spec-spec coverage` fails on a citation of a row that you removed.
+6. Run `spec-spec diff <revision> <the code and tests>`, where the revision is the commit that your change starts from, such as `HEAD` or `main`. It lists the rows whose words changed while the ID stayed, with what each row was and the places that cite it, and the rows that were added and removed. For each changed row, decide again whether its meaning stayed. If it did not, give the row a new ID.
+7. Show the person that list: the new IDs, the removed IDs, and the rows whose words changed. Wait until they accept it before you change code or tests. If they told you beforehand to go on without asking, go on, and put the list in your report.
+8. Update the code and tests that cite the rows you touched. `spec-spec coverage` fails on a citation of a row that you removed.
 
 ## Commands
 
 ```sh
 spec-spec check          # validate the spec
 spec-spec format         # write anchors, References lists and link definitions into the spec files, then validate
+spec-spec show           # list the modules
 spec-spec show PAY       # print every requirement that applies to one module
+spec-spec show PAY-charged-once   # print one row, the rows it references and the rows that reference it
 spec-spec coverage src   # list each row with the places in the code and tests that cite it
-spec-spec coverage src --not-cited --no-test   # list only the rows that nothing cites or that no test cites
+spec-spec coverage src --not-cited --no-test --not-met   # list only the rows that nothing cites, that no test cites, or that are marked as not met
+spec-spec coverage src --cites-nothing   # list the files that cite no row
+spec-spec diff main src  # list the rows that changed since a git revision, with the places that cite them
 spec-spec build out      # write the whole spec as one Markdown file, plus the files it links to
 ```
 
-Run them from anywhere in the repository. The CLI finds the spec folder itself.
+Run them from anywhere in the repository. The CLI finds the spec folder itself. To read a result in a program, add `--json` to `check`, `show`, `coverage` or `diff`.
 
-If you have the spec as one built file, a `SPEC.md` that begins with `<!-- Built by spec-spec`, and not its modules, `show` and `coverage` work on it as they do on the modules. Never edit that file: propose the change to the authors, who make it in the modules.
+If you have the spec as one built file, a `SPEC.md` that begins with `<!-- Built by spec-spec`, and not its modules, `show`, `coverage` and `diff` work on it as they do on the modules. Never edit that file: propose the change to the authors, who make it in the modules.

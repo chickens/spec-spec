@@ -10,7 +10,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 /** The text of a file, with Windows line endings read as plain ones. */
 const readText = (file: string): string => readFileSync(file, "utf8").replace(/\r\n/g, "\n");
 
-export const SUPPORTED_VERSIONS = ["0.2"];
+export const SUPPORTED_VERSIONS = ["0.2", "0.3"];
 
 export type Kind = "term" | "requirement" | "question";
 
@@ -196,6 +196,8 @@ const withoutCode = (text: string): string => text.replace(/`[^`]*`/g, (code) =>
 const referencesIn = (text: string): string[] => [...withoutCode(text).matchAll(REFERENCE)].map((match) => match[1]!);
 const keyOf = (id: string): string => id.slice(0, id.indexOf("-"));
 const posix = (path: string): string => path.split(sep).join("/");
+/** The path of a file from a directory, with forward slashes. */
+export const pathFrom = (from: string, file: string): string => posix(relative(from, file)) || ".";
 const within = (dir: string, file: string): boolean => file === dir || file.startsWith(dir + sep);
 /**
  * Follows the lines of a Markdown text and says which are inside a fenced code block.
@@ -384,7 +386,7 @@ function parseModule(file: string, root: string, limit: number, reports: Report[
       if (info) {
         const setting = SETTING.exec(info[1]!.trim());
         if (setting) module.settings.push({ name: setting[1]!, value: setting[2]!.trim(), line: number });
-        else report(number, "FORM-specification-info", `an item under ${INFO} gives the name of a setting, a colon and its value, such as \`spec-spec: 0.2\``);
+        else report(number, "FORM-specification-info", `an item under ${INFO} gives the name of a setting, a colon and its value, such as \`spec-spec: 0.3\``);
       }
       if (words && describing) module.description += (module.description ? " " : "") + words;
     }
@@ -451,7 +453,7 @@ const referencesOf = (module: Module): { label: string; line: number }[] =>
   module.uses.filter((use) => !use.label.startsWith("bare:"));
 
 /** The other modules whose rows a module's body references, in order of first use. */
-function neededModules(spec: Spec, module: Module): Module[] {
+export function neededModules(spec: Spec, module: Module): Module[] {
   const needed: Module[] = [];
   for (const { label } of referencesOf(module)) {
     const owner = spec.modules.find((other) => other.key === keyOf(label));
@@ -488,7 +490,7 @@ function readSettings(index: Module, reports: Report[]): { version: string | nul
     else if (name === "tests") settings.tests.push(value);
     else if (name === "spec-spec") {
       if (/^\d+\.\d+$/.test(value)) settings.version = value;
-      else report("FORM-setting-version", "`spec-spec` is not a version such as 0.2");
+      else report("FORM-setting-version", "`spec-spec` is not a version such as 0.3");
     } else if (/^[1-9]\d*$/.test(value)) settings.maxCellLength = Number(value);
     else report("FORM-setting-cell-length", "`max-cell-length` is not a whole number of at least 1");
     seen.add(name);
@@ -731,17 +733,69 @@ export function statement(row: Row): string {
   return cell("Requirement");
 }
 
-/** What a builder needs for one module: the modules it uses, its Scopes, its own rows, and the rows it references. */
-export function show(spec: Spec, key: string): string {
-  const start = spec.modules.find((module) => module.key === key) ?? spec.modules.find((module) => module.path === posix(key));
-  if (!start) throw new SpecError(`the spec has no module with the key or the path ${key}`);
-  const heading = (module: Module) => [module.key, module.title, `(${module.path})`].filter(Boolean).join("  ");
-  const out: string[] = [heading(start), ...(start.description ? ["", start.description] : [])];
+/** The module that a name stands for: its key, or its path in the spec. */
+export function moduleNamed(spec: Spec, name: string): Module {
+  const found = name === "" ? undefined : (spec.modules.find((module) => module.key === name) ?? spec.modules.find((module) => module.path === posix(name)));
+  if (!found) throw new SpecError(`the spec has no module with the key or the path ${name}`);
+  return found;
+}
+
+/** The row with an ID, and its module. */
+export function rowNamed(spec: Spec, id: string): { row: Row; module: Module } {
+  for (const module of spec.modules) {
+    const row = module.rows.find((candidate) => candidate.id === id);
+    if (row) return { row, module };
+  }
+  throw new SpecError(`the spec has no row with the ID ${id}`);
+}
+
+/** The rows of other modules that a module references, in the order of the spec. */
+export function referencedRows(spec: Spec, module: Module): { row: Row; module: Module }[] {
+  const labels = new Set(module.uses.map((use) => use.label));
+  return spec.modules.filter((other) => other !== module).flatMap((other) => other.rows.filter((row) => labels.has(row.id)).map((row) => ({ row, module: other })));
+}
+
+/** The rows that a row references, and the rows that reference it, each in the order of the spec. */
+export function rowsAround(spec: Spec, row: Row): { references: { row: Row; module: Module }[]; referencedBy: { row: Row; module: Module }[] } {
+  const all = spec.modules.flatMap((module) => module.rows.map((other) => ({ row: other, module })));
+  return { references: all.filter((other) => row.references.includes(other.row.id)), referencedBy: all.filter((other) => other.row.references.includes(row.id)) };
+}
+
+const KINDS: Record<Kind, string> = { term: "Term", requirement: "Requirement", question: "Open question" };
+const heading = (module: Module): string => [module.key, module.title, `(${module.path})`].filter(Boolean).join("  ");
+
+/**
+ * What a builder needs to read. For the key or the path of a module: the modules it uses, its Scopes, its own rows, and the rows it references.
+ * For the ID of a row: the row, where it is, the rows it references and the rows that reference it. Without a name: the list of the modules.
+ */
+export function show(spec: Spec, name?: string): string {
+  const out: string[] = [];
   const list = (title: string, rows: Row[]) => {
     if (rows.length === 0) return;
     out.push("", title);
     for (const row of rows) out.push(`  ${row.id}  ${statement(row)}`);
   };
+  if (name === undefined) {
+    return spec.modules
+      .map((module) => {
+        const of = (kind: Kind, one: string) => count(module.rows.filter((row) => row.kind === kind).length, one);
+        const rows = [of("requirement", "requirement"), of("term", "term"), of("question", "open question")].filter((part) => !part.startsWith("0 "));
+        return `${heading(module)}  ${rows.join(", ") || "no rows"}`;
+      })
+      .join("\n");
+  }
+  if (ID.test(name)) {
+    const { row, module } = rowNamed(spec, name);
+    const section = [module.title || module.path, ...row.headings.filter((other) => other !== module.title)].join(" › ");
+    // In a spec that was read from a built file, the line is a line of that file.
+    out.push(`${row.id}  ${statement(row)}`, `  ${KINDS[row.kind]} in ${section}  (${spec.built ? "SPEC.md" : module.path}:${row.line})`);
+    const around = rowsAround(spec, row);
+    list("References", around.references.map((other) => other.row));
+    list("Referenced by", around.referencedBy.map((other) => other.row));
+    return out.join("\n");
+  }
+  const start = moduleNamed(spec, name);
+  out.push(heading(start), ...(start.description ? ["", start.description] : []));
   const of = (module: Module, ...kinds: Kind[]) => module.rows.filter((row) => kinds.includes(row.kind));
   const uses = neededModules(spec, start);
   if (uses.length > 0) out.push("", "Uses", ...uses.map((module) => `  ${heading(module)}`));
@@ -752,9 +806,7 @@ export function show(spec: Spec, key: string): string {
   list("Terms", of(start, "term"));
   list("Requirements", of(start, "requirement"));
   list("Open questions", of(start, "question"));
-  const labels = [...new Set(start.uses.map((use) => use.label))];
-  const others = spec.modules.filter((module) => module !== start).flatMap((module) => module.rows.filter((row) => labels.includes(row.id)));
-  list("Referenced rows", others);
+  list("Referenced rows", referencedRows(spec, start).map((other) => other.row));
   return out.join("\n");
 }
 
@@ -779,48 +831,158 @@ export function isTest(spec: Spec, file: string): boolean {
   return patterns.some((pattern) => pattern.test(path.startsWith("..") ? posix(resolve(file)) : path));
 }
 
+/** What a builder writes after the ID of a row, in the code, to say that the row is not met, or that it has no test because no program can check it. */
+export type Mark = "not met" | "needs no test";
+
+/** A mark directly after an ID. The ID can be closed first, as `[PAY-refunds]` or in code quotes are, and a colon or a dash can stand between them. */
+const MARK = /^[\]`]?\s*[:–—-]?\s*\(\s*(not\s+met|needs\s+no\s+test)\s*\)/i;
+/** What ends a comment. The reason that a mark gives stops there. */
+const COMMENT_END = /\*\/|-->|\*\)|#\}|%>/;
+
+/**
+ * The mark that follows an ID in a line of code, with the reason that the line gives for it. `end` is where the ID ends in the line.
+ * The reason is what follows a colon after the mark, up to the end of the line or of the comment. It is empty when the line gives none.
+ * READ-mark-not-met, READ-mark-needs-no-test
+ */
+export function markAfter(text: string, end: number): { mark: Mark; reason: string } | null {
+  const found = MARK.exec(text.slice(end));
+  if (!found) return null;
+  const mark = found[1]!.toLowerCase().replace(/\s+/g, " ") as Mark;
+  const rest = /^\s*:(.*)$/s.exec(text.slice(end + found[0].length));
+  const reason = (rest?.[1] ?? "").split(COMMENT_END)[0]!.trim();
+  return { mark, reason: /[\p{L}\p{N}]/u.test(reason) ? reason : "" };
+}
+
+const MARKED: Record<Mark, string> = { "not met": "is marked as not met", "needs no test": "is marked as needing no test" };
+const NOT_A_REQUIREMENT: Record<Exclude<Kind, "requirement">, string> = { term: "a term", question: "an open question" };
+
+/**
+ * Why a mark on a row is wrong, as words that follow the ID, or null when it is right. A mark says something of a requirement, so one on a term or an open question is wrong,
+ * and so is one that gives no reason. READ-mark-without-reason
+ */
+export function markProblem(kind: Kind, marked: { mark: Mark; reason: string }): string | null {
+  if (kind !== "requirement") return `${MARKED[marked.mark]} and is ${NOT_A_REQUIREMENT[kind]}, not a requirement`;
+  return marked.reason === "" ? `${MARKED[marked.mark]} with no reason` : null;
+}
+
 export interface Citation {
   id: string;
   file: string;
   line: number;
   /** Whether the file holds tests. */
   test: boolean;
-  /** Why the citation is wrong, or null when it names a row of the spec. */
+  /** The mark that follows the ID, or null for a citation without one. A place that marks a row as not met is not a citation of the row. */
+  mark: Mark | null;
+  /** The reason that the mark gives. Empty without a mark. */
+  reason: string;
+  /** Why the place is wrong, as words that follow the ID, or null when it names a row of the spec, and any mark is on a requirement and has a reason. */
   problem: string | null;
 }
 
 /** What `coverage` finds. */
 export interface Coverage {
+  /** Every place that names a row: the citations, the marks, and the places that are wrong. */
   citations: Citation[];
-  /** The requirements that nothing cites. */
+  /** The modules whose requirements are counted: all of them, or the ones that were asked for. */
+  modules: Module[];
+  /** The requirements that nothing cites, and that no mark says are not met. */
   uncited: Row[];
-  /** The requirements that are cited, but by no test. */
+  /** The requirements that are cited, but by no test, and that no citation says need no test. */
   untested: Row[];
-  /** How many requirements the spec has. */
+  /** The requirements that a mark in the code says are not met. */
+  notMet: Row[];
+  /** How many requirements the modules have. */
   rows: number;
+  /** Whether a test cites a row. Tests are not required, so a requirement is marked for the test it lacks only then. */
+  tests: boolean;
+  /** The files that were read: every file of text under the paths. */
+  files: string[];
+  /** The files among them that name no row of the spec. */
+  silent: string[];
 }
 
-/** Where the files under `paths` cite the IDs of the spec, which requirements nothing cites, and which are cited but by no test. */
-export function coverage(spec: Spec, paths: string[]): Coverage {
+export interface CoverageOptions {
+  /** The modules whose requirements are counted, each named by its key or its path. Without it, every module is. */
+  modules?: readonly string[];
+  /** IDs that are recorded where they are written although no row has them, such as the IDs of rows that were removed. */
+  also?: ReadonlySet<string>;
+}
+
+/** What `coverage` says of a requirement. Each requirement has one state. */
+export type State = "cited" | "not cited" | "no test" | "not met";
+
+/** A requirement with the places that name it. */
+export interface Covered {
+  row: Row;
+  module: Module;
+  /** The places that cite the row or mark it, and are not wrong. */
+  places: Citation[];
+  state: State;
+}
+
+/**
+ * Each requirement that `coverage` counted, with its places and its state. A requirement that a mark says is not met is `not met`, whatever else cites it.
+ * One that nothing cites is `not cited`. One that no test cites is `no test`, unless a citation says that it needs no test, and only when `noTest` is true:
+ * without it, that is when a test cites a row.
+ */
+export function requirements(result: Coverage, noTest: boolean = result.tests): Covered[] {
+  const places = new Map<string, Citation[]>();
+  for (const citation of result.citations) {
+    if (citation.problem) continue;
+    const list = places.get(citation.id);
+    if (list) list.push(citation);
+    else places.set(citation.id, [citation]);
+  }
+  return result.modules.flatMap((module) =>
+    module.rows
+      .filter((row) => row.kind === "requirement")
+      .map((row): Covered => {
+        const all = places.get(row.id) ?? [];
+        const cites = all.filter((place) => place.mark !== "not met");
+        const checked = cites.some((place) => place.test || place.mark === "needs no test");
+        const state = cites.length < all.length ? "not met" : cites.length === 0 ? "not cited" : noTest && !checked ? "no test" : "cited";
+        return { row, module, places: all, state };
+      }),
+  );
+}
+
+/**
+ * Where the files under `paths` cite the IDs of the spec or mark them, which requirements nothing cites, which are cited but by no test, and which are marked as not met.
+ * READ-cite-ids
+ */
+export function coverage(spec: Spec, paths: string[], options: CoverageOptions = {}): Coverage {
   const cited = new RegExp(`(?<![\\w-])${ID_SOURCE}(?![\\w-])`, "g");
   const citations: Citation[] = [];
+  const files: string[] = [];
+  const naming = new Set<string>();
+  const seen = new Set<string>();
+  const kinds = new Map(spec.modules.flatMap((module) => module.rows.map((row) => [row.id, row.kind] as const)));
+  const keys = new Set(spec.modules.map((module) => module.key));
   const visit = (path: string) => {
     const name = path.split(sep).pop() ?? "";
     if (name.startsWith(".") || name === "node_modules" || name === "dist" || resolve(path) === resolve(spec.root)) return;
-    const stats = statSync(path);
+    // A link that leads to nothing is not a file to read.
+    const stats = statSync(path, { throwIfNoEntry: false });
+    if (!stats) return;
     if (stats.isDirectory()) {
       for (const entry of readdirSync(path).sort()) visit(join(path, entry));
-    } else if (stats.isFile() && stats.size < 1_000_000) {
+    } else if (stats.isFile() && stats.size < 1_000_000 && !seen.has(path)) {
+      seen.add(path);
+      const text = readText(path);
+      // A file that is not text cites nothing, and is not counted among the files that were read.
+      if (text.includes("\0")) return;
+      files.push(path);
       const test = isTest(spec, path);
-      readText(path).split("\n").forEach((text, index) => {
-        for (const [id] of text.matchAll(cited)) {
-          const owner = spec.modules.find((module) => module.key === keyOf(id));
-          if (!owner) continue;
-          const exists = owner.rows.some((row) => row.id === id);
-          // A single word after a key, such as API-key, is ordinary prose unless a row has that ID.
-          if (!exists && !id.slice(id.indexOf("-") + 1).includes("-")) continue;
-          const problem = exists ? null : "is not in the spec";
-          citations.push({ id, file: path, line: index + 1, test, problem });
+      text.split("\n").forEach((line, index) => {
+        for (const match of line.matchAll(cited)) {
+          const id = match[0];
+          const kind = kinds.get(id);
+          // A single word after a key, such as API-key, is ordinary prose unless a row has that ID. So is a word whose key no module has.
+          if (!kind && !options.also?.has(id) && (!keys.has(keyOf(id)) || !id.slice(id.indexOf("-") + 1).includes("-"))) continue;
+          const marked = markAfter(line, match.index + id.length);
+          const problem = !kind ? "is not in the spec" : marked ? markProblem(kind, marked) : null;
+          citations.push({ id, file: path, line: index + 1, test, mark: marked?.mark ?? null, reason: marked?.reason ?? "", problem });
+          if (!problem) naming.add(path);
         }
       });
     }
@@ -829,9 +991,13 @@ export function coverage(spec: Spec, paths: string[]): Coverage {
     if (!existsSync(path)) throw new SpecError(`${path} does not exist`);
     visit(resolve(path));
   }
-  const binding = spec.modules.flatMap((module) => module.rows.filter((row) => row.kind === "requirement"));
-  const has = (row: Row, inTest: boolean) => citations.some((citation) => citation.id === row.id && (!inTest || citation.test));
-  return { citations, uncited: binding.filter((row) => !has(row, false)), untested: binding.filter((row) => has(row, false) && !has(row, true)), rows: binding.length };
+  const named = (options.modules ?? []).map((name) => moduleNamed(spec, name));
+  const modules = options.modules ? spec.modules.filter((module) => named.includes(module)) : spec.modules;
+  const tests = citations.some((citation) => citation.test && !citation.problem && citation.mark !== "not met");
+  const result: Coverage = { citations, modules, uncited: [], untested: [], notMet: [], rows: 0, tests, files, silent: files.filter((file) => !naming.has(file)) };
+  const all = requirements(result, true);
+  const rows = (state: State) => all.filter((entry) => entry.state === state).map((entry) => entry.row);
+  return { ...result, uncited: rows("not cited"), untested: rows("no test"), notMet: rows("not met"), rows: all.length };
 }
 
 /**

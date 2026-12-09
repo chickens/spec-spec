@@ -1,7 +1,7 @@
 {
   "name": "spec-spec",
   "version": "0.2.3",
-  "description": "The spec-spec CLI, the command-line tool for the Spec Spec: checks a spec against the standard, outlines it, lists what to read for one module, and exports it as data.",
+  "description": "The spec-spec CLI, the command-line tool for the Spec Spec: checks and formats a spec, prints what applies to one module, lists each requirement with the code and tests that cite it, and lists the rows that changed since a git revision.",
   "keywords": [
     "spec-spec",
     "specification",

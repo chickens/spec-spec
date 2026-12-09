@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { test } from "node:test";
-import { buildSpec, cobertura, coverage, DEFAULT_TESTS, exportSpec, findRoot, formatSpec, isTest, junit, lcov, loadSpec, show, SpecError, statement } from "../src/index.ts";
+import { buildSpec, changes, cobertura, coverage, DEFAULT_TESTS, exportSpec, findRoot, formatSpec, isTest, junit, lcov, loadSpec, markAfter, requirements, show, specAt, SpecError, statement } from "../src/index.ts";
 
 const REPOSITORY = resolve(import.meta.dirname, "../../..");
 const CLI = resolve(import.meta.dirname, "../src/cli.ts");
@@ -335,7 +335,9 @@ test("two modules can use rows of each other", () => {
 });
 
 test("a spec follows the version that its index names, or the newest that the tool supports", () => {
-  assert.equal(loadSpec(write(FILES)).version, "0.2");
+  assert.equal(loadSpec(write(FILES)).version, "0.3");
+  assert.equal(loadSpec(write({ ...FILES, "SPEC.md": withInfo("spec-spec: 0.3")(INDEX) })).version, "0.3");
+  // A spec that names an older version that the tool supports is still read.
   assert.equal(loadSpec(write({ ...FILES, "SPEC.md": withInfo("spec-spec: 0.2")(INDEX) })).version, "0.2");
   assert.equal(loadSpec(write({ ...FILES, "SPEC.md": withInfo("`spec-spec`: `0.2`")(INDEX) })).version, "0.2");
   assert.throws(() => loadSpec(write({ ...FILES, "SPEC.md": withInfo("spec-spec: 9.0")(INDEX) })), /names Spec Spec 9\.0/);
@@ -528,7 +530,8 @@ test("coverage is written as JUnit XML, LCOV and Cobertura XML, with a requireme
   assert.equal((tests.match(/<testcase /g) ?? []).length, 7);
   assert.equal((tests.match(/<failure /g) ?? []).length, 5);
   // Text is written so that it is XML.
-  const marked = junit(loadSpec(write({ ...FILES, "pay.md": FILES["pay.md"]!.replace("An order is charged once", 'An order of "books" & <pens> is charged once') })), result, options);
+  const other = loadSpec(write({ ...FILES, "pay.md": FILES["pay.md"]!.replace("An order is charged once", 'An order of "books" & <pens> is charged once') }));
+  const marked = junit(other, coverage(other, [code]), options);
   assert.match(marked, /name="PAY-charged-once: An order of &quot;books&quot; &amp; &lt;pens&gt; is charged once/);
 
   // With tests required, a requirement that only code cites fails too.
@@ -706,6 +709,11 @@ test("a built spec is found after the modules, and is not checked, formatted or 
   assert.equal(checked.status, 2);
   assert.match(checked.stderr, /SPEC\.md was written by spec-spec build, and is not checked/);
   assert.match(spawnSync(process.execPath, [CLI, "show", "PAY"], { cwd: out, encoding: "utf8" }).stdout, /^PAY {2}Payments {2}\(pay\.md\)/);
+  // A row of a built spec is at a line of the built file, in the text and in the JSON.
+  const line = loadSpec(out).modules.flatMap((module) => module.rows).find((row) => row.id === "PAY-charged-once")!.line;
+  assert.match(spawnSync(process.execPath, [CLI, "show", "PAY-charged-once"], { cwd: out, encoding: "utf8" }).stdout, new RegExp(`\\n {2}Requirement in Payments › Charging {2}\\(SPEC\\.md:${line}\\)\\n`));
+  const row = JSON.parse(spawnSync(process.execPath, [CLI, "show", "PAY-charged-once", "--json"], { cwd: out, encoding: "utf8" }).stdout).row;
+  assert.deepEqual([row.file, row.line], ["SPEC.md", line]);
 });
 
 test("coverage reads a built spec as it reads the modules", () => {
@@ -769,11 +777,16 @@ test("coverage lists only the requirements that lack a citation or a test", () =
   const hop = (...args: string[]) => spawnSync(process.execPath, [CLI, "coverage", "src", ...args], { cwd: join(REPOSITORY, "examples/hop"), encoding: "utf8" });
   const ids = (out: string) => out.split("\n").filter((line) => /^[A-Z]/.test(line)).map((line) => line.split("  ")[0]);
   const all = hop();
-  const [, cited, rows, tested] = /(\d+) of (\d+) rows are cited, (\d+) by a test/.exec(all.stdout)!;
+  const [, cited, rows, tested, notMet] = /(\d+) of (\d+) rows are cited, (\d+) by a test, (\d+) not met/.exec(all.stdout)!;
+  // The example marks one row as not met. It is listed for --not-met, and not among the rows that nothing cites.
+  const unmet = hop("--not-met");
+  assert.deepEqual(ids(unmet.stdout), ["REDIRECT-database-down-503"]);
+  assert.match(unmet.stdout, /\n {2}src\/redirect\.ts:\d+ {2}\(not met\) this example has no database, so `find` cannot fail\n/);
+  assert.equal(Number(notMet), 1);
 
   const uncited = hop("--not-cited");
   assert.equal(uncited.status, 0);
-  assert.equal(ids(uncited.stdout).length, Number(rows) - Number(cited));
+  assert.equal(ids(uncited.stdout).length, Number(rows) - Number(cited) - Number(notMet));
   assert.match(uncited.stdout, /^HOP-container-image {2}Hop is delivered as one container image.*\n {2}\(not cited\)\n/);
   assert.doesNotMatch(uncited.stdout, /^(LINKS-slug-field|REDIRECT-gone-410) |\(no test\)/m);
   // The last line still counts every row.
@@ -785,7 +798,7 @@ test("coverage lists only the requirements that lack a citation or a test", () =
   assert.doesNotMatch(untested.stdout, /^(HOP-container-image|REDIRECT-gone-410) |\(not cited\)/m);
 
   const both = hop("--no-test", "--not-cited");
-  assert.equal(ids(both.stdout).length, Number(rows) - Number(tested));
+  assert.equal(ids(both.stdout).length, Number(rows) - Number(tested) - Number(notMet));
   assert.deepEqual(ids(both.stdout), ids(all.stdout).filter((id) => ids(uncited.stdout).includes(id) || ids(untested.stdout).includes(id)));
 
   // Asking for the rows with no test lists them even when no test cites a row.
@@ -809,17 +822,18 @@ test("coverage writes its result into the files that the options name", () => {
   const hop = (...args: string[]) => spawnSync(process.execPath, [CLI, "coverage", "src", ...args], { cwd: join(REPOSITORY, "examples/hop"), encoding: "utf8" });
   const plain = hop("--junit", join(out, "deep/junit.xml"), `--lcov=${join(out, "lcov.info")}`, "--cobertura", join(out, "cobertura.xml"));
   assert.equal(plain.status, 0);
-  assert.match(plain.stdout, /\d+ of \d+ rows are cited, \d+ by a test; 0 wrong citations\n$/);
+  assert.match(plain.stdout, /\d+ of \d+ rows are cited, \d+ by a test, 1 not met; 0 wrong citations\n$/);
   const [, cited, rows, tested] = /(\d+) of (\d+) rows are cited, (\d+) by a test/.exec(plain.stdout)!;
   const tests = readFileSync(join(out, "deep/junit.xml"), "utf8");
-  assert.match(tests, new RegExp(`<testsuites name="Hop" tests="${rows}" failures="${Number(rows) - Number(cited)}" `));
+  // The row that the example marks as not met is skipped: it neither passes nor fails.
+  assert.match(tests, new RegExp(`<testsuites name="Hop" tests="${rows}" failures="${Number(rows) - Number(cited) - 1}" errors="0" skipped="1" `));
   assert.match(tests, /<testcase classname="REDIRECT" name="REDIRECT-gone-410: [^"]*" file="spec\/redirect\.md" line="\d+" time="0">\n {6}<system-out>src\/redirect\.test\.ts:\d+ \(test\)\nsrc\/redirect\.ts:\d+<\/system-out>/);
   assert.match(readFileSync(join(out, "lcov.info"), "utf8"), /^TN:\nSF:spec\/product\.md\nFN:\d+,HOP-/);
   assert.match(readFileSync(join(out, "cobertura.xml"), "utf8"), new RegExp(`lines-covered="${cited}" lines-valid="${rows}" `));
 
   // With tests required, only the rows that a test cites pass.
   assert.equal(hop("--require-tests", "--junit", join(out, "strict.xml")).status, 0);
-  assert.match(readFileSync(join(out, "strict.xml"), "utf8"), new RegExp(`<testsuites name="Hop" tests="${rows}" failures="${Number(rows) - Number(tested)}" `));
+  assert.match(readFileSync(join(out, "strict.xml"), "utf8"), new RegExp(`<testsuites name="Hop" tests="${rows}" failures="${Number(rows) - Number(tested) - 1}" `));
 
   assert.equal(hop("--junit").status, 2);
   assert.equal(hop("--junit", "--lcov", "x").status, 2);
@@ -828,12 +842,489 @@ test("coverage writes its result into the files that the options name", () => {
   assert.equal(run("check", "spec", "--junit", "x").status, 2);
 });
 
+// -- marks, states and the options of coverage ------------------------------------
+
+test("READ-mark-not-met, READ-mark-needs-no-test: a mark follows an ID, and what follows a colon after it is its reason", () => {
+  const ID = "PAY-charged-once";
+  const at = (text: string) => markAfter(text, text.indexOf(ID) + ID.length);
+  assert.deepEqual(at("// PAY-charged-once (not met): the provider has no key for a charge"), { mark: "not met", reason: "the provider has no key for a charge" });
+  assert.deepEqual(at("# PAY-charged-once (needs no test): a reviewer reads the schema"), { mark: "needs no test", reason: "a reviewer reads the schema" });
+  // The mark is read whatever its case and spacing, so that a mark is never taken for a citation.
+  assert.deepEqual(at("/* PAY-charged-once  ( Not  Met ) : waits for the provider */"), { mark: "not met", reason: "waits for the provider" });
+  assert.deepEqual(at("<!-- PAY-charged-once (not met): later --> <p>text</p>"), { mark: "not met", reason: "later" });
+  // An ID in square brackets or in code quotes is marked as a bare one is, and so is one with a colon or a dash before the mark.
+  assert.deepEqual(at("// [PAY-charged-once] (not met): later"), { mark: "not met", reason: "later" });
+  assert.deepEqual(at("- `PAY-charged-once` (needs no test): a person reads it"), { mark: "needs no test", reason: "a person reads it" });
+  assert.deepEqual(at("// PAY-charged-once: (not met): later"), { mark: "not met", reason: "later" });
+  assert.deepEqual(at("// PAY-charged-once - (not met): later"), { mark: "not met", reason: "later" });
+  // The reason follows a colon. The end of a comment, code after it and punctuation are not a reason.
+  for (const text of [
+    "// PAY-charged-once (not met)",
+    "/* PAY-charged-once (not met): */",
+    "/* PAY-charged-once (not met) */ function charge() {}",
+    "<!-- PAY-charged-once (not met) --> <p>text</p>",
+    'it("PAY-charged-once (not met)", async () => {});',
+    "// PAY-charged-once: (not met) later",
+    "// PAY-charged-once (not met) - later",
+  ]) {
+    assert.deepEqual(at(text), { mark: "not met", reason: "" }, text);
+  }
+  for (const text of ["// PAY-charged-once", "// PAY-charged-once: not met", "// PAY-charged-once (test)", "// PAY-charged-once is (not met)", "// (not met) PAY-charged-once", "// PAY-charged-once, PAY-refunds (not met): later"]) {
+    assert.equal(at(text), null, text);
+  }
+});
+
+test("READ-not-met-no-citation, READ-mark-without-reason: coverage gives each requirement one state", () => {
+  const root = write(FILES);
+  const code = write({
+    "pay.ts": "// PAY-charged-once\n// PAY-no-card-numbers (needs no test): a reviewer reads the schema\n// PAY-paid-order-sent (not met): the warehouse has no API\n// PAY-paid-order-sent\n",
+    "pay.test.ts": 'test("PAY-charged-once: one charge", () => {});\n',
+    "ship.ts": "// SHIP-sent-within-day (not met)\n// SHOP-prices-with-tax (needs no test):\n",
+    "util.ts": "export const one = 1;\n",
+    "logo.png": "PAY-charged-once\0\u0001",
+  });
+  const spec = loadSpec(root);
+  const result = coverage(spec, [code, join(code, "pay.ts")]);
+  // A file that is given twice is read once, and a file that is not text is not read.
+  assert.deepEqual(result.files.map((file) => file.slice(code.length + 1)), ["pay.test.ts", "pay.ts", "ship.ts", "util.ts"]);
+  assert.deepEqual(result.citations.map((c) => `${c.id} ${c.file.slice(code.length + 1)}:${c.line} ${c.mark} ${c.problem}`), [
+    "PAY-charged-once pay.test.ts:1 null null",
+    "PAY-charged-once pay.ts:1 null null",
+    "PAY-no-card-numbers pay.ts:2 needs no test null",
+    "PAY-paid-order-sent pay.ts:3 not met null",
+    "PAY-paid-order-sent pay.ts:4 null null",
+    "SHIP-sent-within-day ship.ts:1 not met is marked as not met with no reason",
+    "SHOP-prices-with-tax ship.ts:2 needs no test is marked as needing no test with no reason",
+  ]);
+  assert.equal(result.citations[2]!.reason, "a reviewer reads the schema");
+  assert.equal(result.tests, true);
+  assert.deepEqual(Object.fromEntries(requirements(result).map((entry) => [entry.row.id, entry.state])), {
+    "SHOP-prices-with-tax": "not cited",
+    "PAY-charged-once": "cited",
+    // A mark says that the row is not met, whatever else cites it.
+    "PAY-paid-order-sent": "not met",
+    // A citation that says the row needs no test stands for the test.
+    "PAY-no-card-numbers": "cited",
+    "PAY-double-payment": "not cited",
+    // A mark with no reason is neither a mark nor a citation.
+    "SHIP-sent-within-day": "not cited",
+  });
+  assert.deepEqual(result.notMet.map((row) => row.id), ["PAY-paid-order-sent"]);
+  assert.deepEqual(result.untested, []);
+  assert.deepEqual(result.uncited.map((row) => row.id), ["SHOP-prices-with-tax", "PAY-double-payment", "SHIP-sent-within-day"]);
+  // The files that name no row: one with no ID at all, and one whose only places are wrong.
+  assert.deepEqual(result.silent.map((file) => file.slice(code.length + 1)), ["ship.ts", "util.ts"]);
+
+  // In the files for other tools, a row that is marked as not met is skipped and not covered, and one that needs no test passes when tests are required.
+  const options = { from: join(root, ".."), requireTests: true };
+  const tests = junit(spec, result, options);
+  assert.match(tests, /<testsuites name="Shop" tests="8" failures="5" errors="0" skipped="1" time="0">/);
+  assert.match(tests, /name="PAY-paid-order-sent: [^"]*"[^>]*>\n {6}<skipped message="PAY-paid-order-sent is marked as not met: the warehouse has no API">[^<]*pay\.ts:3 \(not met\) the warehouse has no API\n[^<]*pay\.ts:4<\/skipped>/);
+  assert.match(tests, /name="PAY-no-card-numbers: [^"]*"[^>]*>\n {6}<system-out>[^<]*pay\.ts:2 \(needs no test\) a reviewer reads the schema<\/system-out>/);
+  assert.match(tests, /<failure type="wrong citation" message="SHIP-sent-within-day is marked as not met with no reason">/);
+  const lineOf = (id: string) => spec.modules.flatMap((module) => module.rows).find((row) => row.id === id)!.line;
+  const lines = lcov(spec, result, options);
+  assert.match(lines, new RegExp(`\nDA:${lineOf("PAY-paid-order-sent")},0\n`));
+  assert.match(lines, new RegExp(`\nDA:${lineOf("PAY-no-card-numbers")},1\n`));
+  assert.match(lines, new RegExp(`\nDA:${lineOf("PAY-charged-once")},1\n`));
+});
+
+test("a mark on a term or an open question is a wrong citation, and a link that leads nowhere is not read", () => {
+  const root = write(FILES);
+  const code = write({ "pay.ts": "// PAY-refunds (not met): the provider has no API for refunds\n// PAY-charge (needs no test): it is a word\n// PAY-refunds\n// PAY-charge (not met)\n" });
+  symlinkSync(join(code, "no-such-file.ts"), join(code, "gone.ts"));
+  const result = coverage(loadSpec(root), [code]);
+  assert.deepEqual(result.files.map((file) => file.slice(code.length + 1)), ["pay.ts"]);
+  assert.deepEqual(result.citations.map((c) => `${c.id}:${c.line} ${c.problem}`), [
+    "PAY-refunds:1 is marked as not met and is an open question, not a requirement",
+    "PAY-charge:2 is marked as needing no test and is a term, not a requirement",
+    // A term and an open question are cited as any row is.
+    "PAY-refunds:3 null",
+    "PAY-charge:4 is marked as not met and is a term, not a requirement",
+  ]);
+  assert.deepEqual(result.notMet, []);
+});
+
+test("coverage counts the requirements of the modules that are asked for", () => {
+  const root = write(FILES);
+  const code = write({ "pay.ts": "// PAY-charged-once\n// SHIP-sent-within-day\n// SHIP-missing-row\n" });
+  const spec = loadSpec(root);
+  const result = coverage(spec, [code], { modules: ["orders/ship.md", "SHOP"] });
+  assert.deepEqual(result.modules.map((module) => module.key), ["SHOP", "SHIP"]);
+  assert.equal(result.rows, 2);
+  assert.deepEqual(result.uncited.map((row) => row.id), ["SHOP-prices-with-tax"]);
+  // A wrong citation is found whichever modules are counted.
+  assert.deepEqual(result.citations.filter((citation) => citation.problem).map((citation) => citation.id), ["SHIP-missing-row"]);
+  assert.match(junit(spec, result, { from: root, requireTests: false }), /<testsuites name="Shop" tests="3" failures="2" /);
+  assert.throws(() => coverage(spec, [code], { modules: ["CART"] }), /no module with the key or the path CART/);
+});
+
+test("show prints one row with the rows around it, and without a name lists the modules", () => {
+  const spec = loadSpec(write(FILES));
+  assert.equal(
+    show(spec, "PAY-charged-once"),
+    [
+      "PAY-charged-once  An order is charged once, at the price shown ([SHOP-prices-with-tax])",
+      "  Requirement in Payments › Charging  (pay.md:25)",
+      "",
+      "References",
+      "  SHOP-prices-with-tax  Prices are shown with tax",
+      "",
+      "Referenced by",
+      "  PAY-double-payment  When the customer pays for an unpaid order twice, one charge is made ([PAY-charged-once])",
+    ].join("\n"),
+  );
+  assert.equal(show(spec, "PAY-charge"), "PAY-charge  Charge: One attempt to take payment\n  Term in Payments › Charging  (pay.md:21)");
+  assert.throws(() => show(spec, "PAY-no-such-row"), /no row with the ID PAY-no-such-row/);
+  assert.equal(show(spec), "SHOP  Prices  (shop.md)  1 requirement\nPAY  Payments  (pay.md)  4 requirements, 1 term, 1 open question\nSHIP  Shipping  (orders/ship.md)  1 requirement");
+});
+
+// -- the command line: JSON, and the options of coverage --------------------------
+
+/** A project with the small spec in `spec/` and code that cites it, marks it and cites nothing. */
+function project(): string {
+  return write({
+    ...Object.fromEntries(Object.entries(FILES).map(([path, text]) => [`spec/${path}`, text])),
+    "src/pay.ts": "// PAY-charged-once\n// PAY-charged-once\n// PAY-no-card-numbers (needs no test): a reviewer reads the schema\n// PAY-paid-order-sent (not met): the warehouse has no API\n",
+    "src/pay.test.ts": 'test("PAY-charged-once: one charge", () => {});\n',
+    "src/util.ts": "export const one = 1;\n",
+  });
+}
+const inside = (cwd: string, ...args: string[]) => spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: "utf8" });
+
+test("coverage lists the rows that are marked as not met, the files that cite nothing, one module, and places without lines", () => {
+  const cwd = project();
+  const all = inside(cwd, "coverage", "src");
+  assert.equal(all.status, 0);
+  assert.equal(
+    all.stdout,
+    [
+      "SHOP-prices-with-tax  Prices are shown with tax",
+      "  (not cited)",
+      "PAY-charged-once  An order is charged once, at the price shown ([SHOP-prices-with-tax])",
+      "  src/pay.test.ts:1  (test)",
+      "  src/pay.ts:1",
+      "  src/pay.ts:2",
+      "PAY-paid-order-sent  A paid order is sent ([SHIP-sent-within-day])",
+      "  src/pay.ts:4  (not met) the warehouse has no API",
+      "PAY-no-card-numbers  A card number is never stored",
+      "  src/pay.ts:3  (needs no test) a reviewer reads the schema",
+      "PAY-double-payment  When the customer pays for an unpaid order twice, one charge is made ([PAY-charged-once])",
+      "  (not cited)",
+      "SHIP-sent-within-day  A paid order is sent within a day",
+      "  (not cited)",
+      "2 of 6 rows are cited, 1 by a test, 1 not met; 0 wrong citations",
+      "",
+    ].join("\n"),
+  );
+  const last = "2 of 6 rows are cited, 1 by a test, 1 not met; 0 wrong citations\n";
+  // A row that is marked as not met is not among the rows that nothing cites.
+  assert.equal(inside(cwd, "coverage", "src", "--not-met").stdout, `PAY-paid-order-sent  A paid order is sent ([SHIP-sent-within-day])\n  src/pay.ts:4  (not met) the warehouse has no API\n${last}`);
+  assert.doesNotMatch(inside(cwd, "coverage", "src", "--not-cited").stdout, /PAY-paid-order-sent/);
+  assert.equal(inside(cwd, "coverage", "src", "--no-test").stdout, last);
+  assert.equal(inside(cwd, "coverage", "src", "--cites-nothing").stdout, `src/util.ts\n${last}1 of 3 files cites nothing\n`);
+  assert.match(inside(cwd, "coverage", "src", "--cites-nothing", "--not-met").stdout, /^PAY-paid-order-sent .*\n.*\nsrc\/util\.ts\n/);
+  assert.equal(
+    inside(cwd, "coverage", "src", "--module", "PAY", "--module=orders/ship.md", "--no-lines", "--not-cited", "--not-met").stdout,
+    [
+      "PAY-paid-order-sent  A paid order is sent ([SHIP-sent-within-day])",
+      "  src/pay.ts  (not met) the warehouse has no API",
+      "PAY-double-payment  When the customer pays for an unpaid order twice, one charge is made ([PAY-charged-once])",
+      "  (not cited)",
+      "SHIP-sent-within-day  A paid order is sent within a day",
+      "  (not cited)",
+      "2 of 5 rows are cited, 1 by a test, 1 not met; 0 wrong citations",
+      "",
+    ].join("\n"),
+  );
+  // Without lines, a file that cites a row twice is one place.
+  assert.match(inside(cwd, "coverage", "src", "--no-lines").stdout, /\nPAY-charged-once .*\n {2}src\/pay\.test\.ts {2}\(test\)\n {2}src\/pay\.ts\nPAY-paid-order-sent/);
+  assert.equal(inside(cwd, "coverage", "src", "--module", "CART").status, 2);
+  assert.equal(inside(cwd, "coverage", "src", "--module").status, 2);
+
+  // A mark with no reason is wrong, as a citation of a row that is not in the spec is.
+  writeFileSync(join(cwd, "src/ship.ts"), "// SHIP-sent-within-day (not met)\n");
+  const wrong = inside(cwd, "coverage", "src");
+  assert.equal(wrong.status, 1);
+  assert.match(wrong.stdout, /\nsrc\/ship\.ts:1: cites SHIP-sent-within-day, which is marked as not met with no reason\n2 of 6 rows are cited, 1 by a test, 1 not met; 1 wrong citation\n$/);
+  // Without lines, a file is named once for each row that it cites wrongly.
+  writeFileSync(join(cwd, "src/ship.ts"), "// SHIP-no-such-row\n// SHIP-no-such-row\n// SHIP-other-missing-row\n");
+  assert.match(inside(cwd, "coverage", "src", "--no-lines").stdout, /\nsrc\/ship\.ts: cites SHIP-no-such-row, which is not in the spec\nsrc\/ship\.ts: cites SHIP-other-missing-row, which is not in the spec\n2 of 6 rows are cited, 1 by a test, 1 not met; 3 wrong citations\n$/);
+});
+
+test("check, show and coverage print their results as JSON", () => {
+  const cwd = project();
+  const checked = inside(cwd, "check", "--json");
+  assert.equal(checked.status, 0);
+  assert.deepEqual(JSON.parse(checked.stdout), { "spec-spec": "0.3", modules: 3, rows: 8, questions: 1, failures: [] });
+  writeFileSync(join(cwd, "spec/orders/ship.md"), SHIP.replace('<a id="SHIP-sent-within-day"></a>', ""));
+  const failed = inside(cwd, "check", "--json");
+  assert.equal(failed.status, 1);
+  assert.deepEqual(JSON.parse(failed.stdout).failures, [{ file: "spec/orders/ship.md", line: 19, rule: "FORM-id-anchor", message: 'SHIP-sent-within-day has no anchor: write <a id="SHIP-sent-within-day"></a>SHIP-sent-within-day, or run spec-spec format' }]);
+  writeFileSync(join(cwd, "spec/orders/ship.md"), SHIP);
+
+  const row = JSON.parse(inside(cwd, "show", "PAY-charged-once", "--json").stdout);
+  assert.deepEqual(row.row, {
+    id: "PAY-charged-once",
+    kind: "requirement",
+    module: "PAY",
+    file: "spec/pay.md",
+    line: 25,
+    headings: ["Payments", "Charging"],
+    text: "An order is charged once, at the price shown ([SHOP-prices-with-tax])",
+    cells: { Requirement: "An order is charged once, at the price shown ([SHOP-prices-with-tax])" },
+    references: ["SHOP-prices-with-tax"],
+  });
+  assert.deepEqual(row.references.map((other: { id: string }) => other.id), ["SHOP-prices-with-tax"]);
+  assert.deepEqual(row.referencedBy.map((other: { id: string }) => other.id), ["PAY-double-payment"]);
+
+  const module = JSON.parse(inside(cwd, "show", "PAY", "--json").stdout);
+  assert.deepEqual([module.key, module.path, module.file, module.title], ["PAY", "pay.md", "spec/pay.md", "Payments"]);
+  assert.deepEqual(module.uses.map((other: { key: string }) => other.key), ["SHOP", "SHIP"]);
+  assert.deepEqual(module.scopes, [{ of: null, line: 5, covers: "- Charges", leaves: "- Receipts" }]);
+  assert.deepEqual([module.terms.length, module.requirements.length, module.questions.length], [1, 4, 1]);
+  assert.deepEqual(module.questions[0].cells, { Question: "Are refunds made from here?", "Until decided": "No refund is built" });
+  assert.deepEqual(module.referenced.map((other: { id: string }) => other.id), ["SHOP-prices-with-tax", "SHIP-sent-within-day"]);
+
+  const whole = JSON.parse(inside(cwd, "show", "--json").stdout);
+  assert.deepEqual([whole["spec-spec"], whole.title, whole.description], ["0.3", "Shop", "Sells things."]);
+  assert.deepEqual(whole.modules.map((other: { key: string; rows: unknown[] }) => [other.key, other.rows.length]), [["SHOP", 1], ["PAY", 6], ["SHIP", 1]]);
+
+  const covered = JSON.parse(inside(cwd, "coverage", "src", "--json").stdout);
+  assert.deepEqual(covered.summary, { rows: 6, cited: 2, tested: 1, notMet: 1, wrongCitations: 0, files: 3, filesThatCiteNothing: 1 });
+  assert.deepEqual(covered.requirements.map((entry: { id: string; state: string }) => [entry.id, entry.state]), [
+    ["SHOP-prices-with-tax", "not cited"],
+    ["PAY-charged-once", "cited"],
+    ["PAY-paid-order-sent", "not met"],
+    ["PAY-no-card-numbers", "cited"],
+    ["PAY-double-payment", "not cited"],
+    ["SHIP-sent-within-day", "not cited"],
+  ]);
+  assert.deepEqual(covered.requirements[2].places, [{ file: "src/pay.ts", line: 4, test: false, mark: "not met", reason: "the warehouse has no API" }]);
+  assert.deepEqual(covered.requirements[1].places[0], { file: "src/pay.test.ts", line: 1, test: true, mark: null, reason: "" });
+  assert.deepEqual([covered.requirements[1].file, covered.requirements[1].line], ["spec/pay.md", 25]);
+  assert.deepEqual(covered.wrongCitations, []);
+  assert.equal("filesThatCiteNothing" in covered, false);
+
+  // The options narrow the JSON as they narrow the text.
+  const narrow = JSON.parse(inside(cwd, "coverage", "src", "--json", "--not-met", "--cites-nothing", "--no-lines").stdout);
+  assert.deepEqual(narrow.requirements.map((entry: { id: string }) => entry.id), ["PAY-paid-order-sent"]);
+  assert.deepEqual(narrow.requirements[0].places, [{ file: "src/pay.ts", test: false, mark: "not met", reason: "the warehouse has no API" }]);
+  assert.deepEqual(narrow.filesThatCiteNothing, ["src/util.ts"]);
+  const files = JSON.parse(inside(cwd, "coverage", "src", "--json", "--cites-nothing").stdout);
+  assert.equal("requirements" in files, false);
+
+  writeFileSync(join(cwd, "src/wrong.ts"), "// PAY-no-such-row\n");
+  const wrong = inside(cwd, "coverage", "src", "--json");
+  assert.equal(wrong.status, 1);
+  assert.deepEqual(JSON.parse(wrong.stdout).wrongCitations, [{ id: "PAY-no-such-row", file: "src/wrong.ts", line: 1, problem: "is not in the spec" }]);
+});
+
+// -- what changed since a revision ------------------------------------------------------
+
+/** Runs git in a directory, as someone with a name, so that a commit can be made on any machine. */
+function git(cwd: string, ...args: string[]): string {
+  const result = spawnSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", "-c", "init.defaultBranch=main", ...args], { cwd, encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  return result.stdout.trim();
+}
+
+/** Makes a directory a git repository with one commit of everything in it. */
+function commit(cwd: string): string {
+  git(cwd, "init", "--quiet");
+  git(cwd, "add", "--all");
+  git(cwd, "commit", "--quiet", "--message", "First");
+  return git(cwd, "rev-parse", "HEAD");
+}
+
+test("FORM-id-renamed-everywhere: diff lists the rows whose words changed while the ID stayed, and the rows added and removed", () => {
+  const cwd = project();
+  const first = commit(cwd);
+  const pay = (text: string) =>
+    text
+      .replace("An order is charged once, at the price shown", "An order is charged once, for its total")
+      .replace("One attempt to take payment", "One attempt to take the total of an order")
+      .replace(/^\| <a id="PAY-no-card-numbers">.*\n/m, "")
+      // A change of spaces alone is not a change of words.
+      .replace("A paid order is sent ([SHIP", "A  paid order is sent ([SHIP")
+      .replace("| <a id=\"PAY-double-payment\">", '| PAY-refund-window | A refund is made within 14 days |\n| <a id="PAY-double-payment">');
+  writeFileSync(join(cwd, "spec/pay.md"), pay(PAY));
+  writeFileSync(join(cwd, "src/store.ts"), "// PAY-no-card-numbers\n");
+
+  const spec = loadSpec(join(cwd, "spec"));
+  const earlier = specAt(join(cwd, "spec"), "HEAD");
+  assert.equal(earlier.commit, first);
+  assert.equal(earlier.spec.modules.length, 3);
+  assert.deepEqual(earlier.spec.reports, []);
+  const found = changes(spec, earlier.spec);
+  assert.deepEqual(found.changed.map((entry) => [entry.row.id, statement(entry.was.row)]), [
+    ["PAY-charge", "Charge: One attempt to take payment"],
+    ["PAY-charged-once", "An order is charged once, at the price shown ([SHOP-prices-with-tax])"],
+  ]);
+  assert.deepEqual(found.added.map((entry) => entry.row.id), ["PAY-refund-window"]);
+  assert.deepEqual(found.removed.map((entry) => entry.row.id), ["PAY-no-card-numbers"]);
+  // Reading the earlier spec changes nothing in the working tree or the repository.
+  assert.equal(git(cwd, "status", "--porcelain"), " M spec/pay.md\n?? src/store.ts".trim());
+
+  const printed = inside(cwd, "diff", "HEAD", "src");
+  assert.equal(printed.status, 0);
+  assert.equal(
+    printed.stdout,
+    [
+      "PAY-charge  Charge: One attempt to take the total of an order",
+      "  was  Charge: One attempt to take payment",
+      "  (changed)",
+      "PAY-charged-once  An order is charged once, for its total ([SHOP-prices-with-tax])",
+      "  was  An order is charged once, at the price shown ([SHOP-prices-with-tax])",
+      "  referenced by PAY-double-payment",
+      "  src/pay.test.ts:1  (test)",
+      "  src/pay.ts:1",
+      "  src/pay.ts:2",
+      "  (changed)",
+      "PAY-refund-window  A refund is made within 14 days",
+      "  (added)",
+      "PAY-no-card-numbers  A card number is never stored",
+      "  src/pay.ts:3  (needs no test) a reviewer reads the schema",
+      "  src/store.ts:1",
+      "  (removed)",
+      "2 rows changed, 1 added, 1 removed since HEAD",
+      "",
+    ].join("\n"),
+  );
+  // Without paths, the rows are listed without the places that cite them.
+  assert.doesNotMatch(inside(cwd, "diff", first).stdout, /src\//);
+
+  const data = JSON.parse(inside(cwd, "diff", "HEAD", "src", "--json").stdout);
+  assert.deepEqual([data.revision, data.commit], ["HEAD", first]);
+  assert.deepEqual(data.changed.map((row: { id: string }) => row.id), ["PAY-charge", "PAY-charged-once"]);
+  assert.deepEqual(data.changed[1].was, { kind: "requirement", text: "An order is charged once, at the price shown ([SHOP-prices-with-tax])", cells: { Requirement: "An order is charged once, at the price shown ([SHOP-prices-with-tax])" } });
+  assert.deepEqual(data.changed[1].referencedBy, ["PAY-double-payment"]);
+  assert.deepEqual(data.changed[1].places.map((place: { file: string; line: number }) => `${place.file}:${place.line}`), ["src/pay.test.ts:1", "src/pay.ts:1", "src/pay.ts:2"]);
+  assert.deepEqual(data.added.map((row: { id: string; file: string }) => [row.id, row.file]), [["PAY-refund-window", "spec/pay.md"]]);
+  assert.deepEqual(data.removed, [
+    {
+      id: "PAY-no-card-numbers",
+      kind: "requirement",
+      module: "PAY",
+      path: "pay.md",
+      text: "A card number is never stored",
+      places: [
+        { file: "src/pay.ts", line: 3, test: false, mark: "needs no test", reason: "a reviewer reads the schema" },
+        { file: "src/store.ts", line: 1, test: false, mark: null, reason: "" },
+      ],
+    },
+  ]);
+
+  // A row that becomes an open question under the same ID is a changed row, and the line says what it was.
+  writeFileSync(join(cwd, "spec/pay.md"), PAY.replace(/^\| <a id="PAY-no-card-numbers">.*\n/m, "").replace('| <a id="PAY-refunds"></a>PAY-refunds |', '| PAY-no-card-numbers | Is a card number stored? | None is stored |\n| <a id="PAY-refunds"></a>PAY-refunds |'));
+  assert.match(inside(cwd, "diff", "HEAD").stdout, /^PAY-no-card-numbers {2}Is a card number stored\? Until decided: None is stored\n {2}was a requirement {2}A card number is never stored\n {2}\(changed\)\n1 row changed, 0 added, 0 removed since HEAD\n$/);
+
+  // With nothing changed, nothing is listed.
+  writeFileSync(join(cwd, "spec/pay.md"), PAY);
+  assert.equal(inside(cwd, "diff", "HEAD", "src").stdout, "0 rows changed, 0 added, 0 removed since HEAD\n");
+});
+
+test("diff reads a spec at the top of a repository and a module in a directory that allow names, and says when it cannot compare", () => {
+  // The spec folder is the repository.
+  const top = write(FILES);
+  commit(top);
+  writeFileSync(join(top, "orders/ship.md"), SHIP.replace("within a day", "within two days"));
+  assert.deepEqual(changes(loadSpec(top), specAt(top, "HEAD").spec).changed.map((entry) => entry.row.id), ["SHIP-sent-within-day"]);
+  assert.match(inside(top, "diff", "main").stdout, /^SHIP-sent-within-day {2}A paid order is sent within two days\n {2}was {2}A paid order is sent within a day\n {2}referenced by PAY-paid-order-sent\n {2}\(changed\)\n/);
+  assert.throws(() => specAt(top, "no-such-branch"), /git has no revision no-such-branch/);
+  assert.throws(() => specAt(top, "--output=x"), /is not a git revision/);
+  assert.equal(inside(top, "diff", "no-such-branch").status, 2);
+
+  // A module outside the spec folder, in a directory that the index allows.
+  const extra = "# Extra\n\n| ID | Requirement |\n| --- | --- |\n| <a id=\"EXTRA-one-rule\"></a>EXTRA-one-rule | One rule holds |\n";
+  const shared = write({
+    ...Object.fromEntries(Object.entries(FILES).map(([path, text]) => [`spec/${path}`, text])),
+    "spec/SPEC.md": withInfo("allow: ../shared")(INDEX.replace("- [Shipping](orders/ship.md)\n", "- [Shipping](orders/ship.md)\n- [Extra](../shared/extra.md)\n")),
+    "shared/extra.md": extra,
+  });
+  assert.deepEqual(loadSpec(join(shared, "spec")).reports, []);
+  commit(shared);
+  writeFileSync(join(shared, "shared/extra.md"), extra.replace("One rule holds", "One rule always holds"));
+  const earlier = specAt(join(shared, "spec"), "HEAD");
+  assert.deepEqual(earlier.spec.modules.map((module) => module.key), ["SHOP", "PAY", "SHIP", "EXTRA"]);
+  assert.deepEqual(changes(loadSpec(join(shared, "spec")), earlier.spec).changed.map((entry) => [entry.row.id, statement(entry.was.row)]), [["EXTRA-one-rule", "One rule holds"]]);
+
+  // Each directory that allow names is read, a module has any name, and a module outside the repository is not compared: git has no earlier form of it.
+  const row = (key: string) => `# ${key}\n\n| ID | Requirement |\n| --- | --- |\n| <a id="${key}-one-rule"></a>${key}-one-rule | One rule holds |\n`;
+  const outside = write({ "far.md": row("FAR") });
+  const wide = write({
+    ...Object.fromEntries(Object.entries(FILES).map(([path, text]) => [`app/spec/${path}`, text])),
+    "one/one.md": row("ONE"),
+    "two/two with a space.md": row("TWO"),
+    "app/spec/notes/three.markdown": row("THREE"),
+  });
+  const far = relative(join(wide, "app/spec"), outside).split(sep).join("/");
+  writeFileSync(
+    join(wide, "app/spec/SPEC.md"),
+    withInfo("allow: ../../one", "allow: ../../two", `allow: ${far}`)(`${INDEX}- [One](../../one/one.md)\n- [Two](../../two/two%20with%20a%20space.md)\n- [Three](notes/three.markdown)\n- [Far](${far}/far.md)\n`),
+  );
+  assert.deepEqual(loadSpec(join(wide, "app/spec")).reports, []);
+  assert.deepEqual(loadSpec(join(wide, "app/spec")).modules.map((module) => module.key), ["SHOP", "PAY", "SHIP", "ONE", "TWO", "THREE", "FAR"]);
+  commit(wide);
+  assert.equal(inside(join(wide, "app"), "diff", "HEAD").stdout, "0 rows changed, 0 added, 0 removed since HEAD\n");
+  for (const file of ["one/one.md", "two/two with a space.md", "app/spec/notes/three.markdown"]) writeFileSync(join(wide, file), readFileSync(join(wide, file), "utf8").replace("One rule holds", "One rule always holds"));
+  writeFileSync(join(outside, "far.md"), row("FAR").replace("One rule holds", "One rule always holds"));
+  const found = inside(join(wide, "app"), "diff", "HEAD", "--", "spec").stdout;
+  assert.deepEqual(found.split("\n").filter((line) => /^[A-Z]/.test(line)), ["ONE-one-rule  One rule always holds", "TWO-one-rule  One rule always holds", "THREE-one-rule  One rule always holds"]);
+  assert.match(found, /\n3 rows changed, 0 added, 0 removed since HEAD\n$/);
+
+  // A revision whose spec this tool cannot read is named, and no file of the temporary copy is.
+  const old = write(Object.fromEntries(Object.entries(FILES).map(([path, text]) => [`spec/${path}`, text])));
+  writeFileSync(join(old, "spec/SPEC.md"), withInfo("spec-spec: 0.1")(INDEX));
+  commit(old);
+  writeFileSync(join(old, "spec/SPEC.md"), INDEX);
+  const refused = inside(old, "diff", "HEAD");
+  assert.equal(refused.status, 2);
+  assert.equal(refused.stderr, "spec-spec: at HEAD, spec/SPEC.md names Spec Spec 0.1; this tool supports 0.2, 0.3\n");
+
+  // A spec that is one built file is compared as the modules are.
+  const handed = mkdtempSync(join(tmpdir(), "spec-spec-handed-"));
+  buildSpec(loadSpec(write(FILES)), join(handed, "spec"));
+  commit(handed);
+  const built = join(handed, "spec", "SPEC.md");
+  writeFileSync(built, readFileSync(built, "utf8").replace("| A paid order is sent within a day |", "| A paid order is sent within two days |"));
+  assert.match(inside(handed, "diff", "HEAD").stdout, /^SHIP-sent-within-day {2}A paid order is sent within two days\n {2}was {2}A paid order is sent within a day\n {2}referenced by PAY-paid-order-sent\n {2}\(changed\)\n1 row changed, 0 added, 0 removed since HEAD\n$/);
+
+  // A folder that is in no repository, and a revision that has no spec at the place of the folder.
+  const loose = write(FILES);
+  assert.throws(() => specAt(loose, "HEAD"), /is not in a git repository/);
+  const late = write({ "README.md": "# Shop\n" });
+  commit(late);
+  for (const [path, text] of Object.entries(FILES)) {
+    mkdirSync(dirname(join(late, "spec", path)), { recursive: true });
+    writeFileSync(join(late, "spec", path), text);
+  }
+  assert.throws(() => specAt(join(late, "spec"), "HEAD"), /HEAD has no spec in spec/);
+});
+
+test("show lists the modules of a spec folder that is given alone", () => {
+  assert.match(run("show", "examples/hop").stdout, /^HOP {2}Product {2}\(product\.md\)/);
+  assert.match(run("show", "examples/hop/spec", "--json").stdout, /^\{\n {2}"spec-spec": "0\.3",\n {2}"title": "Hop"/);
+  assert.match(run("show", "spec").stdout, /^SPEC {2}The standard {2}\(standard\.md\)/);
+  // A name that is a module of the spec found from here is the module, whatever directory has the name.
+  const cwd = project();
+  mkdirSync(join(cwd, "PAY"));
+  assert.match(inside(cwd, "show", "PAY").stdout, /^PAY {2}Payments {2}\(pay\.md\)/);
+  assert.match(inside(cwd, "show", ".").stdout, /^SHOP {2}Prices {2}\(shop\.md\)/);
+  // A directory that holds no spec is not a spec folder: it is taken as the name of a module, and there is none.
+  assert.equal(inside(cwd, "show", "src").status, 2);
+  assert.equal(run("show", "packages/no-such-directory").status, 2);
+});
+
 test("the command exits 2 when it cannot act", () => {
   assert.equal(run("check", tmpdir()).status, 2);
   assert.equal(run("nonsense").status, 2);
-  assert.equal(run("show").status, 2);
+  assert.equal(run("show", "NOPE").status, 2);
+  assert.equal(run("show", "NOPE-no-such-row").status, 2);
+  assert.equal(run("format", "spec", "--json").status, 2);
+  assert.equal(run("diff").status, 2);
   assert.equal(run("outline").status, 2);
   assert.equal(run("coverage").status, 2);
   assert.equal(run("check", "spec", "--since", "HEAD").status, 2);
-  assert.match(run("--version").stdout, /Spec Spec 0\.2/);
+  assert.match(run("--version").stdout, /Spec Spec 0\.2, 0\.3\)/);
 });

@@ -3,7 +3,7 @@
  * Nothing here uses the editor's API, so that it can be tested without the editor.
  */
 import { basename, dirname, join, relative, sep } from "node:path";
-import { findRoot, formatModule, ID_SOURCE, isTest, loadSpec, statement, type Kind, type Module, type Row, type Spec } from "../../spec-spec/src/index.ts";
+import { findRoot, formatModule, gitDirectory, ID_SOURCE, isTest, loadSpec, markAfter, markProblem, specAt, statement, words, type Kind, type Mark, type Module, type Row, type Spec } from "../../spec-spec/src/index.ts";
 
 /** A stretch of one line. Lines and characters are counted from 0, as the editor counts them. */
 export interface Span {
@@ -135,15 +135,78 @@ function sectionOf(row: Row, module: Module): string {
   return [nameOf(module), ...row.headings.filter((heading) => heading !== module.title)].join(" › ");
 }
 
-/** A row as Markdown, for the box that the editor shows when the reader points at its ID. `dir` is the directory that links in the text are relative to. */
-export function describe(spec: Spec, id: string): { markdown: string; dir: string } | null {
+/** The rows of a spec as they were at a revision in git, by their IDs: each as one line of text, and as the words that are compared. */
+export interface Baseline {
+  revision: string;
+  rows: ReadonlyMap<string, { text: string; words: string }>;
+}
+
+/**
+ * Reads the rows that the spec in `root` had at a revision in git. When they cannot be read, gives the reason as text: the folder is in no repository,
+ * git has no such revision, or the revision has no spec there.
+ */
+export function baseline(root: string, revision: string): Baseline | string {
+  try {
+    const { spec } = specAt(root, revision);
+    return { revision, rows: new Map(spec.modules.flatMap((module) => module.rows.map((row) => [row.id, { text: statement(row), words: words(row) }]))) };
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+}
+
+/** The directory in which git keeps the repository that holds a spec folder, or null for a folder in no repository. git writes there when it moves to another commit. */
+export const gitDirectoryOf = (root: string): string | null => gitDirectory(root);
+
+/**
+ * Whether a glob pattern of the editor matches a path that is written from a workspace folder, with forward slashes.
+ * In a pattern, `**` stands for any directories, `*` and `?` for characters other than `/`, `{a,b}` for either word, and `[a-z]` for one character.
+ */
+export function matchesGlob(pattern: string, path: string): boolean {
+  let body = "";
+  let braces = 0;
+  for (let at = 0; at < pattern.length; at++) {
+    const char = pattern[at]!;
+    if (pattern.startsWith("**/", at)) (body += "(?:.*/)?"), (at += 2);
+    else if (pattern.startsWith("**", at)) (body += ".*"), (at += 1);
+    else if (char === "*") body += "[^/]*";
+    else if (char === "?") body += "[^/]";
+    else if (char === "{") (body += "(?:"), braces++;
+    else if (char === "}" && braces > 0) (body += ")"), braces--;
+    else if (char === "," && braces > 0) body += "|";
+    else if (char === "[" && pattern.indexOf("]", at + 2) > 0) {
+      const end = pattern.indexOf("]", at + 2);
+      const set = pattern.slice(at + 1, end);
+      body += `[${set.startsWith("!") ? `^${set.slice(1)}` : set}]`.replace(/\\/g, "\\\\");
+      at = end;
+    } else body += char.replace(/[.+^$()|[\]{}\\]/, "\\$&");
+  }
+  try {
+    return braces === 0 && new RegExp(`^${body}$`).test(path);
+  } catch {
+    return false;
+  }
+}
+
+/** What a row was at the revision of a baseline, as one line of text, when its words have changed since while its ID stayed. Null for a row that is the same or new. */
+export function was(row: Row, earlier: Baseline | null | undefined): string | null {
+  const before = earlier?.rows.get(row.id);
+  return before && before.words !== words(row) ? before.text : null;
+}
+
+/**
+ * A row as Markdown, for the box that the editor shows when the reader points at its ID. `dir` is the directory that links in the text are relative to.
+ * With a baseline, a row whose words changed since its revision says so, and what it was.
+ */
+export function describe(spec: Spec, id: string, earlier?: Baseline | null): { markdown: string; dir: string } | null {
   const found = rowOf(spec, id);
   if (!found) return null;
   const { row, module } = found;
   const cell = (name: string) => row.cells[row.columns.indexOf(name)] ?? "";
   const body =
     row.kind === "term" ? `**${cell("Term")}**: ${cell("Meaning")}` : row.kind === "question" ? `${cell("Question")}\n\nUntil decided: ${cell("Until decided")}` : cell("Requirement");
-  return { markdown: `**${id}**\n\n${body}\n\n*${KINDS[row.kind]} in ${sectionOf(row, module)}*`, dir: module.dir };
+  const before = was(row, earlier);
+  const changed = before === null ? "" : `\n\nChanged since \`${earlier!.revision}\`. It was: ${before}`;
+  return { markdown: `**${id}**\n\n${body}\n\n*${KINDS[row.kind]} in ${sectionOf(row, module)}*${changed}`, dir: module.dir };
 }
 
 /** Where an ID is declared: the ID in its row, after the anchor if the row has one. */
@@ -553,6 +616,14 @@ export interface Node {
   tested: boolean | null;
   /** For a citation: whether it is in a file that holds tests. */
   test?: boolean;
+  /** For a place in code that marks the row: the mark. A place that marks a row as not met is not a citation of it. */
+  mark?: Mark;
+  /** For a place in code that marks the row and gives no reason: what is wrong with it. Such a place is neither a mark nor a citation. */
+  problem?: string;
+  /** False for a requirement that a mark in the code says is not met, and for each section, module and spec that holds one. Absent for every other item. */
+  met?: false;
+  /** True for a row whose words changed since the revision that the spec is compared with, while its ID stayed. Absent for every other item. */
+  changed?: true;
   /** True for an item of a spec that was read from a built file: the item is not changed from the tree. */
   fixed?: boolean;
   children: Node[];
@@ -576,15 +647,26 @@ const notCited = (n: number): string => (n === 0 ? "" : `${n} not cited in code`
 const untestedIn = (nodes: readonly Node[]): number => nodes.reduce((sum, node) => sum + (node.kind === "requirement" && node.cited === true && node.tested === false ? 1 : 0) + untestedIn(node.children), 0);
 const allTested = (nodes: readonly Node[]): boolean | null => (nodes.some((node) => node.tested === false) ? false : nodes.some((node) => node.tested === true) ? true : null);
 const noTest = (n: number): string => (n === 0 ? "" : `${n} with no test`);
-/** What an item that holds rows says beside its name about the requirements under it. */
-const lacking = (nodes: readonly Node[]): string[] => [notCited(uncitedIn(nodes)), noTest(untestedIn(nodes))];
+const isRowNode = (node: Node): boolean => node.kind === "requirement" || node.kind === "term" || node.kind === "question";
+const changedIn = (nodes: readonly Node[]): number => nodes.reduce((sum, node) => sum + (isRowNode(node) ? (node.changed ? 1 : 0) : changedIn(node.children)), 0);
+const notMetIn = (nodes: readonly Node[]): number => nodes.reduce((sum, node) => sum + (isRowNode(node) ? (node.met === false ? 1 : 0) : notMetIn(node.children)), 0);
+/** What an item that holds rows says beside its name about the rows under it. */
+const lacking = (nodes: readonly Node[]): string[] => {
+  const changed = changedIn(nodes);
+  const notMet = notMetIn(nodes);
+  return [changed === 0 ? "" : `${changed} changed`, notCited(uncitedIn(nodes)), notMet === 0 ? "" : `${notMet} not met`, noTest(untestedIn(nodes))];
+};
+/** The mark of an item that holds a requirement that is not met. */
+const unmet = (nodes: readonly Node[]): { met?: false } => (nodes.some((node) => node.met === false) ? { met: false } : {});
 
 /**
  * The tree of a spec: its modules, their sections and their rows. Under each row are the places in the spec that reference it, then the places outside the spec that cite it.
  * `citations` are the words with the shape of an ID in the files that belong with this spec, and paths of those files are shown from `base`.
  * A citation in a file that holds tests, by the setting `tests` of the spec, counts as a test of the row.
+ * A place that marks a row as not met is shown under the row and is not a citation of it, and a citation that says the row needs no test stands for the test.
+ * With `earlier`, a row whose words changed since that revision is marked as changed.
  */
-export function outline(loaded: Loaded, citations: readonly Citation[], base: string): Node {
+export function outline(loaded: Loaded, citations: readonly Citation[], base: string, earlier?: Baseline | null): Node {
   const { root, spec } = loaded;
   const index = { file: join(root, "SPEC.md"), line: 0, start: 0, end: 0 };
   const folder = path(base, root) || basename(root);
@@ -603,7 +685,8 @@ export function outline(loaded: Loaded, citations: readonly Citation[], base: st
   const tests = new Map<string, boolean>();
   const inTest = (file: string): boolean => tests.get(file) ?? (tests.set(file, isTest(spec, file)), tests.get(file)!);
   // Tests are not required: a spec is marked for the tests it lacks only once a test cites one of its rows.
-  const anyTest = citations.some((citation) => inTest(citation.file) && rowOf(spec, citation.id) !== null);
+  // A place that marks a row as not met is not a citation, and neither is a place whose mark is wrong.
+  const anyTest = citations.some((citation) => inTest(citation.file) && namesRow(spec, citation) && markAfter(citation.text, citation.end)?.mark !== "not met");
 
   const rowNode = (row: Row, module: Module, parent: string): Node => {
     const id = unique(`${parent}/${row.id}`);
@@ -616,21 +699,41 @@ export function outline(loaded: Loaded, citations: readonly Citation[], base: st
         const label = `${path(root, place.file)}:${place.line + 1}`;
         return { id: `${id}@${label}`, kind: "reference", row: row.id, label, description: short(from.lines[place.line] ?? ""), tooltip: `Referenced in ${nameOf(from)}`, place, cited: null, tested: null, children: [] };
       });
-    const cites = (byId.get(row.id) ?? []).filter(once).map((citation): Node => {
+    const reasons: string[] = [];
+    // A line that names the row twice is one place. It is the mention with a mark, when one has it.
+    const mentions = byId.get(row.id) ?? [];
+    const withMark = new Set(mentions.filter((citation) => markAfter(citation.text, citation.end)).map((citation) => `${citation.file}:${citation.line}`));
+    const places = mentions.filter((citation) => !withMark.has(`${citation.file}:${citation.line}`) || markAfter(citation.text, citation.end)).filter(once).map((citation): Node => {
       const label = `${path(base, citation.file)}:${citation.line + 1}`;
       const place = { file: citation.file, line: citation.line, start: citation.start, end: citation.end };
       const test = inTest(citation.file);
-      return { id: `${id}@${citation.file}:${citation.line}`, kind: "citation", row: row.id, label, description: short(citation.text), tooltip: `Cited in ${test ? "a test, " : ""}${label}`, place, cited: null, tested: null, test, children: [] };
+      const node: Node = { id: `${id}@${citation.file}:${citation.line}`, kind: "citation", row: row.id, label, description: short(citation.text), tooltip: `Cited in ${test ? "a test, " : ""}${label}`, place, cited: null, tested: null, test, children: [] };
+      const marked = markAfter(citation.text, citation.end);
+      if (!marked) return node;
+      // A mark with no reason, or on a row that is not a requirement, is neither a mark nor a citation.
+      const problem = markProblem(row.kind, marked);
+      if (problem) return { ...node, problem, tooltip: `${row.id} ${problem} in ${label}${marked.reason === "" && row.kind === "requirement" ? ": write a colon and the reason after the mark, on the same line" : ""}` };
+      if (marked.mark === "not met") {
+        reasons.push(marked.reason);
+        return { ...node, mark: marked.mark, tooltip: `Marked as not met in ${label}: ${marked.reason}` };
+      }
+      return { ...node, mark: marked.mark, tooltip: `${node.tooltip}, which says that the row needs no test: ${marked.reason}` };
     });
-    const cited = row.kind === "requirement" ? cites.length > 0 : null;
+    const cites = places.filter((node) => !node.problem && node.mark !== "not met");
+    const notMet = row.kind === "requirement" && reasons.length > 0;
+    const cited = row.kind === "requirement" && !notMet ? cites.length > 0 : null;
     const checks = cites.filter((cite) => cite.test).length;
-    const tested = cited === null || !anyTest ? null : checks > 0;
+    const waived = cites.some((cite) => cite.mark === "needs no test");
+    const tested = cited === null || !anyTest ? null : checks > 0 || waived;
     const text = statement(row);
+    const before = was(row, earlier);
     const where = `${KINDS[row.kind]} in ${sectionOf(row, module)}`;
-    const places = cited ? `\nCited in ${count(cites.length, "place")}${tested === null ? "" : tested ? `, ${checks} in tests` : ", none in a test"}` : "\nNo code cites this requirement";
-    const tooltip = `${row.id}\n\n${text}\n\n${where}${cited === null ? "" : places}`;
-    const description = cited === false ? `not cited · ${text}` : tested === false ? `no test · ${text}` : text;
-    return { id, kind: row.kind, row: row.id, label: row.id, description, tooltip, place: declaration(spec, row.id), cited, tested, children: [...references, ...cites] };
+    const inTests = tested === null ? "" : checks > 0 ? `, ${checks} in tests` : waived ? ", none in a test: a citation says that it needs none" : ", none in a test";
+    const said = notMet ? `\nMarked as not met: ${reasons.join("; ")}` : cited === null ? "" : cited ? `\nCited in ${count(cites.length, "place")}${inTests}` : "\nNo code cites this requirement";
+    const tooltip = `${row.id}\n\n${text}\n\n${where}${said}${before === null ? "" : `\n\nChanged since ${earlier!.revision}. It was: ${before}`}`;
+    const marks = [before === null ? "" : "changed", notMet ? "not met" : cited === false ? "not cited" : tested === false ? "no test" : ""].filter(Boolean);
+    const description = [...marks, text].join(" · ");
+    return { id, kind: row.kind, row: row.id, label: row.id, description, tooltip, place: declaration(spec, row.id), cited, tested, ...(notMet ? { met: false } : {}), ...(before === null ? {} : { changed: true }), children: [...references, ...places] };
   };
 
   const moduleNode = (module: Module): Node => {
@@ -645,16 +748,16 @@ export function outline(loaded: Loaded, citations: readonly Citation[], base: st
       const section = unique(`${id}/${name}`);
       const nodes = rows.map((row) => rowNode(row, module, section));
       const place = declaration(spec, rows[0]!.id);
-      children.push({ id: section, kind: "section", label: name, description: lacking(nodes).filter(Boolean).join(" · "), tooltip: `${name}: ${count(rows.length, "row")}`, place, cited: allCited(nodes), tested: allTested(nodes), children: nodes });
+      children.push({ id: section, kind: "section", label: name, description: lacking(nodes).filter(Boolean).join(" · "), tooltip: `${name}: ${count(rows.length, "row")}`, place, cited: allCited(nodes), tested: allTested(nodes), ...unmet(nodes), children: nodes });
     }
     const description = [module.key, ...lacking(children)].filter(Boolean).join(" · ");
     const tooltip = [`${nameOf(module)} (${module.path})`, module.description, count(module.rows.length, "row")].filter(Boolean).join("\n\n");
-    return { id, kind: "module", label: nameOf(module), description, tooltip, place: { file: module.file, line: module.line - 1, start: 0, end: 0 }, cited: allCited(children), tested: allTested(children), children };
+    return { id, kind: "module", label: nameOf(module), description, tooltip, place: { file: module.file, line: module.line - 1, start: 0, end: 0 }, cited: allCited(children), tested: allTested(children), ...unmet(children), children };
   };
 
   const children = spec.modules.map(moduleNode);
   const description = [folder, spec.built ? "read only" : "", ...lacking(children)].filter(Boolean).join(" · ");
-  const top: Node = { id: root, kind: "spec", label: spec.index.title || folder, description, tooltip: `${spec.index.title || folder}: ${summary(loaded)}`, place: index, cited: allCited(children), tested: allTested(children), children };
+  const top: Node = { id: root, kind: "spec", label: spec.index.title || folder, description, tooltip: `${spec.index.title || folder}: ${summary(loaded)}`, place: index, cited: allCited(children), tested: allTested(children), ...unmet(children), children };
   // Every item of a built spec says that it is not changed from the tree.
   const fix = (node: Node): void => {
     node.fixed = true;
@@ -662,6 +765,32 @@ export function outline(loaded: Loaded, citations: readonly Citation[], base: st
   };
   if (spec.built) fix(top);
   return top;
+}
+
+/** Whether a place in code names a row rightly: the row is in the spec, and a mark after its ID is on a requirement and has a reason. */
+function namesRow(spec: Spec, citation: Citation): boolean {
+  const found = rowOf(spec, citation.id);
+  const marked = found ? markAfter(citation.text, citation.end) : null;
+  return found !== null && (!marked || markProblem(found.row.kind, marked) === null);
+}
+
+/** A file that cites nothing, for the list that the editor shows. */
+export interface Silent {
+  file: string;
+  /** The path of the file from `base`. */
+  label: string;
+}
+
+/**
+ * The files beside a spec that cite nothing: those among `files` in which no line names a row of the spec. `files` are the files of text that belong with this spec,
+ * `citations` the words with the shape of an ID in them, and the paths are shown from `base`. A mark with no reason names no row.
+ */
+export function citeNothing(spec: Spec, files: readonly string[], citations: readonly Citation[], base: string): Silent[] {
+  const naming = new Set(citations.filter((citation) => namesRow(spec, citation)).map((citation) => citation.file));
+  return files
+    .filter((file) => !naming.has(file))
+    .map((file) => ({ file, label: path(base, file) }))
+    .sort((a, b) => a.label.localeCompare(b.label));
 }
 
 /** What is carried when an item of the tree is dragged into a file. */

@@ -1,7 +1,7 @@
 {
   "name": "spec-spec-vscode",
   "displayName": "Spec Spec",
-  "description": "Checks a Spec Spec spec as you type, shows the spec as a tree with the places that reference and cite each row, completes IDs, and formats the spec.",
+  "description": "Checks a Spec Spec spec as you type, shows the spec as a tree with the places that reference and cite each row, marks the rows that changed since a git revision, lists the files that cite nothing, completes IDs, and formats the spec.",
   "version": "0.2.3",
   "publisher": "chickens",
   "private": true,
@@ -115,6 +115,13 @@
           "name": "Spec Spec",
           "icon": "media/mark.svg",
           "contextualTitle": "Spec Spec"
+        },
+        {
+          "id": "spec-spec.files",
+          "name": "Files that cite nothing",
+          "icon": "media/mark.svg",
+          "contextualTitle": "Spec Spec",
+          "visibility": "collapsed"
         }
       ]
     },
@@ -122,6 +129,10 @@
       {
         "view": "spec-spec.tree",
         "contents": "No spec was found in this workspace. A spec is a folder with a file named SPEC.md, which lists the modules of the spec."
+      },
+      {
+        "view": "spec-spec.files",
+        "contents": "No file is listed. A file is listed here when it sits beside a spec and no line of it cites a row of the spec."
       }
     ],
     "menus": {
@@ -254,6 +265,11 @@
           "type": "string",
           "default": "**/{node_modules,dist,build,out,target,vendor,coverage}/**",
           "description": "A glob pattern for the files and folders that are not searched for citations of IDs. Markdown files, and files and folders whose name starts with a dot, are never searched."
+        },
+        "spec-spec.compareWith": {
+          "type": "string",
+          "default": "HEAD",
+          "description": "The git revision that the rows of a spec are compared with, such as HEAD, main or a tag. A row whose words changed since that revision while its ID stayed is marked `changed` in the tree, and pointing at its ID shows what it was. Leave it empty to compare with nothing."
         },
         "spec-spec.open": {
           "type": "string",

@@ -25,6 +25,10 @@ const NEW_FOLDER = "spec-spec.newFolder";
 const RENAME_KEY = "spec-spec.renameKey";
 const RENAME_ID = "spec-spec.renameId";
 const TREE = "spec-spec.tree";
+/** The view that lists the files beside a spec that cite nothing. */
+const FILES = "spec-spec.files";
+/** How long after git moves to another commit the specs are compared with their revision again, in milliseconds. */
+const COMPARE_DELAY = 300;
 /** The kind of data that an item dragged from the tree carries. */
 const DRAGGED = "application/vnd.spec-spec.items";
 const DROP_KIND = vscode.DocumentDropOrPasteEditKind.Text.append("spec-spec");
@@ -134,11 +138,18 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
       // Beside the title of the view: the name of the spec, or how many specs the workspace has.
       const specs = [...loaded.values()];
       tree.description = specs.length === 1 ? specs[0]!.spec?.index.title || undefined : specs.length > 1 ? `${specs.length} specs` : undefined;
+      // Beside the title of the second view: how many of the files beside the specs cite nothing.
+      const lists = silent();
+      const none = lists.reduce((sum, list) => sum + list.files.length, 0);
+      const of = lists.reduce((sum, list) => sum + list.of, 0);
+      files.description = of === 0 ? undefined : `${none} of ${of}`;
       treeChanged.fire();
     }, 100);
   };
 
   const within = (file: string, dir: string): boolean => file === dir || file.startsWith(dir + sep);
+  /** The files outside the specs that were read as text. The ones among them that name no row are listed as citing nothing. */
+  const read = new Set<string>();
   /** Whether a file is searched for citations: not Markdown, and not in a directory that the CLI's `coverage` skips too. */
   const searched = (file: string): boolean => {
     const names = vscode.workspace.asRelativePath(file, false).split(/[\\/]/);
@@ -147,11 +158,16 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
   /** Reads one file for words with the shape of an ID. */
   const search = async (file: string): Promise<void> => {
     mentions.delete(file);
+    read.delete(file);
     if (!searched(file)) return;
     try {
       const stats = await stat(file);
       if (!stats.isFile() || stats.size > 1_000_000) return;
-      const found = language.idsIn(await readFile(file, "utf8"));
+      const text = await readFile(file, "utf8");
+      // A file that is not text cites nothing, and is not listed as a file that cites nothing either.
+      if (text.includes("\0")) return;
+      read.add(file);
+      const found = language.idsIn(text);
       if (found.length > 0) mentions.set(file, found);
     } catch {
       // A file that is gone or cannot be read cites nothing.
@@ -165,14 +181,61 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
     const files = (await vscode.workspace.findFiles("**/*", exclude || null, 50_000)).filter((uri) => uri.scheme === "file").map((uri) => uri.fsPath);
     if (mine !== searches) return;
     mentions.clear();
+    read.clear();
     for (let at = 0; at < files.length && mine === searches; at += 32) await Promise.all(files.slice(at, at + 32).map(search));
     redraw();
   };
+  /** Whether a file belongs with a spec: it sits beside the spec, outside every spec folder. */
+  const beside = (file: string, root: string): boolean => rootOf(file) === root && ![...loaded.keys()].some((folder) => within(file, folder));
   /** The citations that belong with a spec: those in the files that sit beside it, outside every spec folder. */
-  const citationsOf = (root: string): language.Citation[] => {
-    const folders = [...loaded.keys()];
-    return [...mentions].flatMap(([file, found]) => (rootOf(file) === root && !folders.some((folder) => within(file, folder)) ? found.map((mention) => ({ ...mention, file })) : []));
+  const citationsOf = (root: string): language.Citation[] => [...mentions].flatMap(([file, found]) => (beside(file, root) ? found.map((mention) => ({ ...mention, file })) : []));
+
+  /** The rows that each spec had at the revision it is compared with, by its folder. Null for a spec that cannot be compared. */
+  const baselines = new Map<string, language.Baseline | null>();
+  /** Reads from git the rows that a spec had at the revision that the setting `spec-spec.compareWith` names. */
+  const compare = (root: string): void => {
+    const revision = vscode.workspace.getConfiguration("spec-spec").get("compareWith", "HEAD").trim();
+    watch(root);
+    const found = revision === "" ? null : language.baseline(root, revision);
+    baselines.set(root, typeof found === "string" ? null : found);
+    // A revision that the person chose and that cannot be read is said once. With the setting as it comes, a folder that git has no commit of is simply not compared.
+    if (typeof found === "string" && revision !== "HEAD" && !told.has(`${root}\n${revision}\n${found}`)) {
+      told.add(`${root}\n${revision}\n${found}`);
+      void vscode.window.showWarningMessage(`Spec Spec: the spec is not compared with ${revision}, the revision that the setting spec-spec.compareWith names: ${found}`);
+    }
+    redraw();
   };
+  /** The failures to compare that were said already. */
+  const told = new Set<string>();
+  /** The directories of git outside the workspace folders that are watched, each with its watcher. */
+  const watched = new Map<string, { dispose(): unknown }[]>();
+  /**
+   * Watches the repository that holds a spec when git keeps it outside the workspace folders: above the folder that is open, or apart from it for a worktree.
+   * The watcher of the workspace sees a `.git` directory inside a workspace folder.
+   */
+  const watch = (root: string): void => {
+    const dir = language.gitDirectoryOf(root);
+    if (!dir || watched.has(dir) || vscode.workspace.getWorkspaceFolder(vscode.Uri.file(dir))) return;
+    const moved = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(dir), "{HEAD,logs/HEAD}"));
+    watched.set(dir, [moved, moved.onDidCreate(compareSoon), moved.onDidChange(compareSoon)]);
+  };
+  let comparing: ReturnType<typeof setTimeout> | undefined;
+  /** Compares every spec again, once for changes that come together. */
+  const compareSoon = (): void => {
+    clearTimeout(comparing);
+    comparing = setTimeout(() => [...loaded.keys()].forEach(compare), COMPARE_DELAY);
+  };
+
+  /** The files that cite nothing, for each spec that has some. */
+  const silent = (): { result: language.Loaded; base: string; files: language.Silent[]; of: number }[] =>
+    [...loaded.values()]
+      .sort((a, b) => a.root.localeCompare(b.root))
+      .flatMap((result) => {
+        if (!result.spec) return [];
+        const base = vscode.workspace.getWorkspaceFolder(vscode.Uri.file(result.root))?.uri.fsPath ?? dirname(result.root);
+        const all = [...read].filter((file) => beside(file, result.root));
+        return [{ result, base, files: language.citeNothing(result.spec, all, citationsOf(result.root), base), of: all.length }];
+      });
 
   /** A place as a link to its file, with the line and the character in the fragment, as the editor reads them from a link that is dragged: `L3,5`. */
   const placeUri = (place: language.Place): vscode.Uri => vscode.Uri.file(place.file).with({ fragment: `L${place.line + 1},${place.start + 1}` });
@@ -181,7 +244,7 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
   const outlines = (): language.Node[] => {
     const specs = [...loaded.values()]
       .sort((a, b) => a.root.localeCompare(b.root))
-      .map((result) => language.outline(result, citationsOf(result.root), vscode.workspace.getWorkspaceFolder(vscode.Uri.file(result.root))?.uri.fsPath ?? dirname(result.root)));
+      .map((result) => language.outline(result, citationsOf(result.root), vscode.workspace.getWorkspaceFolder(vscode.Uri.file(result.root))?.uri.fsPath ?? dirname(result.root), baselines.get(result.root)));
     return specs.length === 1 && specs[0]!.children.length > 0 ? specs[0]!.children : specs;
   };
   const tree = vscode.window.createTreeView<language.Node>(TREE, {
@@ -222,16 +285,20 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
         // An item of a built spec has another name for the menus, so that it is offered nothing that changes the spec.
         item.contextValue = node.fixed && node.kind !== "citation" ? `${node.kind}.built` : node.kind;
         // A requirement that no code cites has an empty circle in the colour of a warning, and so does each item above it, up to the spec.
-        // One that code cites but no test does has a half circle, and so does each item above it that has nothing uncited.
+        // One that the code marks as not met has a struck circle, and so does each item above it that has nothing uncited.
+        // One that code cites but no test does has a half circle, and so does each item above it that has nothing uncited or not met.
         // An item whose requirements are all cited, by a test where the spec has tests that cite rows, has a green tick.
+        // Under a row, a place that marks it as not met has the struck circle, and a mark with no reason has a warning.
         item.iconPath =
           node.cited === false
             ? new vscode.ThemeIcon("circle-outline", new vscode.ThemeColor("list.warningForeground"))
-            : node.tested === false
-              ? new vscode.ThemeIcon("color-mode", new vscode.ThemeColor("charts.blue"))
-              : node.cited
-                ? new vscode.ThemeIcon("pass", new vscode.ThemeColor("testing.iconPassed"))
-                : new vscode.ThemeIcon(node.test ? "beaker" : ICONS[node.kind]);
+            : node.met === false
+              ? new vscode.ThemeIcon("circle-slash", new vscode.ThemeColor("list.warningForeground"))
+              : node.tested === false
+                ? new vscode.ThemeIcon("color-mode", new vscode.ThemeColor("charts.blue"))
+                : node.cited
+                  ? new vscode.ThemeIcon("pass", new vscode.ThemeColor("testing.iconPassed"))
+                  : new vscode.ThemeIcon(node.problem ? "warning" : node.mark === "not met" ? "circle-slash" : node.test ? "beaker" : ICONS[node.kind]);
         if (node.place) {
           item.command = { command: OPEN, title: "Open", arguments: [node.place] };
           // With its file, an item is dragged as the file is from the Explorer, so that a chat attaches the file.
@@ -239,6 +306,35 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
           item.resourceUri = placeUri(node.place);
         }
         return item;
+      },
+    },
+  });
+
+  /** An item of the second view: a file that cites nothing, or a spec that has such files when the workspace has several specs. */
+  type FileItem = { file: string; label: string } | { name: string; root: string; files: language.Silent[] };
+  /** The second view: the files beside each spec that cite nothing. Selecting one opens it. */
+  const files = vscode.window.createTreeView<FileItem>(FILES, {
+    treeDataProvider: {
+      onDidChangeTreeData: treeChanged.event,
+      getChildren(item) {
+        if (item) return "files" in item ? item.files : [];
+        const lists = silent();
+        return lists.length === 1 ? lists[0]!.files : lists.filter((list) => list.files.length > 0).map((list) => ({ name: list.result.spec?.index.title || basename(list.result.root), root: list.result.root, files: list.files }));
+      },
+      getTreeItem(item) {
+        if ("files" in item) {
+          const group = new vscode.TreeItem(item.name, vscode.TreeItemCollapsibleState.Expanded);
+          group.id = `spec:${item.root}`;
+          group.description = `${item.files.length} ${item.files.length === 1 ? "file" : "files"}`;
+          return group;
+        }
+        const entry = new vscode.TreeItem(item.label, vscode.TreeItemCollapsibleState.None);
+        entry.id = item.file;
+        entry.tooltip = `${item.label} cites no row of the spec`;
+        entry.iconPath = new vscode.ThemeIcon("file");
+        entry.resourceUri = vscode.Uri.file(item.file);
+        entry.command = { command: "vscode.open", title: "Open", arguments: [vscode.Uri.file(item.file)] };
+        return entry;
       },
     },
   });
@@ -260,6 +356,11 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
     for (const file of shown.get(root) ?? []) if (!byFile.has(file)) diagnostics.delete(vscode.Uri.file(file));
     for (const [file, list] of byFile) diagnostics.set(vscode.Uri.file(file), list);
     shown.set(root, [...byFile.keys()]);
+    // A spec that is read for the first time is compared with its revision in git, once the editor is free.
+    if (!baselines.has(root)) {
+      baselines.set(root, null);
+      compareSoon();
+    }
     showStatus();
     redraw();
     return result;
@@ -271,6 +372,7 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
     timers.delete(root);
     stale.delete(root);
     loaded.delete(root);
+    baselines.delete(root);
     for (const file of shown.get(root) ?? []) diagnostics.delete(vscode.Uri.file(file));
     shown.delete(root);
     redraw();
@@ -566,8 +668,14 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
   /** The files that can cite a row change too. */
   const code = vscode.workspace.createFileSystemWatcher("**/*");
   const written = (uri: vscode.Uri): void => {
-    if (uri.scheme === "file" && searched(uri.fsPath)) void search(uri.fsPath).then(redraw);
+    if (uri.scheme !== "file" || !searched(uri.fsPath)) return;
+    // A file that the setting leaves out of the search is left out when it is written too.
+    const exclude = vscode.workspace.getConfiguration("spec-spec").get("citations.exclude", "");
+    if (exclude && language.matchesGlob(exclude, vscode.workspace.asRelativePath(uri.fsPath, false).split(/[\\/]/).join("/"))) return;
+    void search(uri.fsPath).then(redraw);
   };
+  /** git writes these files when it moves to another commit: after a commit, a checkout, a merge or a reset. The revision that a spec is compared with can name another commit then. */
+  const moved = vscode.workspace.createFileSystemWatcher("**/.git/{HEAD,logs/HEAD}");
   const onMarkdown = (document: vscode.TextDocument): void => {
     if (document.uri.scheme === "file" && document.languageId === "markdown") touched(document.uri.fsPath);
   };
@@ -585,11 +693,18 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
     code.onDidDelete((uri) => {
       // A directory that is deleted takes its files with it.
       for (const file of [...mentions.keys()]) if (within(file, uri.fsPath)) mentions.delete(file);
+      for (const file of [...read]) if (within(file, uri.fsPath)) read.delete(file);
       redraw();
     }),
+    moved,
+    moved.onDidCreate(compareSoon),
+    moved.onDidChange(compareSoon),
+    { dispose: () => watched.forEach((list) => list.forEach((item) => item.dispose())) },
     tree,
+    files,
     treeChanged,
     { dispose: () => clearTimeout(drawing) },
+    { dispose: () => clearTimeout(comparing) },
     vscode.commands.registerCommand(OPEN, (place: language.Place) => open(place)),
     // The button on an item of the tree goes to the Markdown itself.
     vscode.commands.registerCommand(ADD_ROW, addRow),
@@ -600,10 +715,12 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
     vscode.commands.registerCommand(RENAME_ID, renameId),
     vscode.commands.registerCommand(REFRESH, () => {
       for (const root of loaded.keys()) schedule(root);
+      compareSoon();
       return searchAll();
     }),
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (event.affectsConfiguration("spec-spec.citations")) void searchAll();
+      if (event.affectsConfiguration("spec-spec.compareWith")) compareSoon();
     }),
     vscode.workspace.onDidOpenTextDocument(onMarkdown),
     vscode.workspace.onDidChangeTextDocument((event) => {
@@ -654,7 +771,7 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt<T
       provideHover(document, position) {
         const at = idAt(document, position);
         const spec = at && specFor(document);
-        const row = at && spec ? language.describe(spec, at.id) : null;
+        const row = at && spec ? language.describe(spec, at.id, baselines.get(rootOf(document.uri.fsPath) ?? "")) : null;
         if (!at || !row) return undefined;
         const text = new vscode.MarkdownString(row.markdown);
         text.baseUri = vscode.Uri.file(join(row.dir, "index.md"));

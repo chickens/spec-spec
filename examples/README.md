@@ -91,6 +91,19 @@ LINKS-slug-field  A link ([HOP-link]) has a `slug`: the slug ([HOP-slug]) of the
   (no test)
 ```
 
+Where the code does not meet a row, it says so with a mark after the ID, and the reason on the same line. The example has no database, so one row of the Redirect module cannot be met:
+
+```ts
+// REDIRECT-database-down-503 (not met): this example has no database, so `find` cannot fail
+```
+
+`coverage` lists that row with the place and the reason, apart from the rows that nothing cites, and counts it in its last line:
+
+```text
+REDIRECT-database-down-503  When Hop cannot reach its database to learn the state of a link, Hop answers `503` with `Retry-After: 5` and no body
+  src/redirect.ts:23  (not met) this example has no database, so `find` cannot fail
+```
+
 Hop's index says which files hold its tests, with the setting `tests` under `Specification info`. Without the setting, the usual names of test files apply, and `*.test.ts` is one of them.
 
 A citation is a claim that the code meets the row, and the test is the evidence. The VS Code extension shows the same places in its tree, under each row.
@@ -105,6 +118,8 @@ npm run spec-spec -- show API examples/hop/spec      # print every requirement t
 npm run spec-spec -- build out examples/hop/spec     # write the whole spec as one file into out/
 cd examples/hop && node ../../packages/spec-spec/src/cli.ts coverage src   # list each requirement with the code and tests that cite it
 cd examples/hop && node ../../packages/spec-spec/src/cli.ts coverage src --no-test   # list only the requirements that code cites and no test does
+cd examples/hop && node ../../packages/spec-spec/src/cli.ts coverage src --not-met   # list only the requirements that the code marks as not met
+cd examples/hop && node ../../packages/spec-spec/src/cli.ts diff HEAD src            # list the rows that changed since the last commit, with the code that cites them
 node --test "examples/hop/src/*.test.ts"             # run the tests of the example code
 ```
 

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { buildSpec, loadSpec } from "../../spec-spec/src/index.ts";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -39,7 +40,7 @@ test("unsaved text is checked in place of the file on disk, and the problem mark
 });
 
 test("a spec that cannot be read is one problem in the index", () => {
-  const unsaved = text("SPEC.md").replace("spec-spec: 0.2", "spec-spec: 9.9");
+  const unsaved = text("SPEC.md").replace("spec-spec: 0.3", "spec-spec: 9.9");
   const { spec, problems } = language.load(HOP, new Map([[file("SPEC.md"), unsaved]]));
   assert.equal(spec, null);
   assert.equal(problems.length, 1);
@@ -309,6 +310,142 @@ test("the outline of a spec has its modules, sections and rows, with the places 
   const module = (title: string) => tree.children.find((node) => node.label === title)!;
   assert.equal(module("Links").children.some((node) => node.kind === "section"), true);
   for (const node of tree.children) assert.equal(node.children.filter((child) => child.kind === "section").length !== 1, true);
+});
+
+test("a place that marks a row as not met is not a citation, and a citation that says a row needs no test stands for the test", () => {
+  const code = join(HOP, "..", "src", "links.ts");
+  const check = join(HOP, "..", "src", "links.test.ts");
+  const cite = (id: string, line: number, rest = "", file = code): language.Citation => ({ id, file, line, start: 3, end: 3 + id.length, text: `// ${id}${rest}` });
+  const citations = [
+    cite("LINKS-never-deleted", 0, " (not met): the job that removes old links is still to be decided"),
+    cite("LINKS-never-deleted", 1),
+    cite("LINKS-slug-field", 2, " (needs no test): a reviewer reads the schema"),
+    cite("LINKS-owner-field", 3, " (not met)"),
+    cite("LINKS-slug-length", 4),
+    cite("LINKS-slug-unique", 5),
+    cite("LINKS-slug-unique", 6, "", check),
+  ];
+  const tree = language.outline(language.load(HOP), citations, join(HOP, ".."));
+  const all = (node: language.Node): language.Node[] => [node, ...node.children.flatMap(all)];
+  const row = (id: string) => all(tree).find((node) => node.label === id)!;
+  const places = (id: string) => row(id).children.filter((node) => node.kind === "citation");
+
+  // A row that is marked as not met is neither cited nor not cited, whatever else cites it, and each item above it says so.
+  const unmet = row("LINKS-never-deleted");
+  assert.deepEqual([unmet.cited, unmet.tested, unmet.met], [null, null, false]);
+  assert.match(unmet.description, /^not met · A link is never deleted/);
+  assert.match(unmet.tooltip, /\nMarked as not met: the job that removes old links is still to be decided$/);
+  assert.deepEqual(places("LINKS-never-deleted").map((node) => [node.mark, node.tooltip]), [
+    ["not met", "Marked as not met in src/links.ts:1: the job that removes old links is still to be decided"],
+    [undefined, "Cited in src/links.ts:2"],
+  ]);
+  const links = tree.children.find((node) => node.label === "Links")!;
+  assert.equal(links.met, false);
+  assert.match(links.description, /^LINKS · \d+ not cited in code · 1 not met · 1 with no test$/);
+  assert.equal(tree.met, false);
+  assert.equal(tree.children.find((node) => node.label === "Redirect")!.met, undefined);
+
+  // A citation that says the row needs no test counts as a citation, and the row is not marked for the test it lacks.
+  const waived = row("LINKS-slug-field");
+  assert.deepEqual([waived.cited, waived.tested, waived.met], [true, true, undefined]);
+  assert.equal(waived.description, "A link ([HOP-link]) has a `slug`: the slug ([HOP-slug]) of the link");
+  assert.match(waived.tooltip, /Cited in 1 place, none in a test: a citation says that it needs none$/);
+  assert.equal(places("LINKS-slug-field")[0]!.mark, "needs no test");
+  assert.equal(places("LINKS-slug-field")[0]!.tooltip, "Cited in src/links.ts:3, which says that the row needs no test: a reviewer reads the schema");
+  assert.deepEqual([row("LINKS-slug-length").cited, row("LINKS-slug-length").tested], [true, false]);
+  assert.deepEqual([row("LINKS-slug-unique").cited, row("LINKS-slug-unique").tested], [true, true]);
+
+  // A mark with no reason is neither a mark nor a citation: the row is not cited, and the place says what is wrong.
+  const wrong = row("LINKS-owner-field");
+  assert.deepEqual([wrong.cited, wrong.met], [false, undefined]);
+  assert.deepEqual(places("LINKS-owner-field").map((node) => [node.mark, node.problem, node.tooltip]), [
+    [undefined, "is marked as not met with no reason", "LINKS-owner-field is marked as not met with no reason in src/links.ts:4: write a colon and the reason after the mark, on the same line"],
+  ]);
+
+  // A mark on an open question or a term is wrong too: a mark says something of a requirement.
+  const asked = language.outline(language.load(HOP), [cite("LINKS-change-target", 0, " (not met): nobody has decided"), cite("HOP-slug", 1, " (needs no test): it is a word")], join(HOP, ".."));
+  assert.deepEqual(
+    all(asked).filter((node) => node.kind === "citation").map((node) => [node.mark, node.tooltip]),
+    [
+      [undefined, "HOP-slug is marked as needing no test and is a term, not a requirement in src/links.ts:2"],
+      [undefined, "LINKS-change-target is marked as not met and is an open question, not a requirement in src/links.ts:1"],
+    ],
+  );
+
+  // A mark in a file of tests that says a row is not met is not a test that cites a row: the spec is not marked for the tests it lacks.
+  const untested = language.outline(language.load(HOP), [cite("LINKS-slug-length", 0), cite("LINKS-never-deleted", 1, " (not met): later", check)], join(HOP, ".."));
+  assert.equal(all(untested).find((node) => node.label === "LINKS-slug-length")!.tested, null);
+  // A line that names a row twice is one place, and it is the mark when one of the two has it.
+  const twice = { id: "LINKS-slug-length", file: code, line: 0, text: "// LINKS-slug-length: superseded, see LINKS-slug-length (not met): later" };
+  const doubled = language.outline(language.load(HOP), [{ ...twice, start: 3, end: 20 }, { ...twice, start: 38, end: 55 }], join(HOP, ".."));
+  const again = all(doubled).find((node) => node.label === "LINKS-slug-length")!;
+  assert.equal(again.met, false);
+  assert.deepEqual(again.children.filter((node) => node.kind === "citation").map((node) => node.mark), ["not met"]);
+
+  // The files that cite nothing: those in which no line names a row. A mark with no reason names none.
+  const other = join(HOP, "..", "src", "other.ts");
+  const none = join(HOP, "..", "src", "none.ts");
+  const found = language.citeNothing(hop, [none, other, code, check], [...citations, cite("LINKS-owner-field", 0, " (not met)", other), cite("LINKS-no-such-row", 1, "", other)], join(HOP, ".."));
+  assert.deepEqual(found, [{ file: none, label: "src/none.ts" }, { file: other, label: "src/other.ts" }]);
+});
+
+test("a row whose words changed since a revision, while its ID stayed, is marked in the tree and says what it was", () => {
+  // The example in a repository of its own, with one commit, and one row changed since.
+  const project = mkdtempSync(join(tmpdir(), "spec-spec-compare-"));
+  const root = join(project, "spec");
+  cpSync(HOP, root, { recursive: true });
+  const git = (...args: string[]) => {
+    const result = spawnSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd: project, encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+  };
+  git("init", "--quiet");
+  git("add", "--all");
+  git("commit", "--quiet", "--message", "First");
+  const links = join(root, "links.md");
+  writeFileSync(links, readFileSync(links, "utf8").replace("| A link is never deleted |", "| A link is never deleted by a member |\n| LINKS-purged-after-year | A link that has been disabled for a year is removed |"));
+
+  const earlier = language.baseline(root, "HEAD") as language.Baseline;
+  assert.equal(earlier.revision, "HEAD");
+  assert.equal(earlier.rows.size, hop.modules.flatMap((module) => module.rows).length);
+  assert.equal(earlier.rows.get("LINKS-never-deleted")!.text, "A link is never deleted");
+  const loaded = language.load(root);
+  const spec = loaded.spec!;
+  const rowOf = (id: string) => language.rowOf(spec, id)!.row;
+  assert.equal(language.was(rowOf("LINKS-never-deleted"), earlier), "A link is never deleted");
+  // A row that is the same, and a row that is new, did not change.
+  assert.equal(language.was(rowOf("LINKS-slug-unique"), earlier), null);
+  assert.equal(language.was(rowOf("LINKS-purged-after-year"), earlier), null);
+  assert.equal(language.was(rowOf("LINKS-never-deleted"), null), null);
+
+  const tree = language.outline(loaded, [], project, earlier);
+  const all = (node: language.Node): language.Node[] => [node, ...node.children.flatMap(all)];
+  const changed = all(tree).filter((node) => node.changed);
+  assert.deepEqual(changed.map((node) => node.label), ["LINKS-never-deleted"]);
+  assert.equal(changed[0]!.description, "changed · not cited · A link is never deleted by a member");
+  assert.match(changed[0]!.tooltip, /\n\nChanged since HEAD\. It was: A link is never deleted$/);
+  assert.match(tree.children.find((node) => node.label === "Links")!.description, /^LINKS · 1 changed · \d+ not cited in code$/);
+  assert.match(tree.description, /^spec · 1 changed · \d+ not cited in code$/);
+  assert.equal(all(language.outline(loaded, [], project)).some((node) => node.changed), false);
+
+  assert.match(language.describe(spec, "LINKS-never-deleted", earlier)!.markdown, /\*Requirement in Links › [^*]*\*\n\nChanged since `HEAD`\. It was: A link is never deleted$/);
+  assert.equal(language.describe(spec, "LINKS-slug-unique", earlier)!.markdown, language.describe(spec, "LINKS-slug-unique")!.markdown);
+
+  // A revision that git does not have, and a folder that is in no repository, give nothing to compare with, and the reason.
+  assert.equal(language.baseline(root, "no-such-branch"), "git has no revision no-such-branch");
+  assert.match(language.baseline(mkdtempSync(join(tmpdir(), "spec-spec-loose-")), "HEAD") as string, /is not in a git repository$/);
+  assert.equal(language.gitDirectoryOf(root), realpathSync(join(project, ".git")));
+  assert.equal(language.gitDirectoryOf(mkdtempSync(join(tmpdir(), "spec-spec-loose-"))), null);
+
+  // The pattern of the setting that leaves files out of the search.
+  const exclude = "**/{node_modules,dist,build,out,target,vendor,coverage}/**";
+  for (const path of ["build/a.js", "packages/app/out/deep/a.js", "vendor/x"]) assert.equal(language.matchesGlob(exclude, path), true, path);
+  for (const path of ["src/build.ts", "outside/a.js", "builds/a.js", "build"]) assert.equal(language.matchesGlob(exclude, path), false, path);
+  assert.equal(language.matchesGlob("**/*.min.js", "web/app.min.js"), true);
+  assert.equal(language.matchesGlob("**/*.min.js", "app.min.js"), true);
+  assert.equal(language.matchesGlob("**/*.min.js", "web/appxminxjs"), false);
+  assert.equal(language.matchesGlob("gen/file-[0-9]?.ts", "gen/file-12.ts"), true);
+  assert.equal(language.matchesGlob("gen/file-[!0-9]?.ts", "gen/file-12.ts"), false);
+  assert.equal(language.matchesGlob("gen/{a,b", "gen/a"), false);
 });
 
 test("a spec that cannot be read is one item in the tree", () => {
