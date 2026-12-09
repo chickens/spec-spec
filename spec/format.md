@@ -200,7 +200,24 @@ A requirement can also be a concrete case of other requirements, written so that
 | <a id="FORM-no-reasons-in-rows"></a>FORM-no-reasons-in-rows | A requirement gives no reason. A reason goes in the text of the section |
 | <a id="FORM-soft-word-fails"></a>FORM-soft-word-fails | When a requirement says that a page `should` load quickly, the spec does not conform ([FORM-no-soft-words]) |
 
-A soft word leaves the builder to guess how much the row matters. This is the reason for [FORM-no-soft-words].
+A requirement has one strength: the software meets it, or the software does not satisfy the spec. Some standards give a rule one of several strengths, most often with the key words `MUST`, `SHOULD` and `MAY` of RFC 2119. Those strengths suit a standard that many teams implement without being able to ask its authors, because a team can have a reason not to follow a rule that the authors did not foresee. A spec in this format is for one piece of software, and its builder can ask its authors.
+
+In such a spec, a weaker strength has three costs:
+
+- The builder has to guess how much the row matters. A builder that always follows the row has made it a requirement, and a builder that drops it when it is hard has made it nothing.
+- The row cannot be judged. Software that does not meet it still satisfies the spec, so a verdict on the row says nothing about the software.
+- The decision passes from the authors to the builder, and nothing records what the builder chose.
+
+The common uses of a weaker strength each have a place of their own in a spec:
+
+| A soft word is used to say | Where it goes |
+| --- | --- |
+| The builder is free to choose | `Leaves` in a Scope |
+| The authors prefer something, and why | The text of the section, which adds no requirements |
+| The authors have not decided | An open question, whose `Until decided` cell says what the builder does in the meantime |
+| A rule has an exception | A requirement that gives the case in its sentence |
+
+These are the reasons for [FORM-no-soft-words].
 
 ## IDs
 
